@@ -72,26 +72,30 @@ function makeGrid(players, colleges) {
 
 // Original side-view helmet drawn in team colours (no logos). Shell = primary, stripe = accent.
 const SHELL_OVERRIDE = { LV: ["#A5ACAF", "#000000"] } // Raiders wear silver helmets
+const SHELL = "M26 78 C10 66 6 42 14 26 C24 8 46 2 66 4 C86 6 100 18 104 30 L100 34 C92 31 85 35 82 42 L78 56 C76 64 78 71 84 77 L78 82 C62 85 40 85 26 78 Z"
 function HelmetArt({ shell, stripe, text, id }) {
   return (
-    <svg viewBox="0 0 100 70" className="ng-helmet" aria-hidden="true">
+    <svg viewBox="0 0 120 90" className="ng-helmet" aria-hidden="true">
       <defs>
-        <clipPath id={"hc" + id}><path d="M18 60 C8 44 10 18 42 10 C66 4 86 18 88 40 L88 46 L74 46 C70 46 68 50 68 54 L66 60 Z" /></clipPath>
+        <clipPath id={"hc" + id}><path d={SHELL} /></clipPath>
         <linearGradient id={"hg" + id} x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" stopColor="#fff" stopOpacity=".28" /><stop offset=".55" stopColor="#fff" stopOpacity="0" /><stop offset="1" stopColor="#000" stopOpacity=".25" />
+          <stop offset="0" stopColor="#fff" stopOpacity=".3" /><stop offset=".5" stopColor="#fff" stopOpacity="0" /><stop offset="1" stopColor="#000" stopOpacity=".28" />
         </linearGradient>
       </defs>
-      <path d="M18 60 C8 44 10 18 42 10 C66 4 86 18 88 40 L88 46 L74 46 C70 46 68 50 68 54 L66 60 Z" fill={shell} stroke="#ffffff40" strokeWidth="1" />
+      <path d={SHELL} fill={shell} stroke="#ffffff55" strokeWidth="1.2" />
       <g clipPath={`url(#hc${id})`}>
-        <path d="M16 60 C8 38 18 16 44 11 C64 7 80 16 88 30" fill="none" stroke={stripe} strokeWidth="7" />
-        <rect x="0" y="0" width="100" height="70" fill={`url(#hg${id})`} />
+        <path d="M12 34 C22 12 46 4 68 6 C88 8 100 18 106 30" fill="none" stroke={stripe} strokeWidth="8" />
+        <rect width="120" height="90" fill={`url(#hg${id})`} />
       </g>
-      <circle cx="58" cy="48" r="3.2" fill="#00000055" />
-      <g fill="none" stroke="#c9ccd1" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round">
-        <path d="M80 44 L96 44 L96 62 L74 62" /><path d="M86 52 L96 52" /><path d="M68 54 L76 62" /><path d="M86 44 L86 62" />
+      <path d="M28 76 C44 82 62 82 78 80" fill="none" stroke="#00000040" strokeWidth="2" />
+      <circle cx="62" cy="58" r="7.5" fill="#e9eaee" /><circle cx="62" cy="58" r="4.2" fill="#15151f" />
+      <g fill="none" stroke="#c9ccd1" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round">
+        <path d="M100 31 L106 36 L113 50 L113 76 Q113 81 108 81 L90 81" /><path d="M69 60 L82 55 L113 55" />
+        <path d="M84 68 L113 68" /><path d="M96 44 L94 81" /><path d="M106 36 L96 44 L82 55" />
       </g>
-      {text && <text x="40" y="36" textAnchor="middle" fontFamily="Oswald, Impact, sans-serif" fontWeight="700" fontSize="17"
-        fill="#fff" stroke="#00000066" strokeWidth="2.2" paintOrder="stroke">{text}</text>}
+      <rect x="98" y="27" width="7" height="6" rx="1.5" fill="#9ea2a8" transform="rotate(35 101 30)" />
+      {text && <text x="44" y="42" textAnchor="middle" fontFamily="Oswald, Impact, sans-serif" fontWeight="700" fontSize="19"
+        fill="#fff" stroke="#00000070" strokeWidth="2.4" paintOrder="stroke">{text}</text>}
     </svg>
   )
 }
@@ -111,7 +115,7 @@ const css = `
 .ng-hd{display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;border-radius:10px;min-height:62px;color:#fff;font:700 clamp(16px,4.4vw,21px)/1 Oswald,sans-serif;padding:4px 2px}
 .ng-hd small{font:600 10px Inter,sans-serif;opacity:.85;margin-top:4px;letter-spacing:.3px}
 .ng-tile{background:linear-gradient(160deg,#16162c,#0d0d1f);gap:2px;padding:6px 4px}
-.ng-helmet{width:88%;height:auto;display:block;filter:drop-shadow(0 3px 4px #0008)}
+.ng-helmet{width:92%;height:auto;display:block;filter:drop-shadow(0 3px 4px #0008)}
 .ng-tile small{color:#c8c8d8;font-size:clamp(10px,2.8vw,12px);margin-top:0}
 .ng-sch{font:700 clamp(11px,3vw,13px)/1.1 Oswald,sans-serif!important;color:${GOLD}!important;letter-spacing:.3px}
 .ng-col{background:#1a1a30;box-shadow:inset 0 -5px 0 ${GOLD};font-size:clamp(13px,3.6vw,17px);line-height:1.1;padding:6px 4px}
