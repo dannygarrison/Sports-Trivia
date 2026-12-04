@@ -55,20 +55,6 @@ export default function Nav() {
       )}
 
       <div style={{ display: 'flex', alignItems: 'center', gap: 16 }}>
-        <Link to="/blog"
-          style={{
-            textDecoration: 'none',
-            fontSize: 11, fontWeight: 700,
-            letterSpacing: 2, textTransform: 'uppercase',
-            fontFamily: "'Oswald', sans-serif",
-            color: isBlog ? '#c8a050' : '#8a8aaa',
-            transition: 'color 0.2s',
-          }}
-          onMouseEnter={e => e.target.style.color = isBlog ? '#c8a050' : '#b0b0c8'}
-          onMouseLeave={e => e.target.style.color = isBlog ? '#c8a050' : '#8a8aaa'}
-        >
-          Blog
-        </Link>
         <a
           href="https://docs.google.com/forms/d/e/1FAIpQLSe_CaVhmcpFGCdIqTX5Rjh2SDGef486kZUrHV6L71nepl4Eeg/viewform"
           target="_blank"
