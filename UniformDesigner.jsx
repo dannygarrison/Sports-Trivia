@@ -97,6 +97,9 @@ export default function UniformDesigner() {
   const [sel, setSel] = useState("jersey")
   const [font, setFont] = useState(link.font ?? 1)
   const [fontsReady, setFontsReady] = useState(0)
+  const [logo, setLogo] = useState(null) // { img, name }
+  const [logoSize, setLogoSize] = useState(100)
+  const [logoFlip, setLogoFlip] = useState(false)
   const [msg, setMsg] = useState("")
   const [ready, setReady] = useState(false)
   const canvasRef = useRef(null)
@@ -113,7 +116,12 @@ export default function UniformDesigner() {
         const d = x.getImageData(0, 0, z.width, z.height).data
         const zone = new Uint8Array(z.width * z.height)
         for (let i = 0; i < zone.length; i++) zone[i] = d[i * 4 + 3] > 127 ? Math.round(d[i * 4] / 16) : 0
-        tpl.current = { w: z.width, h: z.height, zone, lines }
+        // helmet mask (shell + stripe) so an uploaded logo can't spill onto the facemask or background
+        const m = document.createElement("canvas"); m.width = z.width; m.height = z.height
+        const mx = m.getContext("2d"), md = mx.createImageData(z.width, z.height)
+        for (let i = 0; i < zone.length; i++) if (zone[i] === 1 || zone[i] === 2) md.data[i * 4 + 3] = 255
+        mx.putImageData(md, 0, 0)
+        tpl.current = { w: z.width, h: z.height, zone, lines, helmetMask: m }
         setReady(true)
       })
       .catch(() => setMsg("Couldn't load the uniform template. Try refreshing."))
@@ -140,6 +148,17 @@ export default function UniformDesigner() {
       px[o] = r; px[o + 1] = g; px[o + 2] = b; px[o + 3] = 255
     }
     ctx.putImageData(img, 0, 0)
+    if (logo) {
+      // Logo sits on the side of the shell, above the ear hole, clipped to the helmet
+      const s = t.w / 532, box = 84 * s * (logoSize / 100), li = logo.img
+      const k = Math.min(box / li.width, box / li.height), w = li.width * k, h = li.height * k
+      const cx = 290 * s, cy = 96 * s
+      const tmp = document.createElement("canvas"); tmp.width = t.w; tmp.height = t.h
+      const tx = tmp.getContext("2d")
+      tx.save(); tx.translate(cx, cy); if (logoFlip) tx.scale(-1, 1); tx.drawImage(li, -w / 2, -h / 2, w, h); tx.restore()
+      tx.globalCompositeOperation = "destination-in"; tx.drawImage(t.helmetMask, 0, 0)
+      ctx.drawImage(tmp, 0, 0)
+    }
     ctx.drawImage(t.lines, 0, 0)
     if (number !== "") {
       const s = t.w / 532 // number placement is tuned for the 532px-wide template
@@ -149,7 +168,18 @@ export default function UniformDesigner() {
       ctx.lineWidth = 6 * s; ctx.strokeStyle = colors.numberOutline; ctx.strokeText(number, 265 * s, 445 * s)
       ctx.fillStyle = colors.number; ctx.fillText(number, 265 * s, 445 * s)
     }
-  }, [colors, number, font, ready, fontsReady])
+  }, [colors, number, font, ready, fontsReady, logo, logoSize, logoFlip])
+
+  function uploadLogo(e) {
+    const file = e.target.files && e.target.files[0]
+    e.target.value = ""
+    if (!file) return
+    if (!file.type.startsWith("image/")) { setMsg("That file isn't an image."); return }
+    const url = URL.createObjectURL(file), im = new Image()
+    im.onload = () => { trackPlay(); setLogo({ img: im, name: file.name }); setLogoSize(100); setMsg("") }
+    im.onerror = () => setMsg("Couldn't read that image. Try a PNG or JPG.")
+    im.src = url
+  }
 
   function pick(hex) { trackPlay(); setColors(c => ({ ...c, [sel]: hex.toUpperCase() })); setMsg("") }
   function tapUniform(e) {
@@ -247,6 +277,23 @@ export default function UniformDesigner() {
               <label className="ud-custom">
                 <input type="color" value={colors[sel]} onChange={e => pick(e.target.value)} aria-label="Custom color" /> Custom color
               </label>
+            </div>
+            <div className="ud-g">
+              <h3>Helmet logo</h3>
+              <div className="ud-row">
+                <label className="ud-btn ghost" style={{ display: "inline-flex", alignItems: "center" }}>
+                  {logo ? "Replace logo" : "Upload logo"}
+                  <input type="file" accept="image/*" onChange={uploadLogo} style={{ display: "none" }} />
+                </label>
+                {logo && <>
+                  <label style={{ display: "flex", alignItems: "center", gap: 8, fontSize: 13, color: "#9a9ab0" }}>
+                    Size <input type="range" min="40" max="140" value={logoSize} onChange={e => setLogoSize(+e.target.value)} aria-label="Logo size" />
+                  </label>
+                  <button className="ud-chip" onClick={() => setLogoFlip(f => !f)} style={{ paddingLeft: 12 }}>{logoFlip ? "Unflip" : "Flip"}</button>
+                  <button className="ud-chip" onClick={() => setLogo(null)} style={{ paddingLeft: 12 }}>Remove</button>
+                </>}
+              </div>
+              <p className="ud-hint" style={{ textAlign: "left", marginTop: -4 }}>PNG with a transparent background looks best. Your logo stays on your device and is included in Save image, but not in share links.</p>
             </div>
             <div className="ud-row" style={{ marginTop: 14 }}>
               <button className="ud-btn" onClick={saveImage} disabled={!ready}>Save image</button>
