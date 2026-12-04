@@ -167,7 +167,7 @@ def best(key):
     opts = spellings[key]
     tgt = [s for s in opts if s in canon_targets]
     if tgt: return tgt[0]
-    return max(opts, key=lambda s: (" St." not in s and not s.endswith(" St"), opts[s]))
+    return max(opts, key=lambda s: (" St." not in s and not s.endswith(" St"), "University" not in s, opts[s]))
 col = {k: [best(ckey(c)) for c in v] for k, v in col.items()}
 
 # ---------- names / bio ----------
@@ -208,13 +208,16 @@ except Exception as e:
     print(f"Wikidata unavailable ({e}); using cached copy")
     wd_rows = [tuple(r) for r in list(csv.reader(open(WD_CACHE)))[1:]] if os.path.exists(WD_CACHE) else []
 
-NOT_COLLEGE = re.compile(r"high school|\bacademy\b|prep|preparatory|\bschool of law\b|law school|business school|seminary", re.I)
+WD_ALIAS = {"United States Naval Academy": "Navy", "United States Military Academy": "Army",
+            "United States Air Force Academy": "Air Force", "United States Coast Guard Academy": "Coast Guard"}
+NOT_COLLEGE = re.compile(r"school$|secondary|high school|\bacademy\b|prep|preparatory|\bschool of law\b|law school|business school|seminary", re.I)
 def nkey(name):
     n = unicodedata.normalize("NFKD", name).encode("ascii", "ignore").decode().lower()
     n = re.sub(r"\b(jr|sr|ii|iii|iv)\b", "", n)
     return " ".join(re.sub(r"[^a-z ]", " ", n).split())
 wd = defaultdict(list)
 for name, dob, school in wd_rows:
+    school = WD_ALIAS.get(school, school)
     if not NOT_COLLEGE.search(school):
         wd[(nkey(name), dob)].append(school)
 
