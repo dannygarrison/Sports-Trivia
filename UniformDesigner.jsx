@@ -1,0 +1,226 @@
+import { useState, useEffect, useRef } from "react"
+import { Helmet } from "react-helmet-async"
+import { usePlayCount } from "./usePlayCount.jsx"
+import { TEAM_INFO } from "./nflTeams.js"
+
+// The template is two images in public/img/:
+//   uniform-zones.png  — each colourable area painted with its zone number (red channel = zone × 16)
+//   uniform-lines.png  — the outline drawing, transparent everywhere else
+// The canvas fills each zone with its colour, then draws the outlines and the jersey number on top.
+const ZONES = [ // order matches the zone numbers in uniform-zones.png (1-based)
+  ["helmet", "Shell"], ["helmetStripe", "Stripe"], ["facemask", "Facemask"], ["hole", null],
+  ["collar", "Collar"], ["shoulders", "Shoulders"], ["sleeves", "Sleeves"], ["cuffs", "Cuffs"], ["jersey", "Body"],
+  ["pantStripe", "Pant stripe"], ["pants", "Pants"], ["socksTop", "Socks top"], ["socksBottom", "Socks bottom"],
+]
+const GROUPS = [
+  ["Helmet", ["helmet", "helmetStripe", "facemask"]],
+  ["Jersey", ["jersey", "shoulders", "sleeves", "cuffs", "collar", "number", "numberOutline"]],
+  ["Pants", ["pants", "pantStripe"]],
+  ["Socks", ["socksTop", "socksBottom"]],
+]
+const LABEL = { ...Object.fromEntries(ZONES), number: "Number", numberOutline: "Number trim" }
+const KEYS = [...ZONES.map(z => z[0]).filter(k => k !== "hole"), "number", "numberOutline"]
+const SWATCHES = ["#FFFFFF", "#C9CCD1", "#A5ACAF", "#6B6E73", "#101820", "#0B2265", "#002244", "#00338D", "#0085CA", "#4B92DB",
+  "#008E97", "#125740", "#203731", "#69BE28", "#FFB612", "#FFD100", "#B3995D", "#F58220", "#FB4F14", "#E31837", "#AA0000", "#97233F", "#5A1414", "#4F2683"]
+
+function fromTeam(code) {
+  const [, k1, k2] = TEAM_INFO[code]
+  return { helmet: k1, helmetStripe: k2, facemask: "#C9CCD1", collar: k2, shoulders: k1, sleeves: k1, cuffs: k2, jersey: k1,
+    pantStripe: k1, pants: "#F2F2F2", socksTop: k1, socksBottom: "#F2F2F2", number: "#FFFFFF", numberOutline: k2 }
+}
+const DEFAULT = { ...fromTeam("WAS"), helmet: "#101820", helmetStripe: "#FFB612", collar: "#FFB612", shoulders: "#101820",
+  sleeves: "#101820", cuffs: "#FFB612", jersey: "#101820", pantStripe: "#FFB612", socksTop: "#101820", numberOutline: "#FFB612" }
+
+// Share links: ?u=<12+2 hex colours, no #>&n=<number>
+function readLink() {
+  try {
+    const q = new URLSearchParams(window.location.search)
+    const hex = (q.get("u") || "").match(/[0-9a-fA-F]{6}/g)
+    const colors = hex && hex.length === KEYS.length ? Object.fromEntries(KEYS.map((k, i) => [k, "#" + hex[i].toUpperCase()])) : null
+    const n = (q.get("n") || "").replace(/\D/g, "").slice(0, 2)
+    return { colors, number: q.has("n") ? n : null }
+  } catch { return {} }
+}
+const hexToRgb = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16))
+
+const css = `
+.ud{min-height:100vh;background:#07070f;color:#e8e8f0;padding:72px 12px 40px;font-family:Inter,system-ui,sans-serif}
+.ud-wrap{max-width:900px;margin:0 auto}
+.ud h1{font:700 clamp(30px,8vw,44px)/1.05 Oswald,sans-serif;margin:0;text-transform:uppercase;letter-spacing:1px;color:#fff}
+.ud-sub{color:#c8a050;font:15px/1.5 Georgia,serif;margin:6px 0 16px}
+.ud-main{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:18px;align-items:start}
+@media(max-width:700px){.ud-main{grid-template-columns:minmax(0,1fr)}}
+.ud-paper{background:linear-gradient(180deg,#f4f5f8,#e3e6ec);border-radius:16px;padding:14px;display:flex;justify-content:center}
+.ud-paper canvas{height:min(62vh,560px);width:auto;max-width:100%;cursor:pointer;touch-action:manipulation}
+.ud-hint{color:#6a6a80;font-size:12px;text-align:center;margin:6px 0 0}
+.ud-row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:12px}
+.ud-sel,.ud-num{background:#0d0d1f;color:#fff;border:1px solid #ffffff22;border-radius:10px;min-height:44px;padding:0 12px;font-size:16px}
+.ud-num{width:84px;text-align:center;font:700 20px Oswald,sans-serif}
+.ud-g h3{font:700 13px Oswald,sans-serif;letter-spacing:2px;text-transform:uppercase;color:#8a8aaa;margin:12px 0 6px}
+.ud-chips{display:flex;flex-wrap:wrap;gap:6px}
+.ud-chip{display:flex;align-items:center;gap:8px;min-height:40px;padding:0 12px 0 6px;border-radius:999px;border:1px solid #ffffff1a;background:#0d0d1f;color:#d8d8e8;font-size:14px;cursor:pointer}
+.ud-chip i{width:26px;height:26px;border-radius:50%;border:2px solid #ffffff33;display:block}
+.ud-chip.on{border-color:#c8a050;background:#1a1a30;color:#fff}
+.ud-pal{position:sticky;bottom:0;background:#07070fee;padding:10px 0 6px;margin-top:12px;border-top:1px solid #ffffff10}
+.ud-pal p{margin:0 0 8px;font-size:13px;color:#9a9ab0}
+.ud-sw{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:6px}
+.ud-sw button{aspect-ratio:1;border-radius:8px;border:2px solid #ffffff22;cursor:pointer;min-height:26px}
+.ud-sw button.on{border-color:#fff;box-shadow:0 0 0 2px #c8a050}
+.ud-custom{display:flex;align-items:center;gap:8px;margin-top:8px;font-size:13px;color:#9a9ab0}
+.ud-custom input{width:44px;height:36px;border:0;background:none;padding:0}
+.ud-btn{border:0;border-radius:10px;min-height:44px;padding:0 16px;font:700 14px Oswald,sans-serif;letter-spacing:1.5px;text-transform:uppercase;background:#c8a050;color:#07070f;cursor:pointer}
+.ud-btn.ghost{background:transparent;color:#c8a050;border:1px solid #c8a05066}
+.ud-msg{font-size:13px;color:#2ecc71;min-height:18px;margin:6px 0 0}
+@media(max-width:700px){.ud-sw{grid-template-columns:repeat(8,minmax(0,1fr))}.ud-paper canvas{height:min(56vh,520px)}}
+`
+
+export default function UniformDesigner() {
+  const link = useRef(readLink()).current
+  const [colors, setColors] = useState(link.colors || DEFAULT)
+  const [number, setNumber] = useState(link.number ?? "12")
+  const [sel, setSel] = useState("jersey")
+  const [msg, setMsg] = useState("")
+  const [ready, setReady] = useState(false)
+  const canvasRef = useRef(null)
+  const tpl = useRef(null) // { w, h, zone: Uint8Array, lines: Image }
+  const trackPlay = usePlayCount("uniform-designer")
+
+  // Load the template once
+  useEffect(() => {
+    const load = src => new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = rej; i.src = src })
+    Promise.all([load("/img/uniform-zones.png"), load("/img/uniform-lines.png"), document.fonts ? document.fonts.load("700 100px Oswald").catch(() => {}) : null])
+      .then(([z, lines]) => {
+        const c = document.createElement("canvas"); c.width = z.width; c.height = z.height
+        const x = c.getContext("2d"); x.drawImage(z, 0, 0)
+        const d = x.getImageData(0, 0, z.width, z.height).data
+        const zone = new Uint8Array(z.width * z.height)
+        for (let i = 0; i < zone.length; i++) zone[i] = d[i * 4 + 3] > 127 ? Math.round(d[i * 4] / 16) : 0
+        tpl.current = { w: z.width, h: z.height, zone, lines }
+        setReady(true)
+      })
+      .catch(() => setMsg("Couldn't load the uniform template. Try refreshing."))
+  }, [])
+
+  // Redraw whenever colours or the number change
+  useEffect(() => {
+    const t = tpl.current, cv = canvasRef.current
+    if (!ready || !t || !cv) return
+    cv.width = t.w; cv.height = t.h
+    const ctx = cv.getContext("2d")
+    const img = ctx.createImageData(t.w, t.h), px = img.data
+    const pal = ZONES.map(([k]) => hexToRgb(k === "hole" ? "#1A1A22" : colors[k]))
+    for (let i = 0; i < t.zone.length; i++) {
+      const z = t.zone[i]
+      if (!z) continue
+      const [r, g, b] = pal[z - 1], o = i * 4
+      px[o] = r; px[o + 1] = g; px[o + 2] = b; px[o + 3] = 255
+    }
+    ctx.putImageData(img, 0, 0)
+    ctx.drawImage(t.lines, 0, 0)
+    if (number !== "") {
+      const s = t.w / 532 // number placement is tuned for the 532px-wide template
+      ctx.font = `700 ${Math.round(150 * s)}px Oswald, Impact, sans-serif`
+      ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.lineJoin = "round"
+      ctx.lineWidth = 14 * s; ctx.strokeStyle = colors.numberOutline; ctx.strokeText(number, 265 * s, 445 * s)
+      ctx.fillStyle = colors.number; ctx.fillText(number, 265 * s, 445 * s)
+    }
+  }, [colors, number, ready])
+
+  function pick(hex) { trackPlay(); setColors(c => ({ ...c, [sel]: hex.toUpperCase() })); setMsg("") }
+  function tapUniform(e) {
+    const t = tpl.current, cv = canvasRef.current
+    if (!t) return
+    const r = cv.getBoundingClientRect()
+    const x = Math.floor((e.clientX - r.left) / r.width * t.w), y = Math.floor((e.clientY - r.top) / r.height * t.h)
+    const z = t.zone[y * t.w + x]
+    if (z && ZONES[z - 1][0] !== "hole") setSel(ZONES[z - 1][0])
+  }
+  function shareUrl() {
+    const u = KEYS.map(k => colors[k].slice(1)).join("")
+    return `${window.location.origin}${window.location.pathname}?u=${u}&n=${encodeURIComponent(number)}`
+  }
+  async function copyLink() {
+    const url = shareUrl()
+    try { window.history.replaceState(null, "", url) } catch {}
+    try { await navigator.clipboard.writeText(url); setMsg("Link copied. Anyone who opens it sees this uniform.") }
+    catch { setMsg("Copy this link: " + url) }
+  }
+  function saveImage() {
+    const cv = canvasRef.current
+    if (!cv) return
+    const pad = 40, out = document.createElement("canvas")
+    out.width = cv.width + pad * 2; out.height = cv.height + pad * 2 + 30
+    const x = out.getContext("2d")
+    x.fillStyle = "#f1f2f6"; x.fillRect(0, 0, out.width, out.height)
+    x.drawImage(cv, pad, pad)
+    x.fillStyle = "#8a8aa0"; x.font = "600 18px Inter, sans-serif"; x.textAlign = "center"
+    x.fillText("trivialsports.com", out.width / 2, out.height - 24)
+    out.toBlob(b => {
+      const a = document.createElement("a")
+      a.href = URL.createObjectURL(b); a.download = `uniform-${number || "design"}.png`
+      document.body.appendChild(a); a.click(); a.remove()
+      setTimeout(() => URL.revokeObjectURL(a.href), 2000)
+      setMsg("Image saved.")
+    }, "image/png")
+  }
+
+  return (
+    <div className="ud">
+      <Helmet>
+        <title>Uniform Designer – Trivial Sports</title>
+        <meta name="description" content="Design a football uniform: helmet, jersey, pants and socks. Start from any NFL team's colors, add a number, save it or share a link." />
+      </Helmet>
+      <style>{css}</style>
+      <div className="ud-wrap">
+        <h1>Uniform Designer</h1>
+        <p className="ud-sub">Tap a part of the uniform, then pick a color.</p>
+        <div className="ud-main">
+          <div>
+            <div className="ud-paper"><canvas ref={canvasRef} onClick={tapUniform} aria-label="Uniform preview. Tap a part to select it." /></div>
+            <p className="ud-hint">Selected: <b style={{ color: "#e8e8f0" }}>{LABEL[sel]}</b></p>
+          </div>
+          <div>
+            <div className="ud-row">
+              <select className="ud-sel" defaultValue="" aria-label="Start from team colors"
+                onChange={e => { if (e.target.value) { trackPlay(); setColors(fromTeam(e.target.value)); e.target.value = "" } }}>
+                <option value="">Start from team colors…</option>
+                {Object.entries(TEAM_INFO).map(([code, [nick]]) => <option key={code} value={code}>{nick}</option>)}
+              </select>
+              <label style={{ display: "flex", alignItems: "center", gap: 8, fontSize: 14, color: "#9a9ab0" }}>
+                Number
+                <input className="ud-num" inputMode="numeric" value={number} maxLength={2}
+                  onChange={e => setNumber(e.target.value.replace(/\D/g, "").slice(0, 2))} />
+              </label>
+            </div>
+            {GROUPS.map(([g, keys]) => (
+              <div className="ud-g" key={g}>
+                <h3>{g}</h3>
+                <div className="ud-chips">
+                  {keys.map(k => (
+                    <button key={k} className={"ud-chip" + (sel === k ? " on" : "")} onClick={() => setSel(k)}>
+                      <i style={{ background: colors[k] }} />{LABEL[k]}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            ))}
+            <div className="ud-pal">
+              <p>Color for <b style={{ color: "#fff" }}>{LABEL[sel]}</b></p>
+              <div className="ud-sw">
+                {SWATCHES.map(h => <button key={h} aria-label={h} className={colors[sel] === h ? "on" : ""} style={{ background: h }} onClick={() => pick(h)} />)}
+              </div>
+              <label className="ud-custom">
+                <input type="color" value={colors[sel]} onChange={e => pick(e.target.value)} aria-label="Custom color" /> Custom color
+              </label>
+            </div>
+            <div className="ud-row" style={{ marginTop: 14 }}>
+              <button className="ud-btn" onClick={saveImage} disabled={!ready}>Save image</button>
+              <button className="ud-btn ghost" onClick={copyLink}>Copy share link</button>
+            </div>
+            <p className="ud-msg" aria-live="polite">{msg}</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  )
+}
