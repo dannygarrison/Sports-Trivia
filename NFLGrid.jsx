@@ -147,6 +147,12 @@ export default function NFLGrid() {
     flushSync(() => { setActive(i); setQuery("") })
     if (!g.cells[i] && !g.over && !showAll && inputRef.current) inputRef.current.focus()
   }
+  // Close the popup, drop the keyboard and bring the whole board back into view.
+  function closePop() {
+    if (inputRef.current) inputRef.current.blur()
+    setActive(-1)
+    setTimeout(() => window.scrollTo({ top: 0, behavior: "smooth" }), 60)
+  }
   function guess(p) {
     const i = active, r = g.rows[Math.floor(i / 3)], c = g.cols[i % 3]
     if (g.cells.includes(p)) { setStatus(p[0] + " is already on the board."); return }
@@ -158,7 +164,7 @@ export default function NFLGrid() {
     let msg = (right ? "✓ " : "✗ ") + p[0] + ": " + (stints(p) || "never played for a current franchise")
     if (over) msg += ` — Final: ${cells.filter(Boolean).length}/9. Tap any square to see every answer.`
     setG({ ...g, cells, left, over })
-    setStatus(msg); setActive(-1)
+    setStatus(msg); closePop()
     if (!right) { setShake(i); setTimeout(() => setShake(-1), 400) }
   }
 
@@ -205,11 +211,11 @@ export default function NFLGrid() {
         </div>
           {active >= 0 && (
             <>
-              <div className="ng-scrim" onClick={() => setActive(-1)} />
+              <div className="ng-scrim" onClick={closePop} />
               <div className="ng-pop" role="dialog" aria-modal="true">
                 <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
                   <h2>{TEAM_INFO[teamCode(g.rows[Math.floor(active / 3)])][0]} + {TEAM_INFO[teamCode(g.cols[active % 3])][0]}</h2>
-                  <button className="ng-x" onClick={() => setActive(-1)}>Close</button>
+                  <button className="ng-x" onClick={closePop}>Close</button>
                 </div>
                 {activeDone || showAll ? (
                   <AnswerList list={g.answers[active]} stints={stints} />
