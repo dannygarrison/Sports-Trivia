@@ -15,6 +15,17 @@ const SPORT_META = {
 
 const GAMES = [
   {
+    id: "nfl-grid",
+    path: "/games/nfl-grid",
+    title: "NFL Grid",
+    sport: "NFL",
+    description: "Nine squares, two teams each. Name a player who played for both.",
+    tag: "GRID",
+    available: true,
+    dateAdded: 21,
+    plays: 0,
+  },
+  {
     id: "nfl-college-trivia",
     path: "/games/nfl-college-trivia",
     title: "NFL Alma Maters",
@@ -24,28 +35,6 @@ const GAMES = [
     available: true,
     dateAdded: 1,
     plays: 500,
-  },
-  {
-    id: "super-bowl-history",
-    path: "/games/super-bowl-history",
-    title: "Super Bowl History",
-    sport: "NFL",
-    description: "Name the winner, loser, and MVP for all 60 Super Bowls.",
-    tag: "COMPLETE THE SET",
-    available: true,
-    dateAdded: 2,
-    plays: 300,
-  },
-  {
-    id: "nfl-name-dump",
-    path: "/games/nfl-name-dump",
-    title: "Just Naming Dudes",
-    sport: "NFL",
-    description: "Just name as many NFL players as you can.",
-    tag: "FREE RECALL",
-    available: true,
-    dateAdded: 3,
-    plays: 400,
   },
   {
     id: "nfl-chain",
@@ -58,83 +47,6 @@ const GAMES = [
     available: true,
     dateAdded: 9,
     plays: 100,
-  },
-  {
-    id: "nba-scorers-grid",
-    path: "/games/nba-scorers-grid",
-    title: "All-Time Scorers",
-    sport: "NBA",
-    description: "Name the top 5 all-time scorers for all 30 NBA franchises.",
-    tag: "COMPLETE THE SET",
-    available: true,
-    dateAdded: 4,
-    plays: 250,
-  },
-  {
-    id: "world-series-history",
-    path: "/games/world-series-history",
-    title: "World Series History",
-    sport: "MLB",
-    description: "Name the winner, loser, and MVP for every World Series since 1903.",
-    tag: "COMPLETE THE SET",
-    available: true,
-    dateAdded: 5,
-    plays: 150,
-  },
-  {
-    id: "soccer-trivia",
-    path: "/games/soccer-leagues-trivia",
-    title: "Top 5 Leagues",
-    sport: "SOCCER",
-    description: "Name all 96 teams across the EPL, La Liga, Bundesliga, Serie A, and Ligue 1.",
-    tag: "FILL IN THE BLANK",
-    available: true,
-    dateAdded: 6,
-    plays: 200,
-  },
-  {
-    id: "mls-teams",
-    path: "/games/mls-teams",
-    title: "MLS Teams",
-    sport: "SOCCER",
-    description: "Name all 30 Major League Soccer clubs across the Eastern and Western Conferences.",
-    tag: "FILL IN THE BLANK",
-    available: true,
-    dateAdded: 7,
-    plays: 175,
-  },
-  {
-    id: "pl-teams",
-    path: "/games/pl-teams",
-    title: "All-Time Premier League Teams",
-    sport: "SOCCER",
-    description: "Name all 51 clubs that have ever played in the Premier League since 1992.",
-    tag: "FILL IN THE BLANK",
-    available: true,
-    dateAdded: 8,
-    plays: 125,
-  },
-  {
-    id: "olympics-host-cities",
-    path: "/games/olympics-host-cities",
-    title: "Olympic Host Cities",
-    sport: "OLYMPICS",
-    description: "Name all 55 cities that have hosted the Summer and Winter Olympic Games.",
-    tag: "FILL IN THE BLANK",
-    available: true,
-    dateAdded: 10,
-    plays: 0,
-  },
-  {
-    id: "nfl-mock-draft",
-    path: "/games/nfl-mock-draft",
-    title: "Build Your Own Mock Draft",
-    sport: "NFL",
-    description: "Use pick suggestions and the big board to create a shareable 2026 NFL Draft 1st round mock.",
-    tag: "MOCK DRAFT",
-    available: true,
-    dateAdded: 11,
-    plays: 0,
   },
   {
     id: "who-has-more",
@@ -172,17 +84,6 @@ const GAMES = [
     plays: 0,
   },
   {
-    id: "nba-chain",
-    path: "/games/nba-chain",
-    title: "NBA Chain Game",
-    sport: "NBA",
-    description: "Link all 30 NBA teams through shared players. No repeats. Can you go for the double chain?",
-    tag: "CHAIN GAME",
-    available: true,
-    dateAdded: 15,
-    plays: 0,
-  },
-  {
     id: "nfl-career-path",
     path: "/games/nfl-career-path",
     title: "NFL Career Path",
@@ -191,50 +92,6 @@ const GAMES = [
     tag: "GUESS WHO",
     available: true,
     dateAdded: 16,
-    plays: 0,
-  },
-  {
-    id: "nba-career-path",
-    path: "/games/nba-career-path",
-    title: "NBA Career Path",
-    sport: "NBA",
-    description: "Guess the NBA player from their career journey. Teams revealed one at a time — fewer clues = more points.",
-    tag: "GUESS WHO",
-    available: true,
-    dateAdded: 17,
-    plays: 0,
-  },
-  {
-    id: "soccer-chain",
-    path: "/games/soccer-chain",
-    title: "European Football Chain Game",
-    sport: "SOCCER",
-    description: "Link clubs across the Big 5 European leagues through shared players. How long can you keep the chain going?",
-    tag: "CHAIN GAME",
-    available: true,
-    dateAdded: 18,
-    plays: 0,
-  },
-  {
-    id: "final-four-trivia",
-    path: "/games/final-four-trivia",
-    title: "Final Four Trivia",
-    sport: "NCAAB",
-    description: "Name all the Final Four teams by year.",
-    tag: "COMPLETE THE SET",
-    available: true,
-    dateAdded: 18,
-    plays: 0,
-  },
-  {
-    id: "goal-scorer-quiz",
-    path: "/games/goal-scorer-quiz",
-    title: "Goal Scorer Quiz",
-    sport: "SOCCER",
-    description: "Guess the top goal scorer from progressive clues. Season, goals, nationality, team — how few clues do you need?",
-    tag: "GUESS THE PLAYER",
-    available: true,
-    dateAdded: 19,
     plays: 0,
   },
   {
@@ -385,10 +242,10 @@ export default function Home() {
   return (
     <div style={{ minHeight: "100vh", background: "#07070f", fontFamily: "'Oswald', sans-serif", paddingTop: 56 }}>
       <Helmet>
-        <title>{"TrivialSports \u2013 Free Sports Trivia Games for NFL, NBA & Soccer"}</title>
-        <meta name="description" content="Test your sports knowledge with free trivia games covering the NFL, NBA, Premier League, MLS, MLB, Olympics, and more. Play now at TrivialSports." />
-        <meta property="og:title" content="TrivialSports \u2013 Free Sports Trivia Games for NFL, NBA & Soccer" />
-        <meta property="og:description" content="Test your sports knowledge with free trivia games covering the NFL, NBA, Premier League, MLS, MLB, Olympics, and more. Play now at TrivialSports." />
+        <title>{"TrivialSports \u2013 Free NFL Trivia Games"}</title>
+        <meta name="description" content="Test your sports knowledge with free trivia games built on live NFL data, plus Slime Soccer. Play now at TrivialSports." />
+        <meta property="og:title" content="TrivialSports \u2013 Free NFL Trivia Games" />
+        <meta property="og:description" content="Test your sports knowledge with free trivia games built on live NFL data, plus Slime Soccer. Play now at TrivialSports." />
         <meta property="og:url" content="https://trivialsports.com" />
         <meta property="og:type" content="website" />
         <meta property="og:image" content="https://trivialsports.com/trivspo_banner.png" />
@@ -475,7 +332,7 @@ export default function Home() {
       <div style={{ maxWidth: 960, margin: "0 auto", padding: "14px 28px 0", display: "flex", alignItems: "center", justifyContent: "space-between", flexWrap: "wrap", gap: 10 }}>
         {/* Sport tabs */}
         <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
-          {Object.entries(SPORT_META).map(([key, meta]) => {
+          {Object.entries(SPORT_META).filter(([key]) => key === "ALL" || GAMES.some(g => g.sport === key)).map(([key, meta]) => {
             const isActive = activeTab === key
             return (
               <button key={key} className="tab-btn" onClick={() => setActiveTab(key)} style={{
@@ -549,77 +406,6 @@ export default function Home() {
             {filteredGames.map((game, i) => <GameCard key={game.id} game={game} index={i} playCount={playCounts[game.id] ?? game.plays} />)}
           </div>
         )}
-      </div>
-
-      {/* Blog Section */}
-      <div style={{ maxWidth: 960, margin: "0 auto", padding: "0 28px 48px" }}>
-        <div style={{ display: "flex", alignItems: "center", gap: 14, marginBottom: 20 }}>
-          <span style={{
-            fontSize: 10, fontWeight: 800, fontFamily: "'Oswald', sans-serif",
-            letterSpacing: 4, textTransform: "uppercase", color: "#c8a050",
-          }}>From the Blog</span>
-          <div style={{ flex: 1, height: 1, background: "#ffffff07" }} />
-          <Link to="/blog" style={{
-            fontSize: 10, fontWeight: 700, fontFamily: "'Oswald', sans-serif",
-            letterSpacing: 2.5, textTransform: "uppercase", color: "#8a8aaa",
-            textDecoration: "none", transition: "color 0.2s",
-          }}
-            onMouseEnter={e => e.target.style.color = "#b0b0c8"}
-            onMouseLeave={e => e.target.style.color = "#8a8aaa"}
-          >View All &rarr;</Link>
-        </div>
-        <Link to="/blog/nfl-chain-cheat-codes" style={{ textDecoration: "none", display: "block" }}>
-          <div style={{
-            background: "linear-gradient(135deg, #0e0e1a, #12122a)",
-            border: "1px solid #c8a05022",
-            borderRadius: 16,
-            padding: "28px 28px 24px",
-            position: "relative",
-            overflow: "hidden",
-            transition: "all 0.22s ease",
-          }}
-            onMouseEnter={e => {
-              e.currentTarget.style.borderColor = "#c8a05044"
-              e.currentTarget.style.transform = "translateY(-3px)"
-              e.currentTarget.style.boxShadow = "0 16px 40px #c8a05018, 0 4px 12px #00000066"
-            }}
-            onMouseLeave={e => {
-              e.currentTarget.style.borderColor = "#c8a05022"
-              e.currentTarget.style.transform = "translateY(0)"
-              e.currentTarget.style.boxShadow = "none"
-            }}
-          >
-            <div style={{
-              position: "absolute", top: -30, right: -30, width: 180, height: 180,
-              borderRadius: "50%", background: "#c8a050", opacity: 0.04,
-              filter: "blur(40px)", pointerEvents: "none",
-            }} />
-            <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 14 }}>
-              <span style={{
-                fontSize: 9, fontWeight: 800, fontFamily: "'Oswald', sans-serif",
-                letterSpacing: 3, textTransform: "uppercase",
-                color: "#c8a050", background: "#c8a05018", padding: "3px 8px", borderRadius: 4,
-              }}>Strategy Guide</span>
-              <span style={{
-                fontSize: 9, fontWeight: 800, fontFamily: "'Oswald', sans-serif",
-                letterSpacing: 3, textTransform: "uppercase",
-                color: "#e74c3c", background: "#e74c3c18", padding: "3px 8px", borderRadius: 4,
-              }}>NFL</span>
-              <span style={{
-                fontSize: 10, fontWeight: 700, fontFamily: "'Oswald', sans-serif",
-                letterSpacing: 2, textTransform: "uppercase", color: "#7a7a90",
-                marginLeft: "auto",
-              }}>Feb 28, 2026</span>
-            </div>
-            <h3 style={{
-              fontSize: "clamp(18px, 3vw, 24px)", fontWeight: 700, fontFamily: "'Oswald', sans-serif",
-              letterSpacing: 0.5, color: "#e8e8f0", margin: "0 0 10px", lineHeight: 1.2,
-            }}>Top 7 NFL Chain Game Cheat Codes: Obscure College Connections You Need to Know</h3>
-            <p style={{
-              fontSize: 14, color: "#9a9ab0", lineHeight: 1.6, margin: 0, fontFamily: "Georgia, serif",
-            }}>The secret to NFL Chain isn't Alabama or Ohio State. It's the schools that don't show up in the College Football Playoff.</p>
-          </div>
-        </Link>
       </div>
 
       {/* Footer */}
