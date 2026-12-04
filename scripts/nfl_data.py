@@ -45,7 +45,7 @@ for y in range(2013, THIS_YEAR + 1):
 RULES = [  # (code, first_season, last_season, franchise)
     ("DEC", 1920, 1920, "CHI"), ("CHS", 1921, 1921, "CHI"), ("CHB", 1922, 1959, "CHI"), ("CHI", 1960, 2100, "CHI"),
     ("CHC", 1920, 1959, "ARI"), ("STL", 1960, 1987, "ARI"), ("PHO", 1988, 1993, "ARI"), ("ARI", 1994, 2100, "ARI"), ("ARZ", 2002, 2100, "ARI"),
-    ("CLE", 1937, 1945, "LA"), ("RAM", 1946, 1994, "LA"), ("LA", 1950, 1981, "LA"), ("STL", 1995, 2015, "LA"), ("SL", 2002, 2015, "LA"), ("LA", 2016, 2100, "LA"),
+    ("CLE", 1937, 1945, "LAR"), ("RAM", 1946, 1994, "LAR"), ("LA", 1950, 1981, "LAR"), ("STL", 1995, 2015, "LAR"), ("SL", 2002, 2015, "LAR"), ("LA", 2016, 2100, "LAR"),
     ("CLE", 1946, 2100, "CLE"), ("CLV", 2002, 2100, "CLE"),
     ("OAK", 1960, 2019, "LV"), ("RAI", 1982, 1994, "LV"), ("LV", 2020, 2100, "LV"), ("LVR", 2020, 2100, "LV"),
     ("CHR", 1960, 1960, "LAC"), ("SD", 1961, 2016, "LAC"), ("LAC", 2017, 2100, "LAC"),
@@ -191,7 +191,7 @@ for k, grp in st.groupby("pid"):
     })
 # ---------- write the site file ----------
 TEAMS = ["ARI","ATL","BAL","BUF","CAR","CHI","CIN","CLE","DAL","DEN","DET","GB","HOU","IND","JAX","KC",
-         "LA","LAC","LV","MIA","MIN","NE","NO","NYG","NYJ","PHI","PIT","SEA","SF","TB","TEN","WAS"]
+         "LAC","LAR","LV","MIA","MIN","NE","NO","NYG","NYJ","PHI","PIT","SEA","SF","TB","TEN","WAS"]
 rows = []
 for o in sorted(out, key=lambda o: (o["name"], o["first"])):
     st = [[TEAMS.index(t["t"]), t["from"], t["to"]] for t in o["teams"] if t["t"] in TEAMS]
