@@ -70,6 +70,32 @@ function makeGrid(players, colleges) {
   return { rows, cols, answers, cells: Array(9).fill(null), left: 9, over: false }
 }
 
+// Original side-view helmet drawn in team colours (no logos). Shell = primary, stripe = accent.
+const SHELL_OVERRIDE = { LV: ["#A5ACAF", "#000000"] } // Raiders wear silver helmets
+function HelmetArt({ shell, stripe, text, id }) {
+  return (
+    <svg viewBox="0 0 100 70" className="ng-helmet" aria-hidden="true">
+      <defs>
+        <clipPath id={"hc" + id}><path d="M18 60 C8 44 10 18 42 10 C66 4 86 18 88 40 L88 46 L74 46 C70 46 68 50 68 54 L66 60 Z" /></clipPath>
+        <linearGradient id={"hg" + id} x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stopColor="#fff" stopOpacity=".28" /><stop offset=".55" stopColor="#fff" stopOpacity="0" /><stop offset="1" stopColor="#000" stopOpacity=".25" />
+        </linearGradient>
+      </defs>
+      <path d="M18 60 C8 44 10 18 42 10 C66 4 86 18 88 40 L88 46 L74 46 C70 46 68 50 68 54 L66 60 Z" fill={shell} stroke="#ffffff40" strokeWidth="1" />
+      <g clipPath={`url(#hc${id})`}>
+        <path d="M16 60 C8 38 18 16 44 11 C64 7 80 16 88 30" fill="none" stroke={stripe} strokeWidth="7" />
+        <rect x="0" y="0" width="100" height="70" fill={`url(#hg${id})`} />
+      </g>
+      <circle cx="58" cy="48" r="3.2" fill="#00000055" />
+      <g fill="none" stroke="#c9ccd1" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round">
+        <path d="M80 44 L96 44 L96 62 L74 62" /><path d="M86 52 L96 52" /><path d="M68 54 L76 62" /><path d="M86 44 L86 62" />
+      </g>
+      {text && <text x="40" y="36" textAnchor="middle" fontFamily="Oswald, Impact, sans-serif" fontWeight="700" fontSize="17"
+        fill="#fff" stroke="#00000066" strokeWidth="2.2" paintOrder="stroke">{text}</text>}
+    </svg>
+  )
+}
+
 const css = `
 .ng{min-height:100vh;background:#07070f;color:#e8e8f0;padding:72px 12px 40px;font-family:Inter,system-ui,sans-serif}
 .ng-wrap{max-width:560px;margin:0 auto}
@@ -84,6 +110,10 @@ const css = `
 .ng-hw{display:flex;align-items:center}.ng-hw>.ng-hd{width:100%;outline:1px solid #ffffff1f;outline-offset:-1px;aspect-ratio:1;min-height:0;border-radius:12px}
 .ng-hd{display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;border-radius:10px;min-height:62px;color:#fff;font:700 clamp(16px,4.4vw,21px)/1 Oswald,sans-serif;padding:4px 2px}
 .ng-hd small{font:600 10px Inter,sans-serif;opacity:.85;margin-top:4px;letter-spacing:.3px}
+.ng-tile{background:linear-gradient(160deg,#16162c,#0d0d1f);gap:2px;padding:6px 4px}
+.ng-helmet{width:88%;height:auto;display:block;filter:drop-shadow(0 3px 4px #0008)}
+.ng-tile small{color:#c8c8d8;font-size:clamp(10px,2.8vw,12px);margin-top:0}
+.ng-sch{font:700 clamp(11px,3vw,13px)/1.1 Oswald,sans-serif!important;color:${GOLD}!important;letter-spacing:.3px}
 .ng-col{background:#1a1a30;box-shadow:inset 0 -5px 0 ${GOLD};font-size:clamp(13px,3.6vw,17px);line-height:1.1;padding:6px 4px}
 .ng-corner{color:#6a6a80;font:600 11px Inter,sans-serif}
 .ng-cell{aspect-ratio:1;border:1px solid #ffffff14;background:linear-gradient(135deg,#0a0a18,#0d0d1f);border-radius:12px;padding:6px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;color:#e8e8f0;cursor:pointer;transition:transform .15s,border-color .15s}
@@ -196,9 +226,13 @@ export default function NFLGrid() {
   }
 
   const head = t => {
-    if (typeof t === "string") return <div className="ng-hd ng-col">{t}<small>College</small></div>
-    const [nick, k1, k2] = TEAM_INFO[teamCode(t)]
-    return <div className="ng-hd" style={{ background: k1, boxShadow: `inset 0 -5px 0 ${k2}` }}>{teamCode(t)}<small>{nick}</small></div>
+    if (typeof t === "string") return (
+      <div className="ng-hd ng-tile"><HelmetArt id={"c" + t.replace(/\W/g, "")} shell={GOLD} stripe="#07070f" /><small className="ng-sch">{t}</small></div>
+    )
+    const code = teamCode(t)
+    const [nick, k1, k2] = TEAM_INFO[code]
+    const [shell, stripe] = SHELL_OVERRIDE[code] || [k1, k2]
+    return <div className="ng-hd ng-tile"><HelmetArt id={code} shell={shell} stripe={stripe} text={code} /><small>{nick}</small></div>
   }
   const activeDone = active >= 0 && (g.cells[active] || g.over)
 
