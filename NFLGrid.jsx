@@ -76,19 +76,19 @@ const SHELL_OVERRIDE = { LV: ["#A5ACAF", "#000000"] } // Raiders wear silver hel
 // Files live in public/img/. Shell = primary colour, stripe = accent, abbreviation where a logo would go.
 function HelmetArt({ shell, stripe, text, id }) {
   return (
-    <svg viewBox="0 0 521 402" className="ng-helmet" aria-hidden="true">
+    <svg viewBox="0 0 522 403" className="ng-helmet" aria-hidden="true">
       <defs>
-        <mask id={"hm" + id}><image href="/img/helmet-shell.png" width="521" height="402" /></mask>
+        <mask id={"hm" + id}><image href="/img/helmet-shell.png" width="522" height="403" /></mask>
         <linearGradient id={"hg" + id} x1="0" y1="0" x2="0" y2="1">
           <stop offset="0" stopColor="#fff" stopOpacity=".3" /><stop offset=".5" stopColor="#fff" stopOpacity="0" /><stop offset="1" stopColor="#000" stopOpacity=".3" />
         </linearGradient>
       </defs>
       <g mask={`url(#hm${id})`}>
-        <rect width="521" height="402" fill={shell} />
+        <rect width="522" height="403" fill={shell} />
         <path d="M20 260 C26 100 150 18 262 26 C330 32 372 76 392 116" fill="none" stroke={stripe} strokeWidth="34" />
-        <rect width="521" height="402" fill={`url(#hg${id})`} />
+        <rect width="522" height="403" fill={`url(#hg${id})`} />
       </g>
-      <image href="/img/helmet-lines.png" width="521" height="402" />
+      <image href="/img/helmet-lines.png" width="522" height="403" />
       {text && <text x="172" y="212" textAnchor="middle" fontFamily="Oswald, Impact, sans-serif" fontWeight="700" fontSize="90"
         fill="#fff" stroke="#000000a0" strokeWidth="10" paintOrder="stroke">{text}</text>}
     </svg>
