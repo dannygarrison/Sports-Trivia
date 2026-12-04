@@ -58,7 +58,8 @@ const css = `
 .ng-pill b{color:#fff;font-size:17px;margin-left:5px}
 .ng-btn{border:0;border-radius:10px;min-height:44px;padding:0 16px;font:700 14px Oswald,sans-serif;letter-spacing:1.5px;text-transform:uppercase;background:${GOLD};color:#07070f;cursor:pointer}
 .ng-btn.ghost{background:transparent;color:${GOLD};border:1px solid ${GOLD}66}
-.ng-board{display:grid;grid-template-columns:minmax(0,.8fr) repeat(3,minmax(0,1fr));gap:6px}
+.ng-board{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+.ng-hw{display:flex;align-items:center}.ng-hw>.ng-hd{width:100%;height:64px;min-height:0}
 .ng-hd{display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;border-radius:10px;min-height:62px;color:#fff;font:700 clamp(16px,4.4vw,21px)/1 Oswald,sans-serif;padding:4px 2px}
 .ng-hd small{font:600 10px Inter,sans-serif;opacity:.85;margin-top:4px;letter-spacing:.3px}
 .ng-corner{color:#6a6a80;font:600 11px Inter,sans-serif}
@@ -181,9 +182,9 @@ export default function NFLGrid() {
 
         <div className="ng-board">
           <div className="ng-hd ng-corner">Tap a square</div>
-          {g.cols.map(c => <div key={"c" + c}>{head(c)}</div>)}
+          {g.cols.map(c => <div key={"c" + c} className="ng-hw">{head(c)}</div>)}
           {g.rows.map((r, ri) => [
-            <div key={"r" + r}>{head(r)}</div>,
+            <div key={"r" + r} className="ng-hw">{head(r)}</div>,
             ...g.cols.map((c, ci) => {
               const i = ri * 3 + ci, p = g.cells[i]
               return (
