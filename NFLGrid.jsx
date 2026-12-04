@@ -1,4 +1,5 @@
 import { useState, useEffect, useMemo, useRef } from "react"
+import { flushSync } from "react-dom"
 import { Helmet } from "react-helmet-async"
 import { usePlayCount } from "./usePlayCount.jsx"
 
@@ -141,8 +142,10 @@ export default function NFLGrid() {
   function newGrid() { setG(makeGrid(data.players)); setStatus(""); setShowAll(false); setActive(-1) }
   function open(i) {
     trackPlay()
-    setActive(i); setQuery("")
-    if (!g.cells[i] && !g.over) setTimeout(() => inputRef.current && inputRef.current.focus(), 50)
+    // Render the popup synchronously and focus inside the tap itself:
+    // phones (iOS especially) only raise the keyboard for focus during a user gesture.
+    flushSync(() => { setActive(i); setQuery("") })
+    if (!g.cells[i] && !g.over && !showAll && inputRef.current) inputRef.current.focus()
   }
   function guess(p) {
     const i = active, r = g.rows[Math.floor(i / 3)], c = g.cols[i % 3]
@@ -229,7 +232,7 @@ function GuessBox({ inputRef, query, setQuery, results, guess }) {
   return (
     <>
       <input ref={inputRef} className="ng-q" value={query} onChange={e => setQuery(e.target.value)}
-        placeholder="Type a player name" autoComplete="off" spellCheck="false" autoCapitalize="words" />
+        placeholder="Type a player name" enterKeyHint="search" autoComplete="off" spellCheck="false" autoCapitalize="words" />
       <ul className="ng-list">
         {query.trim().length >= 2 && results.length === 0 && <li className="ng-ans">No player by that name</li>}
         {results.map((p, k) => (
