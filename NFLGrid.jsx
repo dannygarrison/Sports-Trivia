@@ -70,31 +70,6 @@ function makeGrid(players, colleges) {
   return { rows, cols, answers, cells: Array(9).fill(null), left: 9, over: false }
 }
 
-// Original side-view helmet drawn in team colours (no logos). Shell = primary, stripe = accent.
-const SHELL_OVERRIDE = { LV: ["#A5ACAF", "#000000"] } // Raiders wear silver helmets
-// Helmet art: Danny's line drawing, split into a shell mask (recoloured per team) and a line layer.
-// Files live in public/img/. Shell = primary colour, stripe = accent, abbreviation where a logo would go.
-function HelmetArt({ shell, stripe, text, id }) {
-  return (
-    <svg viewBox="0 0 522 403" className="ng-helmet" aria-hidden="true">
-      <defs>
-        <mask id={"hm" + id}><image href="/img/helmet-shell.png" width="522" height="403" /></mask>
-        <linearGradient id={"hg" + id} x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" stopColor="#fff" stopOpacity=".3" /><stop offset=".5" stopColor="#fff" stopOpacity="0" /><stop offset="1" stopColor="#000" stopOpacity=".3" />
-        </linearGradient>
-      </defs>
-      <g mask={`url(#hm${id})`}>
-        <rect width="522" height="403" fill={shell} />
-        <path d="M20 260 C26 100 150 18 262 26 C330 32 372 76 392 116" fill="none" stroke={stripe} strokeWidth="34" />
-        <rect width="522" height="403" fill={`url(#hg${id})`} />
-      </g>
-      <image href="/img/helmet-lines.png" width="522" height="403" />
-      {text && <text x="172" y="212" textAnchor="middle" fontFamily="Oswald, Impact, sans-serif" fontWeight="700" fontSize="90"
-        fill="#fff" stroke="#000000a0" strokeWidth="10" paintOrder="stroke">{text}</text>}
-    </svg>
-  )
-}
-
 const css = `
 .ng{min-height:100vh;background:#07070f;color:#e8e8f0;padding:72px 12px 40px;font-family:Inter,system-ui,sans-serif}
 .ng-wrap{max-width:560px;margin:0 auto}
@@ -109,10 +84,6 @@ const css = `
 .ng-hw{display:flex;align-items:center}.ng-hw>.ng-hd{width:100%;outline:1px solid #ffffff1f;outline-offset:-1px;aspect-ratio:1;min-height:0;border-radius:12px}
 .ng-hd{display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;border-radius:10px;min-height:62px;color:#fff;font:700 clamp(16px,4.4vw,21px)/1 Oswald,sans-serif;padding:4px 2px}
 .ng-hd small{font:600 10px Inter,sans-serif;opacity:.85;margin-top:4px;letter-spacing:.3px}
-.ng-tile{background:linear-gradient(160deg,#16162c,#0d0d1f);gap:2px;padding:6px 4px}
-.ng-helmet{width:94%;height:auto;display:block;filter:drop-shadow(0 3px 4px #0008)}
-.ng-tile small{color:#c8c8d8;font-size:clamp(10px,2.8vw,12px);margin-top:0}
-.ng-sch{font:700 clamp(11px,3vw,13px)/1.1 Oswald,sans-serif!important;color:${GOLD}!important;letter-spacing:.3px}
 .ng-col{background:#1a1a30;box-shadow:inset 0 -5px 0 ${GOLD};font-size:clamp(13px,3.6vw,17px);line-height:1.1;padding:6px 4px}
 .ng-corner{color:#6a6a80;font:600 11px Inter,sans-serif}
 .ng-cell{aspect-ratio:1;border:1px solid #ffffff14;background:linear-gradient(135deg,#0a0a18,#0d0d1f);border-radius:12px;padding:6px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;color:#e8e8f0;cursor:pointer;transition:transform .15s,border-color .15s}
@@ -225,13 +196,9 @@ export default function NFLGrid() {
   }
 
   const head = t => {
-    if (typeof t === "string") return (
-      <div className="ng-hd ng-tile"><HelmetArt id={"c" + t.replace(/\W/g, "")} shell={GOLD} stripe="#07070f" /><small className="ng-sch">{t}</small></div>
-    )
-    const code = teamCode(t)
-    const [nick, k1, k2] = TEAM_INFO[code]
-    const [shell, stripe] = SHELL_OVERRIDE[code] || [k1, k2]
-    return <div className="ng-hd ng-tile"><HelmetArt id={code} shell={shell} stripe={stripe} text={code} /><small>{nick}</small></div>
+    if (typeof t === "string") return <div className="ng-hd ng-col">{t}<small>College</small></div>
+    const [nick, k1, k2] = TEAM_INFO[teamCode(t)]
+    return <div className="ng-hd" style={{ background: k1, boxShadow: `inset 0 -5px 0 ${k2}` }}>{teamCode(t)}<small>{nick}</small></div>
   }
   const activeDone = active >= 0 && (g.cells[active] || g.over)
 
