@@ -6,16 +6,16 @@ import { usePlayCount } from "./usePlayCount.jsx"
 // Player data comes from public/data/nfl-players.json, rebuilt weekly by scripts/nfl_data.py.
 // A player counts for a team only if he played a game for it. Relocated teams are one franchise.
 const TEAM_INFO = {
-  ARI: ["Cardinals", "#97233F", "#000000"], ATL: ["Falcons", "#A71930", "#000000"], BAL: ["Ravens", "#241773", "#9E7C0C"],
-  BUF: ["Bills", "#00338D", "#C60C30"], CAR: ["Panthers", "#0085CA", "#000000"], CHI: ["Bears", "#0B162A", "#C83803"],
-  CIN: ["Bengals", "#FB4F14", "#000000"], CLE: ["Browns", "#FF3C00", "#311D00"], DAL: ["Cowboys", "#002244", "#B0B7BC"],
+  ARI: ["Cardinals", "#97233F", "#FFFFFF"], ATL: ["Falcons", "#A71930", "#A5ACAF"], BAL: ["Ravens", "#241773", "#9E7C0C"],
+  BUF: ["Bills", "#00338D", "#C60C30"], CAR: ["Panthers", "#0085CA", "#BFC0BF"], CHI: ["Bears", "#0B162A", "#C83803"],
+  CIN: ["Bengals", "#FB4F14", "#FFFFFF"], CLE: ["Browns", "#FF3C00", "#FFFFFF"], DAL: ["Cowboys", "#002244", "#B0B7BC"],
   DEN: ["Broncos", "#002244", "#FB4F14"], DET: ["Lions", "#0076B6", "#B0B7BC"], GB: ["Packers", "#203731", "#FFB612"],
   HOU: ["Texans", "#03202F", "#A71930"], IND: ["Colts", "#002C5F", "#A2AAAD"], JAX: ["Jaguars", "#006778", "#D7A22A"],
   KC: ["Chiefs", "#E31837", "#FFB612"], LAR: ["Rams", "#003594", "#FFD100"], LAC: ["Chargers", "#007BC7", "#FFC20E"],
   LV: ["Raiders", "#000000", "#A5ACAF"], MIA: ["Dolphins", "#008E97", "#F58220"], MIN: ["Vikings", "#4F2683", "#FFC62F"],
-  NE: ["Patriots", "#002244", "#C60C30"], NO: ["Saints", "#9F8958", "#101820"], NYG: ["Giants", "#0B2265", "#A71930"],
-  NYJ: ["Jets", "#125740", "#000000"], PHI: ["Eagles", "#004C54", "#A5ACAF"], PIT: ["Steelers", "#101820", "#FFB612"],
-  SEA: ["Seahawks", "#002244", "#69BE28"], SF: ["49ers", "#AA0000", "#B3995D"], TB: ["Buccaneers", "#D50A0A", "#34302B"],
+  NE: ["Patriots", "#002244", "#C60C30"], NO: ["Saints", "#9F8958", "#FFFFFF"], NYG: ["Giants", "#0B2265", "#A71930"],
+  NYJ: ["Jets", "#125740", "#FFFFFF"], PHI: ["Eagles", "#004C54", "#A5ACAF"], PIT: ["Steelers", "#101820", "#FFB612"],
+  SEA: ["Seahawks", "#002244", "#69BE28"], SF: ["49ers", "#AA0000", "#B3995D"], TB: ["Buccaneers", "#D50A0A", "#FF7900"],
   TEN: ["Titans", "#0C2340", "#4B92DB"], WAS: ["Commanders", "#5A1414", "#FFB612"],
 }
 const GOLD = "#c8a050"
@@ -81,7 +81,7 @@ const css = `
 .ng-btn{border:0;border-radius:10px;min-height:44px;padding:0 16px;font:700 14px Oswald,sans-serif;letter-spacing:1.5px;text-transform:uppercase;background:${GOLD};color:#07070f;cursor:pointer}
 .ng-btn.ghost{background:transparent;color:${GOLD};border:1px solid ${GOLD}66}
 .ng-board{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
-.ng-hw{display:flex;align-items:center}.ng-hw>.ng-hd{width:100%;aspect-ratio:1;min-height:0;border-radius:12px}
+.ng-hw{display:flex;align-items:center}.ng-hw>.ng-hd{width:100%;outline:1px solid #ffffff1f;outline-offset:-1px;aspect-ratio:1;min-height:0;border-radius:12px}
 .ng-hd{display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;border-radius:10px;min-height:62px;color:#fff;font:700 clamp(16px,4.4vw,21px)/1 Oswald,sans-serif;padding:4px 2px}
 .ng-hd small{font:600 10px Inter,sans-serif;opacity:.85;margin-top:4px;letter-spacing:.3px}
 .ng-col{background:#1a1a30;box-shadow:inset 0 -5px 0 ${GOLD};font-size:clamp(13px,3.6vw,17px);line-height:1.1;padding:6px 4px}
