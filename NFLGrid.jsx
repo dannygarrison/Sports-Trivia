@@ -74,8 +74,10 @@ const css = `
 .ng-status{min-height:44px;margin:14px 0 0;font-size:14px;line-height:1.45}
 .ng-note{color:#6a6a80;font-size:12px;line-height:1.5;margin-top:10px}
 .ng-scrim{position:fixed;inset:0;background:#000a;z-index:50}
-.ng-sheet{position:fixed;left:0;right:0;bottom:0;max-width:560px;margin:0 auto;background:#0e0e1e;border:1px solid #ffffff14;border-radius:18px 18px 0 0;padding:16px 16px 22px;max-height:80vh;display:flex;flex-direction:column;z-index:51}
-.ng-sheet h2{font:700 20px/1.1 Oswald,sans-serif;margin:0;text-transform:uppercase;letter-spacing:1px}
+.ng-stage{position:relative}
+.ng-pop{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:min(100%,420px);max-height:min(100%,460px);background:#0e0e1e;border:1px solid ${GOLD}55;border-radius:16px;padding:14px 14px 10px;display:flex;flex-direction:column;z-index:51;box-shadow:0 20px 60px #000c}
+.ng-pop .ng-list{min-height:0;flex:1}
+.ng-pop h2{font:700 20px/1.1 Oswald,sans-serif;margin:0;text-transform:uppercase;letter-spacing:1px}
 .ng-x{border:0;background:none;color:#8a8aaa;min-height:44px;cursor:pointer;font-size:14px}
 .ng-q{width:100%;font-size:16px;padding:12px 14px;border-radius:10px;border:1px solid ${GOLD}66;background:#07070f;color:#fff;margin-top:10px;outline:none}
 .ng-list{list-style:none;margin:8px 0 0;padding:0;overflow:auto}
@@ -180,6 +182,7 @@ export default function NFLGrid() {
           {!reveal && <button className="ng-btn ghost" onClick={() => setShowAll(true)}>Give up</button>}
         </div>
 
+        <div className="ng-stage">
         <div className="ng-board">
           <div className="ng-hd ng-corner">Tap a square</div>
           {g.cols.map(c => <div key={"c" + c} className="ng-hw">{head(c)}</div>)}
@@ -197,27 +200,27 @@ export default function NFLGrid() {
             }),
           ])}
         </div>
+          {active >= 0 && (
+            <>
+              <div className="ng-scrim" onClick={() => setActive(-1)} />
+              <div className="ng-pop" role="dialog" aria-modal="true">
+                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+                  <h2>{TEAM_INFO[teamCode(g.rows[Math.floor(active / 3)])][0]} + {TEAM_INFO[teamCode(g.cols[active % 3])][0]}</h2>
+                  <button className="ng-x" onClick={() => setActive(-1)}>Close</button>
+                </div>
+                {activeDone || showAll ? (
+                  <AnswerList list={g.answers[active]} stints={stints} />
+                ) : (
+                  <GuessBox inputRef={inputRef} query={query} setQuery={setQuery} results={results} guess={guess} />
+                )}
+              </div>
+            </>
+          )}
+        </div>
 
         <p className="ng-status" aria-live="polite">{status}</p>
         <p className="ng-note">Updated weekly through the {data.through} season. A player counts for a team if he played a game for it; relocated teams count as one franchise.</p>
       </div>
-
-      {active >= 0 && (
-        <>
-          <div className="ng-scrim" onClick={() => setActive(-1)} />
-          <div className="ng-sheet" role="dialog" aria-modal="true">
-            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-              <h2>{TEAM_INFO[teamCode(g.rows[Math.floor(active / 3)])][0]} + {TEAM_INFO[teamCode(g.cols[active % 3])][0]}</h2>
-              <button className="ng-x" onClick={() => setActive(-1)}>Close</button>
-            </div>
-            {activeDone || showAll ? (
-              <AnswerList list={g.answers[active]} stints={stints} />
-            ) : (
-              <GuessBox inputRef={inputRef} query={query} setQuery={setQuery} results={results} guess={guess} />
-            )}
-          </div>
-        </>
-      )}
     </div>
   )
 }
