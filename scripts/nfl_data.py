@@ -177,6 +177,75 @@ for name, bday, gid, pos in pd.concat([season, weekly])[["full_name", "birth_dat
 for g, n, b, pos in p[["gsis_id", "display_name", "birth_date", "position"]].itertuples(index=False):
     if isinstance(g, str): bio[g] = (n, b, pos)
 
+# ---------- older colleges from Wikidata (CC0) ----------
+# nflverse has almost no colleges before ~1985 (Joe Namath has none). Wikidata lists where most
+# players went to school, so we fill gaps from it, matching on name + birth date. Wikidata school
+# names ("University of Alabama") are translated to ours ("Alabama") by learning from players who
+# appear in both sources. nflverse always wins where it has a college. If Wikidata can't be reached,
+# the last good copy in data/wikidata-colleges.csv is used.
+import csv, unicodedata, urllib.parse
+from collections import Counter, defaultdict
+WD_CACHE = os.path.join(ROOT, "data", "wikidata-colleges.csv")
+WD_QUERY = """SELECT ?name ?dob ?school WHERE {
+  ?p wdt:P106 wd:Q19204627; wdt:P569 ?dob; wdt:P69 ?s.
+  ?p rdfs:label ?name. FILTER(LANG(?name) = "en")
+  ?s rdfs:label ?school. FILTER(LANG(?school) = "en")
+}"""
+def wd_fetch():
+    req = urllib.request.Request("https://query.wikidata.org/sparql",
+        data=urllib.parse.urlencode({"query": WD_QUERY, "format": "json"}).encode(),
+        headers={"User-Agent": "TrivialSportsDataBot/1.0 (https://trivialsports.com)", "Accept": "application/sparql-results+json"})
+    rows = json.load(urllib.request.urlopen(req, timeout=120))["results"]["bindings"]
+    out = sorted({(r["name"]["value"], r["dob"]["value"][:10], r["school"]["value"]) for r in rows})
+    if len(out) < 20000: raise ValueError(f"only {len(out)} rows")
+    os.makedirs(os.path.dirname(WD_CACHE), exist_ok=True)
+    with open(WD_CACHE, "w", newline="") as f:
+        w = csv.writer(f); w.writerow(["name", "birth_date", "school"]); w.writerows(out)
+    return out
+try:
+    wd_rows = wd_fetch(); print(f"Wikidata: {len(wd_rows)} player-school rows")
+except Exception as e:
+    print(f"Wikidata unavailable ({e}); using cached copy")
+    wd_rows = [tuple(r) for r in list(csv.reader(open(WD_CACHE)))[1:]] if os.path.exists(WD_CACHE) else []
+
+NOT_COLLEGE = re.compile(r"high school|\bacademy\b|prep|preparatory|\bschool of law\b|law school|business school|seminary", re.I)
+def nkey(name):
+    n = unicodedata.normalize("NFKD", name).encode("ascii", "ignore").decode().lower()
+    n = re.sub(r"\b(jr|sr|ii|iii|iv)\b", "", n)
+    return " ".join(re.sub(r"[^a-z ]", " ", n).split())
+wd = defaultdict(list)
+for name, dob, school in wd_rows:
+    if not NOT_COLLEGE.search(school):
+        wd[(nkey(name), dob)].append(school)
+
+# learn Wikidata label -> our college name from players with both
+co = defaultdict(Counter)
+for k, (name, bday, _) in bio.items():
+    if k in col and isinstance(bday, str):
+        for s_ in wd.get((nkey(name), bday), []):
+            for c in col[k]: co[s_][c] += 1
+learned = {}
+for s_, cnt in co.items():
+    c, n = cnt.most_common(1)[0]
+    if n >= 3 and n >= 0.5 * sum(cnt.values()): learned[s_] = c
+def clean(label):
+    x = re.sub(r"^The ", "", label)
+    x = re.sub(r"^University of (.+)$", r"\1", x)
+    x = re.sub(r"^(.+) University$", r"\1", x)
+    return best(ckey(x)) if ckey(x) in spellings else x
+
+filled = 0
+for k, (name, bday, _) in bio.items():
+    if k in col or not isinstance(bday, str): continue
+    schools = wd.get((nkey(name), bday))
+    if not schools: continue
+    names = []
+    for s_ in schools:
+        c = learned.get(s_) or clean(s_)
+        if c not in names: names.append(c)
+    col[k] = names; filled += 1
+print(f"Wikidata: learned {len(learned)} school names; filled colleges for {filled} players")
+
 # ---------- assemble ----------
 out = []
 for k, grp in st.groupby("pid"):
