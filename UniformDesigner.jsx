@@ -1,7 +1,6 @@
 import { useState, useEffect, useRef } from "react"
 import { Helmet } from "react-helmet-async"
 import { usePlayCount } from "./usePlayCount.jsx"
-import { TEAM_INFO } from "./nflTeams.js"
 
 // The template is two images in public/img/:
 //   uniform-zones.png  — each colourable area painted with its zone number (red channel = zone × 16)
@@ -23,13 +22,8 @@ const KEYS = [...ZONES.map(z => z[0]).filter(k => k !== "hole"), "number", "numb
 const SWATCHES = ["#FFFFFF", "#C9CCD1", "#A5ACAF", "#6B6E73", "#101820", "#0B2265", "#002244", "#00338D", "#0085CA", "#4B92DB",
   "#008E97", "#125740", "#203731", "#69BE28", "#FFB612", "#FFD100", "#B3995D", "#F58220", "#FB4F14", "#E31837", "#AA0000", "#97233F", "#5A1414", "#4F2683"]
 
-function fromTeam(code) {
-  const [, k1, k2] = TEAM_INFO[code]
-  return { helmet: k1, helmetStripe: k2, facemask: "#C9CCD1", collar: k2, shoulders: k1, sleeves: k1, cuffs: k2, jersey: k1,
-    pantStripe: k1, pants: "#F2F2F2", socksTop: k1, socksBottom: "#F2F2F2", number: "#FFFFFF", numberOutline: k2 }
-}
-const DEFAULT = { ...fromTeam("WAS"), helmet: "#101820", helmetStripe: "#FFB612", collar: "#FFB612", shoulders: "#101820",
-  sleeves: "#101820", cuffs: "#FFB612", jersey: "#101820", pantStripe: "#FFB612", socksTop: "#101820", numberOutline: "#FFB612" }
+// Starts blank: every part white, number in black with a white trim (number empty until typed)
+const DEFAULT = { ...Object.fromEntries(KEYS.map(k => [k, "#FFFFFF"])), number: "#101820", numberOutline: "#FFFFFF" }
 
 // Share links: ?u=<12+2 hex colours, no #>&n=<number>
 function readLink() {
@@ -141,7 +135,7 @@ const css = `
 export default function UniformDesigner() {
   const link = useRef(readLink()).current
   const [colors, setColors] = useState(link.colors || DEFAULT)
-  const [number, setNumber] = useState(link.number ?? "12")
+  const [number, setNumber] = useState(link.number ?? "")
   const [sel, setSel] = useState("jersey")
   const [font, setFont] = useState(link.font ?? 0)
   const [fontsReady, setFontsReady] = useState(0)
@@ -283,11 +277,6 @@ export default function UniformDesigner() {
           </div>
           <div>
             <div className="ud-row">
-              <select className="ud-sel" defaultValue="" aria-label="Start from team colors"
-                onChange={e => { if (e.target.value) { trackPlay(); setColors(fromTeam(e.target.value)); e.target.value = "" } }}>
-                <option value="">Start from team colors…</option>
-                {Object.entries(TEAM_INFO).map(([code, [nick]]) => <option key={code} value={code}>{nick}</option>)}
-              </select>
               <label style={{ display: "flex", alignItems: "center", gap: 8, fontSize: 14, color: "#9a9ab0" }}>
                 Number
                 <input className="ud-num" inputMode="numeric" value={number} maxLength={2}
@@ -299,8 +288,8 @@ export default function UniformDesigner() {
                 <button key={f.name} role="radio" aria-checked={font === i} className={"ud-font" + (font === i ? " on" : "")}
                   onClick={() => { trackPlay(); setFont(i) }}>
                   {f.drawn
-                    ? <span className={"ud-drawn " + f.join}><DigitPreview text={number || "12"} /></span>
-                    : <span style={{ fontFamily: `"${f.family}", Impact, sans-serif`, fontWeight: f.weight }}>{number || "12"}</span>}
+                    ? <span className={"ud-drawn " + f.join}><DigitPreview text={number || "23"} /></span>
+                    : <span style={{ fontFamily: `"${f.family}", Impact, sans-serif`, fontWeight: f.weight }}>{number || "23"}</span>}
                   <small>{f.name}</small>
                 </button>
               ))}
