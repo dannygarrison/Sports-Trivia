@@ -36,59 +36,49 @@ function readLink() {
     return { colors, number: q.has("n") ? n : null, font: f >= 0 && f < FONTS.length ? f : null }
   } catch { return {} }
 }
-// Number styles. "Block" and "Rounded" are drawn from stroke skeletons (no font, no serifs), like
-// the block numbers on Wikipedia's uniform diagrams; the rest are Google Fonts, sized by measuring the digits.
-const FONTS = [
-  { name: "Block", drawn: true, join: "miter", cap: "square" },
-  { name: "Rounded", drawn: true, join: "round", cap: "round" },
-  { name: "Modern", family: "Oswald", weight: 700 },
-  { name: "Tall", family: "Bebas Neue", weight: 400 },
-  { name: "Heavy", family: "Anton", weight: 400 },
-  { name: "Squared", family: "Teko", weight: 600 },
-]
-const FONT_CSS = "https://fonts.googleapis.com/css2?family=Anton&family=Bebas+Neue&family=Oswald:wght@700&family=Teko:wght@600&display=swap"
-const fontSpec = (f, px) => `${f.weight} ${px}px "${f.family}", Impact, sans-serif`
-
-// Digit centre-lines on a 4 × 9 grid, stroked thick. STROKE and GAP are in grid units.
-const SKEL = {
-  0: "M0 0H4V9H0Z", 1: "M0.9 1.1L2 0V9", 2: "M0 0H4V4.5H0V9H4", 3: "M0 0H4V9H0M1.2 4.5H4", 4: "M0 0V5.6H4M3.1 0V9",
-  5: "M4 0H0V4.5H4V9H0", 6: "M4 0H0V9H4V4.5H0", 7: "M0 0H4V9", 8: "M0 0H4V9H0ZM0 4.5H4", 9: "M4 4.5H0V0H4V9H0",
+// Number styles: block digits built from rectangles on a 10 × 18 grid (no fonts, no serifs).
+// "Rounded" draws the same rectangles with rounded corners. Proportions follow NFL block numbers.
+const FONTS = [{ name: "Block", r: 0 }, { name: "Rounded", r: 1.4 }]
+const DW = 10, DH = 18, T = 3.3, B = 3, MID = (DH - B) / 2, GAP = 1.3
+const DIGITS = {
+  0: [[0, 0, T, DH], [DW - T, 0, T, DH], [0, 0, DW, B], [0, DH - B, DW, B]],
+  1: [[2.7, 0, T + 0.2, DH], [0.3, 0, 3, B]],
+  2: [[0, 0, DW, B], [DW - T, 0, T, MID + B], [0, MID, DW, B], [0, MID, T, DH - MID], [0, DH - B, DW, B]],
+  3: [[0, 0, DW, B], [DW - T, 0, T, DH], [2.4, MID, DW - 2.4, B], [0, DH - B, DW, B]],
+  4: [[0, 0, T, MID + B + 1], [0, MID + 1, DW, B], [DW - T, 0, T, DH]],
+  5: [[0, 0, DW, B], [0, 0, T, MID + B], [0, MID, DW, B], [DW - T, MID, T, DH - MID], [0, DH - B, DW, B]],
+  6: [[0, 0, DW, B], [0, 0, T, DH], [0, MID, DW, B], [DW - T, MID, T, DH - MID], [0, DH - B, DW, B]],
+  7: [[0, 0, DW, B], [DW - T, 0, T, DH]],
+  8: [[0, 0, T, DH], [DW - T, 0, T, DH], [0, 0, DW, B], [0, DH - B, DW, B], [0, MID, DW, B]],
+  9: [[0, 0, DW, B], [0, 0, T, MID + B], [0, MID, DW, B], [DW - T, 0, T, DH], [0, DH - B, DW, B]],
 }
-const SPAN = d => (d === "1" ? [0.9, 2] : [0, 4])
-const STROKE = 1.9, GAP = 0.7
-function layoutDigits(text) { // x offset of each digit's grid origin, total width, height (grid units incl. stroke)
-  let x = 0; const at = []
-  for (const ch of text) { const [a, b] = SPAN(ch); at.push(x - a + STROKE / 2); x += b - a + STROKE + GAP }
-  return { at, w: x - GAP, h: 9 + STROKE }
-}
-// Draw a number centred at (cx, cy), digit height H px, outline o px (outside the fill)
-function drawNumber(ctx, text, f, cx, cy, H, fill, trim, o) {
-  if (f.drawn) {
-    const L = layoutDigits(text), k = H / L.h
-    ctx.save(); ctx.translate(cx - (L.w * k) / 2, cy - H / 2); ctx.lineJoin = f.join; ctx.lineCap = f.cap; ctx.miterLimit = 2.5
-    for (const [pass, color, width] of [[0, trim, STROKE * k + 2 * o], [1, fill, STROKE * k]]) {
-      ctx.strokeStyle = color; ctx.lineWidth = width
-      ;[...text].forEach((ch, i) => {
-        ctx.save(); ctx.translate(L.at[i] * k, (STROKE / 2) * k); ctx.scale(k, k); ctx.lineWidth = width / k
-        ctx.stroke(new Path2D(SKEL[ch])); ctx.restore()
-      })
-    }
-    ctx.restore(); return
+function layoutDigits(text) { // rectangles for the whole number in grid units, plus total width
+  let x = 0; const rects = []
+  for (const ch of text) {
+    const rs = DIGITS[ch], x0 = Math.min(...rs.map(r => r[0])), x1 = Math.max(...rs.map(r => r[0] + r[2]))
+    for (const [rx, ry, rw, rh] of rs) rects.push([x + rx - x0, ry, rw, rh])
+    x += x1 - x0 + GAP
   }
-  ctx.font = fontSpec(f, 100)
-  const m0 = ctx.measureText("0"), h0 = m0.actualBoundingBoxAscent + m0.actualBoundingBoxDescent || 72
-  ctx.font = fontSpec(f, (100 * H) / h0)
-  const m = ctx.measureText(text)
-  ctx.textAlign = "center"; ctx.textBaseline = "alphabetic"; ctx.lineJoin = "round"
-  const y = cy + (m.actualBoundingBoxAscent - m.actualBoundingBoxDescent) / 2
-  ctx.lineWidth = 2 * o; ctx.strokeStyle = trim; ctx.strokeText(text, cx, y)
-  ctx.fillStyle = fill; ctx.fillText(text, cx, y)
+  return { rects, w: x - GAP }
 }
-function DigitPreview({ text }) {
+function roundRect(ctx, x, y, w, h, r) {
+  ctx.beginPath()
+  if (r > 0 && ctx.roundRect) ctx.roundRect(x, y, w, h, Math.min(r, w / 2, h / 2)); else ctx.rect(x, y, w, h)
+  ctx.fill()
+}
+// Draw a number centred at (cx, cy), digit height H px, outline o px around the outside
+function drawNumber(ctx, text, f, cx, cy, H, fill, trim, o) {
+  const L = layoutDigits(text), k = H / DH, x0 = cx - (L.w * k) / 2, y0 = cy - H / 2, r = f.r * k
+  ctx.fillStyle = trim
+  for (const [x, y, w, h] of L.rects) roundRect(ctx, x0 + x * k - o, y0 + y * k - o, w * k + 2 * o, h * k + 2 * o, r ? r + o : 0)
+  ctx.fillStyle = fill
+  for (const [x, y, w, h] of L.rects) roundRect(ctx, x0 + x * k, y0 + y * k, w * k, h * k, r)
+}
+function DigitPreview({ text, r }) {
   const L = layoutDigits(text)
   return (
-    <svg viewBox={`0 0 ${L.w} ${L.h}`} height="26" aria-hidden="true">
-      {[...text].map((ch, i) => <path key={i} d={SKEL[ch]} transform={`translate(${L.at[i]} ${STROKE / 2})`} />)}
+    <svg viewBox={`-0.5 -0.5 ${L.w + 1} ${DH + 1}`} height="28" aria-hidden="true">
+      {L.rects.map(([x, y, w, h], i) => <rect key={i} x={x} y={y} width={w} height={h} rx={Math.min(r, w / 2, h / 2)} />)}
     </svg>
   )
 }
@@ -107,11 +97,10 @@ const css = `
 .ud-row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:12px}
 .ud-sel,.ud-num{background:#0d0d1f;color:#fff;border:1px solid #ffffff22;border-radius:10px;min-height:44px;padding:0 12px;font-size:16px}
 .ud-num{width:84px;text-align:center;font:700 20px Oswald,sans-serif}
-.ud-fonts{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px;margin-bottom:4px}
+.ud-fonts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin-bottom:4px}
 .ud-font{display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px 2px;border-radius:10px;border:1px solid #ffffff1a;background:#0d0d1f;color:#fff;cursor:pointer;min-height:56px}
 .ud-font span{font-size:26px;line-height:1}
-.ud-drawn svg{display:block;fill:none;stroke:#fff;stroke-width:1.9}.ud-drawn.miter svg{stroke-linejoin:miter;stroke-linecap:square;stroke-miterlimit:2.5}.ud-drawn.round svg{stroke-linejoin:round;stroke-linecap:round}
-@media(max-width:700px){.ud-fonts{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.ud-drawn svg{display:block;fill:#fff}
 .ud-font small{font-size:11px;color:#9a9ab0}
 .ud-font.on{border-color:#c8a050;background:#1a1a30}
 .ud-g h3{font:700 13px Oswald,sans-serif;letter-spacing:2px;text-transform:uppercase;color:#8a8aaa;margin:12px 0 6px}
@@ -138,7 +127,6 @@ export default function UniformDesigner() {
   const [number, setNumber] = useState(link.number ?? "")
   const [sel, setSel] = useState("jersey")
   const [font, setFont] = useState(link.font ?? 0)
-  const [fontsReady, setFontsReady] = useState(0)
   const [logo, setLogo] = useState(null) // { img, name }
   const [logoSize, setLogoSize] = useState(100)
   const [logoFlip, setLogoFlip] = useState(false)
@@ -167,12 +155,6 @@ export default function UniformDesigner() {
         setReady(true)
       })
       .catch(() => setMsg("Couldn't load the uniform template. Try refreshing."))
-  }, [])
-
-  // Load every number font in the background, then redraw so the previews and canvas use them
-  useEffect(() => {
-    if (!document.fonts) return
-    Promise.all(FONTS.filter(f => !f.drawn).map(f => document.fonts.load(fontSpec(f, 100)).catch(() => {}))).then(() => setFontsReady(n => n + 1))
   }, [])
 
   // Redraw whenever colours, the number or the font change
@@ -208,8 +190,13 @@ export default function UniformDesigner() {
       const s = t.w / 532
       drawNumber(ctx, number, FONTS[font], 265 * s, 410 * s, 126 * s, colors.number, colors.numberOutline, 3 * s)
     }
-  }, [colors, number, font, ready, fontsReady, logo, logoSize, logoFlip])
+  }, [colors, number, font, ready, logo, logoSize, logoFlip])
 
+  function reset() {
+    setColors(DEFAULT); setNumber(""); setFont(0); setLogo(null); setLogoSize(100); setLogoFlip(false); setSel("jersey")
+    try { window.history.replaceState(null, "", window.location.pathname) } catch {}
+    setMsg("Reset to a blank uniform.")
+  }
   function uploadLogo(e) {
     const file = e.target.files && e.target.files[0]
     e.target.value = ""
@@ -265,7 +252,6 @@ export default function UniformDesigner() {
         <title>Uniform Designer – Trivial Sports</title>
         <meta name="description" content="Design a football uniform: helmet, jersey, pants and socks. Start from any NFL team's colors, add a number, save it or share a link." />
       </Helmet>
-      <link rel="stylesheet" href={FONT_CSS} />
       <style>{css}</style>
       <div className="ud-wrap">
         <h1>Uniform Designer</h1>
@@ -287,9 +273,7 @@ export default function UniformDesigner() {
               {FONTS.map((f, i) => (
                 <button key={f.name} role="radio" aria-checked={font === i} className={"ud-font" + (font === i ? " on" : "")}
                   onClick={() => { trackPlay(); setFont(i) }}>
-                  {f.drawn
-                    ? <span className={"ud-drawn " + f.join}><DigitPreview text={number || "23"} /></span>
-                    : <span style={{ fontFamily: `"${f.family}", Impact, sans-serif`, fontWeight: f.weight }}>{number || "23"}</span>}
+                  <span className="ud-drawn"><DigitPreview text={number || "23"} r={f.r} /></span>
                   <small>{f.name}</small>
                 </button>
               ))}
@@ -335,6 +319,7 @@ export default function UniformDesigner() {
             <div className="ud-row" style={{ marginTop: 14 }}>
               <button className="ud-btn" onClick={saveImage} disabled={!ready}>Save image</button>
               <button className="ud-btn ghost" onClick={copyLink}>Copy share link</button>
+              <button className="ud-btn ghost" onClick={reset}>Reset</button>
             </div>
             <p className="ud-msg" aria-live="polite">{msg}</p>
           </div>
