@@ -19,7 +19,7 @@ const GAMES = [
     path: "/games/uniform-designer",
     title: "Uniform Designer",
     sport: "NFL",
-    description: "Design a football uniform from helmet to socks. Start from any team's colors, add a number, share it.",
+    description: "Design a football uniform from helmet to socks, add a number and logo, and share it.",
     tag: "CREATE",
     available: true,
     dateAdded: 22,
