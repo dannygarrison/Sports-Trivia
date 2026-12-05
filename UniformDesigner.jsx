@@ -1,6 +1,7 @@
 import { useState, useEffect, useRef } from "react"
 import { Helmet } from "react-helmet-async"
 import { usePlayCount } from "./usePlayCount.jsx"
+import { NUMBER_FONTS } from "./numberFonts.js"
 
 // The template is two images in public/img/:
 //   uniform-zones.png  — each colourable area painted with its zone number (red channel = zone × 16)
@@ -44,49 +45,29 @@ function readLink() {
     return { colors, number: q.has("n") ? n : null, font: f >= 0 && f < FONTS.length ? f : null }
   } catch { return {} }
 }
-// Number styles: block digits built from rectangles on a 10 × 18 grid (no fonts, no serifs).
-// "Rounded" draws the same rectangles with rounded corners. Proportions follow NFL block numbers.
-const FONTS = [{ name: "Block", r: 0 }, { name: "Rounded", r: 1.4 }]
-const DW = 10, DH = 18, T = 3.3, B = 3, MID = (DH - B) / 2, GAP = 1.3
-const DIGITS = {
-  0: [[0, 0, T, DH], [DW - T, 0, T, DH], [0, 0, DW, B], [0, DH - B, DW, B]],
-  1: [[2.7, 0, T + 0.2, DH], [0.3, 0, 3, B]],
-  2: [[0, 0, DW, B], [DW - T, 0, T, MID + B], [0, MID, DW, B], [0, MID, T, DH - MID], [0, DH - B, DW, B]],
-  3: [[0, 0, DW, B], [DW - T, 0, T, DH], [2.4, MID, DW - 2.4, B], [0, DH - B, DW, B]],
-  4: [[0, 0, T, MID + B + 1], [0, MID + 1, DW, B], [DW - T, 0, T, DH]],
-  5: [[0, 0, DW, B], [0, 0, T, MID + B], [0, MID, DW, B], [DW - T, MID, T, DH - MID], [0, DH - B, DW, B]],
-  6: [[0, 0, DW, B], [0, 0, T, DH], [0, MID, DW, B], [DW - T, MID, T, DH - MID], [0, DH - B, DW, B]],
-  7: [[0, 0, DW, B], [DW - T, 0, T, DH]],
-  8: [[0, 0, T, DH], [DW - T, 0, T, DH], [0, 0, DW, B], [0, DH - B, DW, B], [0, MID, DW, B]],
-  9: [[0, 0, DW, B], [0, 0, T, MID + B], [0, MID, DW, B], [DW - T, 0, T, DH], [0, DH - B, DW, B]],
+// Number lettering: Varsity and Bubble, traced from Danny's lettering sheets (numberFonts.js).
+const FONTS = NUMBER_FONTS
+function layoutDigits(text, f) { // x offset of each digit and total width, in glyph units (digit height = 100)
+  let x = 0; const at = []
+  for (const ch of text) { at.push(x); x += f.digits[ch].w + f.gap }
+  return { at, w: x - f.gap }
 }
-function layoutDigits(text) { // rectangles for the whole number in grid units, plus total width
-  let x = 0; const rects = []
-  for (const ch of text) {
-    const rs = DIGITS[ch], x0 = Math.min(...rs.map(r => r[0])), x1 = Math.max(...rs.map(r => r[0] + r[2]))
-    for (const [rx, ry, rw, rh] of rs) rects.push([x + rx - x0, ry, rw, rh])
-    x += x1 - x0 + GAP
-  }
-  return { rects, w: x - GAP }
-}
-function roundRect(ctx, x, y, w, h, r) {
-  ctx.beginPath()
-  if (r > 0 && ctx.roundRect) ctx.roundRect(x, y, w, h, Math.min(r, w / 2, h / 2)); else ctx.rect(x, y, w, h)
-  ctx.fill()
-}
-// Draw a number centred at (cx, cy), digit height H px, outline o px around the outside
-function drawNumber(ctx, text, f, cx, cy, H, fill, trim, o) {
-  const L = layoutDigits(text), k = H / DH, x0 = cx - (L.w * k) / 2, y0 = cy - H / 2, r = f.r * k
-  ctx.fillStyle = trim
-  for (const [x, y, w, h] of L.rects) roundRect(ctx, x0 + x * k - o, y0 + y * k - o, w * k + 2 * o, h * k + 2 * o, r ? r + o : 0)
+// Draw a number centred at (cx, cy): digit height H px (shrunk to fit maxW), outline o px around the outside
+function drawNumber(ctx, text, f, cx, cy, H, maxW, fill, trim, o) {
+  const L = layoutDigits(text, f), k = Math.min(H / 100, maxW / L.w)
+  ctx.save(); ctx.translate(cx - (L.w * k) / 2, cy - 50 * k); ctx.scale(k, k); ctx.lineJoin = "round"
+  const paths = [...text].map(ch => new Path2D(f.digits[ch].d))
+  ctx.strokeStyle = trim; ctx.lineWidth = (2 * o) / k
+  paths.forEach((p, i) => { ctx.save(); ctx.translate(L.at[i], 0); ctx.stroke(p); ctx.restore() })
   ctx.fillStyle = fill
-  for (const [x, y, w, h] of L.rects) roundRect(ctx, x0 + x * k, y0 + y * k, w * k, h * k, r)
+  paths.forEach((p, i) => { ctx.save(); ctx.translate(L.at[i], 0); ctx.fill(p, "evenodd"); ctx.restore() })
+  ctx.restore()
 }
-function DigitPreview({ text, r }) {
-  const L = layoutDigits(text)
+function DigitPreview({ text, f }) {
+  const L = layoutDigits(text, f)
   return (
-    <svg viewBox={`-0.5 -0.5 ${L.w + 1} ${DH + 1}`} height="28" aria-hidden="true">
-      {L.rects.map(([x, y, w, h], i) => <rect key={i} x={x} y={y} width={w} height={h} rx={Math.min(r, w / 2, h / 2)} />)}
+    <svg viewBox={`-2 -2 ${L.w + 4} 104`} height="28" aria-hidden="true">
+      {[...text].map((ch, i) => <path key={i} d={f.digits[ch].d} transform={`translate(${L.at[i]} 0)`} fillRule="evenodd" />)}
     </svg>
   )
 }
@@ -204,7 +185,7 @@ export default function UniformDesigner() {
       // Placement follows Wikipedia's uniform diagrams: digits about a third of the jersey's height,
       // centred just below the middle of the chest, with a thin outline. Tuned for the 532px template.
       const s = t.w / 532
-      drawNumber(ctx, number, FONTS[font], 265 * s, 410 * s, 126 * s, colors.number, colors.numberOutline, 3 * s)
+      drawNumber(ctx, number, FONTS[font], 265 * s, 410 * s, 118 * s, 150 * s, colors.number, colors.numberOutline, 3 * s)
     }
     setDrawn(n => n + 1)
   }, [colors, number, font, ready, logo, logoSize, logoFlip])
@@ -305,7 +286,7 @@ export default function UniformDesigner() {
               {FONTS.map((f, i) => (
                 <button key={f.name} role="radio" aria-checked={font === i} className={"ud-font" + (font === i ? " on" : "")}
                   onClick={() => { trackPlay(); setFont(i) }}>
-                  <span className="ud-drawn"><DigitPreview text={number || "23"} r={f.r} /></span>
+                  <span className="ud-drawn"><DigitPreview text={number || "23"} f={f} /></span>
                   <small>{f.name}</small>
                 </button>
               ))}
