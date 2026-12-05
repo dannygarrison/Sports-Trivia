@@ -42,16 +42,62 @@ function readLink() {
     return { colors, number: q.has("n") ? n : null, font: f >= 0 && f < FONTS.length ? f : null }
   } catch { return {} }
 }
-// Number fonts (Google Fonts, loaded on this page only). size is tuned so two digits fill the chest.
+// Number styles. "Block" and "Rounded" are drawn from stroke skeletons (no font, no serifs), like
+// the block numbers on Wikipedia's uniform diagrams; the rest are Google Fonts, sized by measuring the digits.
 const FONTS = [
-  { name: "Block", family: "Graduate", weight: 400, size: 118 },
-  { name: "Modern", family: "Oswald", weight: 700, size: 150 },
-  { name: "Tall", family: "Bebas Neue", weight: 400, size: 176 },
-  { name: "Heavy", family: "Anton", weight: 400, size: 140 },
-  { name: "Squared", family: "Teko", weight: 600, size: 178 },
+  { name: "Block", drawn: true, join: "miter", cap: "square" },
+  { name: "Rounded", drawn: true, join: "round", cap: "round" },
+  { name: "Modern", family: "Oswald", weight: 700 },
+  { name: "Tall", family: "Bebas Neue", weight: 400 },
+  { name: "Heavy", family: "Anton", weight: 400 },
+  { name: "Squared", family: "Teko", weight: 600 },
 ]
-const FONT_CSS = "https://fonts.googleapis.com/css2?family=Anton&family=Bebas+Neue&family=Graduate&family=Oswald:wght@700&family=Teko:wght@600&display=swap"
+const FONT_CSS = "https://fonts.googleapis.com/css2?family=Anton&family=Bebas+Neue&family=Oswald:wght@700&family=Teko:wght@600&display=swap"
 const fontSpec = (f, px) => `${f.weight} ${px}px "${f.family}", Impact, sans-serif`
+
+// Digit centre-lines on a 4 × 9 grid, stroked thick. STROKE and GAP are in grid units.
+const SKEL = {
+  0: "M0 0H4V9H0Z", 1: "M0.9 1.1L2 0V9", 2: "M0 0H4V4.5H0V9H4", 3: "M0 0H4V9H0M1.2 4.5H4", 4: "M0 0V5.6H4M3.1 0V9",
+  5: "M4 0H0V4.5H4V9H0", 6: "M4 0H0V9H4V4.5H0", 7: "M0 0H4V9", 8: "M0 0H4V9H0ZM0 4.5H4", 9: "M4 4.5H0V0H4V9H0",
+}
+const SPAN = d => (d === "1" ? [0.9, 2] : [0, 4])
+const STROKE = 1.9, GAP = 0.7
+function layoutDigits(text) { // x offset of each digit's grid origin, total width, height (grid units incl. stroke)
+  let x = 0; const at = []
+  for (const ch of text) { const [a, b] = SPAN(ch); at.push(x - a + STROKE / 2); x += b - a + STROKE + GAP }
+  return { at, w: x - GAP, h: 9 + STROKE }
+}
+// Draw a number centred at (cx, cy), digit height H px, outline o px (outside the fill)
+function drawNumber(ctx, text, f, cx, cy, H, fill, trim, o) {
+  if (f.drawn) {
+    const L = layoutDigits(text), k = H / L.h
+    ctx.save(); ctx.translate(cx - (L.w * k) / 2, cy - H / 2); ctx.lineJoin = f.join; ctx.lineCap = f.cap; ctx.miterLimit = 2.5
+    for (const [pass, color, width] of [[0, trim, STROKE * k + 2 * o], [1, fill, STROKE * k]]) {
+      ctx.strokeStyle = color; ctx.lineWidth = width
+      ;[...text].forEach((ch, i) => {
+        ctx.save(); ctx.translate(L.at[i] * k, (STROKE / 2) * k); ctx.scale(k, k); ctx.lineWidth = width / k
+        ctx.stroke(new Path2D(SKEL[ch])); ctx.restore()
+      })
+    }
+    ctx.restore(); return
+  }
+  ctx.font = fontSpec(f, 100)
+  const m0 = ctx.measureText("0"), h0 = m0.actualBoundingBoxAscent + m0.actualBoundingBoxDescent || 72
+  ctx.font = fontSpec(f, (100 * H) / h0)
+  const m = ctx.measureText(text)
+  ctx.textAlign = "center"; ctx.textBaseline = "alphabetic"; ctx.lineJoin = "round"
+  const y = cy + (m.actualBoundingBoxAscent - m.actualBoundingBoxDescent) / 2
+  ctx.lineWidth = 2 * o; ctx.strokeStyle = trim; ctx.strokeText(text, cx, y)
+  ctx.fillStyle = fill; ctx.fillText(text, cx, y)
+}
+function DigitPreview({ text }) {
+  const L = layoutDigits(text)
+  return (
+    <svg viewBox={`0 0 ${L.w} ${L.h}`} height="26" aria-hidden="true">
+      {[...text].map((ch, i) => <path key={i} d={SKEL[ch]} transform={`translate(${L.at[i]} ${STROKE / 2})`} />)}
+    </svg>
+  )
+}
 const hexToRgb = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16))
 
 const css = `
@@ -67,9 +113,11 @@ const css = `
 .ud-row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:12px}
 .ud-sel,.ud-num{background:#0d0d1f;color:#fff;border:1px solid #ffffff22;border-radius:10px;min-height:44px;padding:0 12px;font-size:16px}
 .ud-num{width:84px;text-align:center;font:700 20px Oswald,sans-serif}
-.ud-fonts{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;margin-bottom:4px}
+.ud-fonts{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px;margin-bottom:4px}
 .ud-font{display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px 2px;border-radius:10px;border:1px solid #ffffff1a;background:#0d0d1f;color:#fff;cursor:pointer;min-height:56px}
 .ud-font span{font-size:26px;line-height:1}
+.ud-drawn svg{display:block;fill:none;stroke:#fff;stroke-width:1.9}.ud-drawn.miter svg{stroke-linejoin:miter;stroke-linecap:square;stroke-miterlimit:2.5}.ud-drawn.round svg{stroke-linejoin:round;stroke-linecap:round}
+@media(max-width:700px){.ud-fonts{grid-template-columns:repeat(3,minmax(0,1fr))}}
 .ud-font small{font-size:11px;color:#9a9ab0}
 .ud-font.on{border-color:#c8a050;background:#1a1a30}
 .ud-g h3{font:700 13px Oswald,sans-serif;letter-spacing:2px;text-transform:uppercase;color:#8a8aaa;margin:12px 0 6px}
@@ -95,7 +143,7 @@ export default function UniformDesigner() {
   const [colors, setColors] = useState(link.colors || DEFAULT)
   const [number, setNumber] = useState(link.number ?? "12")
   const [sel, setSel] = useState("jersey")
-  const [font, setFont] = useState(link.font ?? 1)
+  const [font, setFont] = useState(link.font ?? 0)
   const [fontsReady, setFontsReady] = useState(0)
   const [logo, setLogo] = useState(null) // { img, name }
   const [logoSize, setLogoSize] = useState(100)
@@ -109,7 +157,7 @@ export default function UniformDesigner() {
   // Load the template once
   useEffect(() => {
     const load = src => new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = rej; i.src = src })
-    Promise.all([load("/img/uniform-zones.png"), load("/img/uniform-lines.png"), document.fonts ? document.fonts.load(fontSpec(FONTS[link.font ?? 1], 100)).catch(() => {}) : null])
+    Promise.all([load("/img/uniform-zones.png"), load("/img/uniform-lines.png"), null])
       .then(([z, lines]) => {
         const c = document.createElement("canvas"); c.width = z.width; c.height = z.height
         const x = c.getContext("2d"); x.drawImage(z, 0, 0)
@@ -130,7 +178,7 @@ export default function UniformDesigner() {
   // Load every number font in the background, then redraw so the previews and canvas use them
   useEffect(() => {
     if (!document.fonts) return
-    Promise.all(FONTS.map(f => document.fonts.load(fontSpec(f, 100)).catch(() => {}))).then(() => setFontsReady(n => n + 1))
+    Promise.all(FONTS.filter(f => !f.drawn).map(f => document.fonts.load(fontSpec(f, 100)).catch(() => {}))).then(() => setFontsReady(n => n + 1))
   }, [])
 
   // Redraw whenever colours, the number or the font change
@@ -152,7 +200,7 @@ export default function UniformDesigner() {
       // Logo sits on the side of the shell, above the ear hole, clipped to the helmet
       const s = t.w / 532, box = 84 * s * (logoSize / 100), li = logo.img
       const k = Math.min(box / li.width, box / li.height), w = li.width * k, h = li.height * k
-      const cx = 290 * s, cy = 96 * s
+      const cx = 270 * s, cy = 80 * s // centred on the shell, upper third, like the Wikipedia diagrams
       const tmp = document.createElement("canvas"); tmp.width = t.w; tmp.height = t.h
       const tx = tmp.getContext("2d")
       tx.save(); tx.translate(cx, cy); if (logoFlip) tx.scale(-1, 1); tx.drawImage(li, -w / 2, -h / 2, w, h); tx.restore()
@@ -161,12 +209,10 @@ export default function UniformDesigner() {
     }
     ctx.drawImage(t.lines, 0, 0)
     if (number !== "") {
-      const s = t.w / 532 // number placement is tuned for the 532px-wide template
-      const f = FONTS[font]
-      ctx.font = fontSpec(f, Math.round(f.size * s))
-      ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.lineJoin = "round"
-      ctx.lineWidth = 6 * s; ctx.strokeStyle = colors.numberOutline; ctx.strokeText(number, 265 * s, 445 * s)
-      ctx.fillStyle = colors.number; ctx.fillText(number, 265 * s, 445 * s)
+      // Placement follows Wikipedia's uniform diagrams: digits about a third of the jersey's height,
+      // centred just below the middle of the chest, with a thin outline. Tuned for the 532px template.
+      const s = t.w / 532
+      drawNumber(ctx, number, FONTS[font], 265 * s, 410 * s, 126 * s, colors.number, colors.numberOutline, 3 * s)
     }
   }, [colors, number, font, ready, fontsReady, logo, logoSize, logoFlip])
 
@@ -252,7 +298,9 @@ export default function UniformDesigner() {
               {FONTS.map((f, i) => (
                 <button key={f.name} role="radio" aria-checked={font === i} className={"ud-font" + (font === i ? " on" : "")}
                   onClick={() => { trackPlay(); setFont(i) }}>
-                  <span style={{ fontFamily: `"${f.family}", Impact, sans-serif`, fontWeight: f.weight }}>{number || "12"}</span>
+                  {f.drawn
+                    ? <span className={"ud-drawn " + f.join}><DigitPreview text={number || "12"} /></span>
+                    : <span style={{ fontFamily: `"${f.family}", Impact, sans-serif`, fontWeight: f.weight }}>{number || "12"}</span>}
                   <small>{f.name}</small>
                 </button>
               ))}
