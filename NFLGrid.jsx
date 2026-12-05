@@ -14,8 +14,9 @@ const playedFor = (p, t) => p[4].some(s => s[0] === t)
 const fits = (p, cat) => (typeof cat === "number" ? playedFor(p, cat) : p[5].includes(cat))
 const shuffle = a => { const b = [...a]; for (let i = b.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [b[i], b[j]] = [b[j], b[i]] } return b }
 
-// Colleges eligible for the grid: at least 3 of the school's players have played for every one
+// Colleges eligible for the grid: at least MIN_PER_TEAM of the school's players have played for every one
 // of the 32 teams. Recomputed from the data on every load, so the list keeps itself current.
+const MIN_PER_TEAM = 8 // raise for fewer, better-known schools; lower for more
 function eligibleColleges(players) {
   const counts = {}
   for (const p of players) {
@@ -26,7 +27,7 @@ function eligibleColleges(players) {
       for (const t of teams) row[t]++
     }
   }
-  return Object.keys(counts).filter(c => counts[c].every(n => n >= 3)).sort()
+  return Object.keys(counts).filter(c => counts[c].every(n => n >= MIN_PER_TEAM)).sort()
 }
 
 function pickTeams(n, exclude) {
@@ -244,7 +245,7 @@ export default function NFLGrid() {
         </div>
 
         <p className="ng-status" aria-live="polite">{status}</p>
-        <p className="ng-note">Updated weekly through the {data.through} season. A player counts for a team if he played a game for it; relocated teams count as one franchise. Colleges in the mix are the {data.colleges.length} schools with at least 3 players on every team.</p>
+        <p className="ng-note">Updated weekly through the {data.through} season. A player counts for a team if he played a game for it; relocated teams count as one franchise. Colleges in the mix are the {data.colleges.length} schools with at least {MIN_PER_TEAM} players on every team.</p>
       </div>
     </div>
   )
