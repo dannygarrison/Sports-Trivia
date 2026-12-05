@@ -17,6 +17,14 @@ const GROUPS = [
   ["Pants", ["pants", "pantStripe"]],
   ["Socks", ["socksTop", "socksBottom"]],
 ]
+// Focus views: crop boxes in 532-px template units [x, y, w, h], and the part selected on focus
+const VIEWS = [
+  ["all", "Full", [0, 0, 532, 1064], null],
+  ["helmet", "Helmet", [140, 6, 236, 218], "helmet"],
+  ["jersey", "Jersey", [82, 226, 368, 344], "jersey"],
+  ["pants", "Pants", [116, 532, 300, 316], "pants"],
+  ["socks", "Socks", [120, 840, 292, 206], "socksTop"],
+]
 const LABEL = { ...Object.fromEntries(ZONES), number: "Number", numberOutline: "Number trim" }
 const KEYS = [...ZONES.map(z => z[0]).filter(k => k !== "hole"), "number", "numberOutline"]
 const SWATCHES = ["#FFFFFF", "#C9CCD1", "#A5ACAF", "#6B6E73", "#101820", "#0B2265", "#002244", "#00338D", "#0085CA", "#4B92DB",
@@ -92,7 +100,11 @@ const css = `
 .ud-main{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:18px;align-items:start}
 @media(max-width:700px){.ud-main{grid-template-columns:minmax(0,1fr)}}
 .ud-paper{background:linear-gradient(180deg,#f4f5f8,#e3e6ec);border-radius:16px;padding:14px;display:flex;justify-content:center}
-.ud-paper canvas{height:min(62vh,560px);width:auto;max-width:100%;cursor:pointer;touch-action:manipulation}
+.ud-paper{height:min(62vh,560px);align-items:center}
+.ud-paper canvas{max-height:100%;max-width:100%;width:auto;height:auto;cursor:pointer;touch-action:manipulation;display:block}
+.ud-views{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px;background:#0d0d1f;border:1px solid #ffffff14;border-radius:12px;padding:4px;margin-bottom:8px}
+.ud-views button{min-height:40px;border:0;border-radius:9px;background:none;color:#9a9ab0;font:600 13px Inter,sans-serif;cursor:pointer}
+.ud-views button.on{background:#c8a050;color:#07070f}
 .ud-hint{color:#6a6a80;font-size:12px;text-align:center;margin:6px 0 0}
 .ud-row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:12px}
 .ud-sel,.ud-num{background:#0d0d1f;color:#fff;border:1px solid #ffffff22;border-radius:10px;min-height:44px;padding:0 12px;font-size:16px}
@@ -118,7 +130,7 @@ const css = `
 .ud-btn{border:0;border-radius:10px;min-height:44px;padding:0 16px;font:700 14px Oswald,sans-serif;letter-spacing:1.5px;text-transform:uppercase;background:#c8a050;color:#07070f;cursor:pointer}
 .ud-btn.ghost{background:transparent;color:#c8a050;border:1px solid #c8a05066}
 .ud-msg{font-size:13px;color:#2ecc71;min-height:18px;margin:6px 0 0}
-@media(max-width:700px){.ud-sw{grid-template-columns:repeat(8,minmax(0,1fr))}.ud-paper canvas{height:min(56vh,520px)}}
+@media(max-width:700px){.ud-sw{grid-template-columns:repeat(8,minmax(0,1fr))}.ud-paper{height:min(56vh,520px)}}
 `
 
 export default function UniformDesigner() {
@@ -132,7 +144,10 @@ export default function UniformDesigner() {
   const [logoFlip, setLogoFlip] = useState(false)
   const [msg, setMsg] = useState("")
   const [ready, setReady] = useState(false)
-  const canvasRef = useRef(null)
+  const canvasRef = useRef(null) // the visible canvas (full uniform or a zoomed part)
+  const fullRef = useRef(null)   // offscreen full-uniform canvas; Save image uses this
+  const [view, setView] = useState("all")
+  const [drawn, setDrawn] = useState(0)
   const tpl = useRef(null) // { w, h, zone: Uint8Array, lines: Image }
   const trackPlay = usePlayCount("uniform-designer")
 
@@ -159,8 +174,9 @@ export default function UniformDesigner() {
 
   // Redraw whenever colours, the number or the font change
   useEffect(() => {
-    const t = tpl.current, cv = canvasRef.current
-    if (!ready || !t || !cv) return
+    const t = tpl.current
+    if (!ready || !t) return
+    const cv = fullRef.current || (fullRef.current = document.createElement("canvas"))
     cv.width = t.w; cv.height = t.h
     const ctx = cv.getContext("2d")
     const img = ctx.createImageData(t.w, t.h), px = img.data
@@ -190,7 +206,20 @@ export default function UniformDesigner() {
       const s = t.w / 532
       drawNumber(ctx, number, FONTS[font], 265 * s, 410 * s, 126 * s, colors.number, colors.numberOutline, 3 * s)
     }
+    setDrawn(n => n + 1)
   }, [colors, number, font, ready, logo, logoSize, logoFlip])
+
+  // Copy the chosen view (whole uniform or one part, zoomed) onto the visible canvas
+  const crop = () => { const t = tpl.current, s = t.w / 532; return VIEWS.find(v => v[0] === view)[2].map(n => n * s) }
+  useEffect(() => {
+    const t = tpl.current, cv = canvasRef.current, full = fullRef.current
+    if (!t || !cv || !full) return
+    const [x, y, w, h] = crop(), k = Math.min(3, 1400 / h) // render big; CSS scales it to fit
+    cv.width = Math.round(w * k); cv.height = Math.round(h * k)
+    const ctx = cv.getContext("2d"); ctx.imageSmoothingQuality = "high"
+    ctx.drawImage(full, x, y, w, h, 0, 0, cv.width, cv.height)
+  }, [drawn, view])
+  function focus(v) { setView(v[0]); if (v[3]) setSel(v[3]) }
 
   function reset() {
     setColors(DEFAULT); setNumber(""); setFont(0); setLogo(null); setLogoSize(100); setLogoFlip(false); setSel("jersey")
@@ -212,8 +241,8 @@ export default function UniformDesigner() {
   function tapUniform(e) {
     const t = tpl.current, cv = canvasRef.current
     if (!t) return
-    const r = cv.getBoundingClientRect()
-    const x = Math.floor((e.clientX - r.left) / r.width * t.w), y = Math.floor((e.clientY - r.top) / r.height * t.h)
+    const r = cv.getBoundingClientRect(), [cx, cy, cw, ch] = crop()
+    const x = Math.floor(cx + (e.clientX - r.left) / r.width * cw), y = Math.floor(cy + (e.clientY - r.top) / r.height * ch)
     const z = t.zone[y * t.w + x]
     if (z && ZONES[z - 1][0] !== "hole") setSel(ZONES[z - 1][0])
   }
@@ -228,7 +257,7 @@ export default function UniformDesigner() {
     catch { setMsg("Copy this link: " + url) }
   }
   function saveImage() {
-    const cv = canvasRef.current
+    const cv = fullRef.current
     if (!cv) return
     const pad = 40, out = document.createElement("canvas")
     out.width = cv.width + pad * 2; out.height = cv.height + pad * 2 + 30
@@ -258,6 +287,9 @@ export default function UniformDesigner() {
         <p className="ud-sub">Tap a part of the uniform, then pick a color.</p>
         <div className="ud-main">
           <div>
+            <div className="ud-views" role="tablist" aria-label="Focus on part of the uniform">
+              {VIEWS.map(v => <button key={v[0]} role="tab" aria-selected={view === v[0]} className={view === v[0] ? "on" : ""} onClick={() => focus(v)}>{v[1]}</button>)}
+            </div>
             <div className="ud-paper"><canvas ref={canvasRef} onClick={tapUniform} aria-label="Uniform preview. Tap a part to select it." /></div>
             <p className="ud-hint">Selected: <b style={{ color: "#e8e8f0" }}>{LABEL[sel]}</b></p>
           </div>
