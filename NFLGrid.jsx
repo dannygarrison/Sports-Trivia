@@ -63,9 +63,10 @@ function makeGrid(players, colleges, numbers) {
   for (let tries = 0; tries < 300; tries++) {
     // 0, 1 or 2 colleges per grid (1 most often), all on the same side so every square pairs a team with something
     const nCol = [0, 1, 1, 2][Math.floor(Math.random() * 4)]
-    // at most one jersey number per grid (about 40% of grids), on either side
+    // at most one jersey number per grid (about 40% of grids). If the grid has colleges, the number goes on
+    // the same side as them, so a number never crosses a college: number and college squares always pair with teams.
     const num = Math.random() < 0.4 && numbers.length ? { num: numbers[Math.floor(Math.random() * numbers.length)] } : null
-    const numOnA = num && Math.random() < 0.5
+    const numOnA = num && nCol === 0 && Math.random() < 0.5
     const teamsA = pickTeams(numOnA ? 2 : 3, [])
     const sideA = numOnA ? shuffle([...teamsA, num]) : teamsA
     const sideB = shuffle([...pickTeams(3 - nCol - (num && !numOnA ? 1 : 0), teamsA), ...shuffle(colleges).slice(0, nCol), ...(num && !numOnA ? [num] : [])])
