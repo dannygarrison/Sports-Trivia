@@ -58,14 +58,17 @@ function pickTeams(n, exclude) {
   return out
 }
 
+// Teams only for launch. Colleges and jersey numbers are built and tested; flip SICKO_MODE to bring them back
+// (planned as a separate "sicko mode").
+const SICKO_MODE = false
 function makeGrid(players, colleges, numbers) { // colleges = collegeInfo(players)
   let rows, cols, answers
   for (let tries = 0; tries < 300; tries++) {
     // 0, 1 or 2 colleges per grid (1 most often), all on the same side so every square pairs a team with something
-    const nCol = [0, 1, 1, 2][Math.floor(Math.random() * 4)]
+    const nCol = SICKO_MODE ? [0, 1, 1, 2][Math.floor(Math.random() * 4)] : 0
     // at most one jersey number per grid (about 40% of grids). If the grid has colleges, the number goes on
     // the same side as them, so a number never crosses a college: number and college squares always pair with teams.
-    const num = Math.random() < 0.4 && numbers.length ? { num: numbers[Math.floor(Math.random() * numbers.length)] } : null
+    const num = SICKO_MODE && Math.random() < 0.4 && numbers.length ? { num: numbers[Math.floor(Math.random() * numbers.length)] } : null
     const numOnA = num && nCol === 0 && Math.random() < 0.5
     const teamsA = pickTeams(numOnA ? 2 : 3, [])
     const sideA = numOnA ? shuffle([...teamsA, num]) : teamsA
@@ -233,7 +236,7 @@ export default function NFLGrid() {
       <style>{css}</style>
       <div className="ng-wrap">
         <h1>NFL Grid</h1>
-        <p className="ng-sub">Name a player who fits both: played a game for the team, or went to the school.</p>
+        <p className="ng-sub">Name a player who played a game for both teams.</p>
         <div className="ng-bar">
           <span className="ng-pill">Guesses<b>{g.left}</b></span>
           <span className="ng-pill">Score<b>{score}/9</b></span>
@@ -278,7 +281,7 @@ export default function NFLGrid() {
         </div>
 
         <p className="ng-status" aria-live="polite">{status}</p>
-        <p className="ng-note">Updated weekly through the {data.through} season. A player counts for a team if he played a game for it; relocated teams count as one franchise. A college only meets a team when a QB, RB or WR from that school played {NOTABLE_GAMES}+ games for it. Jersey numbers (1–19) mean he wore it for that team; numbers are reliable from about 2000 on.</p>
+        <p className="ng-note">Updated weekly through the {data.through} season. A player counts for a team if he played a game for it; relocated teams count as one franchise.</p>
       </div>
     </div>
   )

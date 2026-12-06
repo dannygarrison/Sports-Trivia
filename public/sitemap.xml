@@ -21,33 +21,8 @@
     <changefreq>weekly</changefreq>
   </url>
   <url>
-    <loc>https://trivialsports.com/games/nfl-career-path</loc>
-    <priority>0.8</priority>
-    <changefreq>weekly</changefreq>
-  </url>
-  <url>
-    <loc>https://trivialsports.com/games/who-has-more</loc>
-    <priority>0.8</priority>
-    <changefreq>weekly</changefreq>
-  </url>
-  <url>
-    <loc>https://trivialsports.com/games/draft-class-quiz</loc>
-    <priority>0.8</priority>
-    <changefreq>weekly</changefreq>
-  </url>
-  <url>
-    <loc>https://trivialsports.com/games/who-wore-it</loc>
-    <priority>0.8</priority>
-    <changefreq>weekly</changefreq>
-  </url>
-  <url>
     <loc>https://trivialsports.com/games/slime-soccer</loc>
     <priority>0.8</priority>
     <changefreq>weekly</changefreq>
-  </url>
-  <url>
-    <loc>https://trivialsports.com/games/uniform-designer</loc>
-    <priority>0.8</priority>
-    <changefreq>monthly</changefreq>
   </url>
 </urlset>
