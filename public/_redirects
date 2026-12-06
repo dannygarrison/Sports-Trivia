@@ -1,1 +1,26 @@
+# Parked and cut games send visitors home (parked ones come back at the same URL when rebuilt)
+/games/soccer-leagues-trivia    /    301
+/games/nba-scorers-grid    /    301
+/games/super-bowl-history    /    301
+/games/world-series-history    /    301
+/games/nfl-name-dump    /    301
+/games/mls-teams    /    301
+/games/pl-teams    /    301
+/games/olympics-host-cities    /    301
+/games/nfl-mock-draft    /    301
+/games/nba-chain    /    301
+/games/nba-career-path    /    301
+/games/soccer-chain    /    301
+/games/final-four-trivia    /    301
+/games/goal-scorer-quiz    /    301
+# In progress: back soon at the same URL, so temporary (302) redirects
+/games/who-has-more    /    302
+/games/draft-class-quiz    /    302
+/games/who-wore-it    /    302
+/games/nfl-career-path    /    302
+/games/uniform-designer    /    302
+
+/blog    /    301
+/blog/*    /    301
+
 /*    /index.html    200

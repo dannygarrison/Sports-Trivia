@@ -1,0 +1,356 @@
+"""Build the NFL player table that powers the site's NFL games.
+
+Downloads nflverse data, then writes public/data/nfl-players.json:
+one row per player with every franchise he played a game for and every school he attended.
+
+"Played for" rule, by era:
+  - 2013+      : at least one snap in a game (nflverse snap counts)  -- exact
+  - 2002-2012  : on the active roster for at least one game week      -- ~92% accurate
+  - before 2002: listed on the season roster                          -- best available
+
+Run:  python3 scripts/nfl_data.py            (downloads to .nfl-cache/, writes public/data/)
+Runs weekly from .github/workflows/update-nfl-data.yml. If the new table looks broken
+(too few players, or a big drop from the last one), it exits with an error and nothing is committed.
+"""
+import datetime, glob, json, os, sys, urllib.request
+import pandas as pd
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+DATA = os.path.join(ROOT, ".nfl-cache")
+OUT_FILE = os.path.join(ROOT, "public", "data", "nfl-players.json")
+BASE = "https://github.com/nflverse/nflverse-data/releases/download"
+THIS_YEAR = datetime.date.today().year
+
+def fetch(url, dest, required=True):
+    try:
+        urllib.request.urlretrieve(url, dest)
+        return True
+    except Exception as e:
+        if required: sys.exit(f"Download failed: {url} ({e})")
+        return False  # a season that doesn't exist yet
+
+os.makedirs(DATA, exist_ok=True)
+for f in glob.glob(f"{DATA}/*.csv"): os.remove(f)
+fetch(f"{BASE}/players/players.csv", f"{DATA}/players.csv")
+fetch(f"{BASE}/draft_picks/draft_picks.csv", f"{DATA}/draft_picks.csv")
+for y in range(1920, THIS_YEAR + 1):
+    fetch(f"{BASE}/rosters/roster_{y}.csv", f"{DATA}/roster_{y}.csv", required=y < THIS_YEAR)
+for y in range(2002, THIS_YEAR + 1):
+    fetch(f"{BASE}/weekly_rosters/roster_weekly_{y}.csv", f"{DATA}/rw{y}.csv", required=y < THIS_YEAR)
+for y in range(2013, THIS_YEAR + 1):
+    fetch(f"{BASE}/snap_counts/snap_counts_{y}.csv", f"{DATA}/sc{y}.csv", required=y < THIS_YEAR)
+
+# ---------- franchise mapping: (code, season) -> franchise ----------
+# Modern franchises use the current nflverse abbreviation. Defunct teams keep their own code.
+RULES = [  # (code, first_season, last_season, franchise)
+    ("DEC", 1920, 1920, "CHI"), ("CHS", 1921, 1921, "CHI"), ("CHB", 1922, 1959, "CHI"), ("CHI", 1960, 2100, "CHI"),
+    ("CHC", 1920, 1959, "ARI"), ("STL", 1960, 1987, "ARI"), ("PHO", 1988, 1993, "ARI"), ("ARI", 1994, 2100, "ARI"), ("ARZ", 2002, 2100, "ARI"),
+    ("CLE", 1937, 1945, "LAR"), ("RAM", 1946, 1994, "LAR"), ("LA", 1950, 1981, "LAR"), ("STL", 1995, 2015, "LAR"), ("SL", 2002, 2015, "LAR"), ("LA", 2016, 2100, "LAR"),
+    ("CLE", 1946, 2100, "CLE"), ("CLV", 2002, 2100, "CLE"),
+    ("OAK", 1960, 2019, "LV"), ("RAI", 1982, 1994, "LV"), ("LV", 2020, 2100, "LV"), ("LVR", 2020, 2100, "LV"),
+    ("CHR", 1960, 1960, "LAC"), ("SD", 1961, 2016, "LAC"), ("LAC", 2017, 2100, "LAC"),
+    ("BAL", 1953, 1983, "IND"), ("IND", 1984, 2100, "IND"),
+    ("BAL", 1996, 2100, "BAL"), ("BLT", 2002, 2100, "BAL"),
+    ("HOU", 1960, 1996, "TEN"), ("TEN", 1997, 2100, "TEN"),
+    ("HST", 2002, 2100, "HOU"), ("HOU", 2002, 2100, "HOU"),
+    ("TEX", 1960, 1962, "KC"), ("KC", 1963, 2100, "KC"),
+    ("COW", 1960, 1962, "DAL"), ("DAL", 1960, 2100, "DAL"),
+    ("NYT", 1960, 1962, "NYJ"), ("NYJ", 1963, 2100, "NYJ"),
+    ("BOS", 1960, 1970, "NE"), ("NE", 1971, 2100, "NE"),
+    ("BOS", 1932, 1936, "WAS"), ("WAS", 1937, 2100, "WAS"),
+    ("POR", 1930, 1933, "DET"), ("DET", 1934, 2100, "DET"),
+    ("NY", 1925, 1926, "NYG"), ("NYG", 1927, 1928, "NYG"), ("NY", 1929, 1959, "NYG"), ("NYG", 1946, 1951, "NYG"), ("NYG", 1960, 2100, "NYG"),
+    ("BUF", 1960, 2100, "BUF"), ("MIN", 1961, 2100, "MIN"), ("CIN", 1968, 2100, "CIN"), ("MIA", 1966, 2100, "MIA"),
+    ("PIT", 1933, 2100, "PIT"), ("PHI", 1933, 2100, "PHI"), ("GB", 1921, 2100, "GB"), ("SF", 1946, 2100, "SF"),
+    ("DEN", 1960, 2100, "DEN"), ("ATL", 1966, 2100, "ATL"), ("NO", 1967, 2100, "NO"), ("TB", 1976, 2100, "TB"),
+    ("SEA", 1976, 2100, "SEA"), ("CAR", 1995, 2100, "CAR"), ("JAX", 1995, 2100, "JAX"),
+]
+_cache = {}
+def franchise(code, season):
+    key = (code, season)
+    if key not in _cache:
+        hit = [f for c, a, b, f in RULES if c == code and a <= season <= b]
+        _cache[key] = hit[0] if hit else f"{code}-{season // 10 * 10}s"  # defunct / unmapped
+    return _cache[key]
+
+# ---------- load ----------
+p = pd.read_csv(f"{DATA}/players.csv", low_memory=False)
+cols = ["season", "team", "full_name", "gsis_id", "birth_date", "college", "position", "jersey_number"]
+season = pd.concat([pd.read_csv(f, low_memory=False, usecols=lambda c: c in cols) for f in glob.glob(f"{DATA}/roster_*.csv")])
+weekly = pd.concat([pd.read_csv(f, low_memory=False, usecols=lambda c: c in cols + ["status", "week"]) for f in glob.glob(f"{DATA}/rw*.csv")])
+snaps = pd.concat([pd.read_csv(f, low_memory=False) for f in glob.glob(f"{DATA}/sc*.csv")])
+draft = pd.read_csv(f"{DATA}/draft_picks.csv", low_memory=False)
+
+# ---------- player identity ----------
+# Prefer gsis_id. Records without one are matched by name + birth date to a known id, else keyed by name|birthdate.
+known = pd.concat([season, weekly])[["full_name", "birth_date", "gsis_id"]].dropna().drop_duplicates(["full_name", "birth_date"])
+nb2id = {(n, b): g for n, b, g in known.itertuples(index=False)}
+def pid(name, bday, gid):
+    if isinstance(gid, str): return gid
+    return nb2id.get((name, bday)) or f"{name}|{bday}"
+
+# ---------- stints: who played a game for which franchise, when ----------
+s1 = season[season.season < 2002].copy()
+w2 = weekly[(weekly.season.between(2002, 2012)) & (weekly.status == "ACT")].copy()
+pfr2gsis = dict(p[["pfr_id", "gsis_id"]].dropna().itertuples(index=False))
+sn = snaps[(snaps.offense_snaps.fillna(0) + snaps.defense_snaps.fillna(0) + snaps.st_snaps.fillna(0)) > 0].copy()
+sn["gsis_id"] = sn.pfr_player_id.map(pfr2gsis)
+# Super Bowl snap rows are sometimes filed under the wrong team (e.g. Brady under SEA in SB XLIX).
+# Keep a Super Bowl row only if the player was on that team's roster that season.
+wk = weekly.copy(); wk["fr"] = [franchise(t, int(y)) for t, y in zip(wk.team, wk.season)]
+on_roster = set(zip(wk.gsis_id, wk.fr, wk.season))
+sn_fr = [franchise(t, int(y)) for t, y in zip(sn.team, sn.season)]
+sn = sn[[gt != "SB" or (g, f, y) in on_roster for gt, g, f, y in zip(sn.game_type, sn.gsis_id, sn_fr, sn.season)]]
+sn = sn.rename(columns={"player": "full_name"})
+sn["birth_date"] = None
+
+stints = []
+for df in (s1, w2, sn):
+    for name, bday, gid, team, yr in df[["full_name", "birth_date", "gsis_id", "team", "season"]].itertuples(index=False):
+        stints.append((pid(name, bday, gid), franchise(team, int(yr)), int(yr)))
+st = pd.DataFrame(stints, columns=["pid", "fr", "season"])
+
+# ---------- colleges (multi-school entries split on ';', JUCOs included) ----------
+import html, re
+ALIAS = {  # variant -> canonical (sources spell schools differently)
+    "Miami": "Miami (FL)", "Miami (Fla.)": "Miami (FL)", "Miami (Ohio)": "Miami (OH)", "Miami, O.": "Miami (OH)",
+    "Louisiana State": "LSU", "N.C. State": "NC State", "North Carolina State": "NC State", "North Carolina St.": "NC State",
+    "Boston Col.": "Boston College", "Southern California": "USC", "Central Florida": "UCF", "Texas Christian": "TCU",
+    "University of South Florida": "South Florida", "Southern Mississippi": "Southern Miss", "Brigham Young": "BYU",
+    "Southern Methodist": "SMU", "Louisiana-Lafayette": "Louisiana", "La-Monroe": "Louisiana-Monroe",
+    "Ala-Birmingham": "UAB", "Alabama-Birmingham": "UAB", "Tennessee-Chattanooga": "Chattanooga",
+    "S.F. Austin": "Stephen F. Austin", "Stephen F. Austin State": "Stephen F. Austin", "UMass Amherst": "UMass",
+    "Massachusetts": "UMass", "West Texas State": "West Texas A&M", "Texas A&M University-Kingsville": "Texas A&M-Kingsville",
+    "Middle Tenn. St.": "Middle Tennessee", "Middle Tennessee State": "Middle Tennessee", "Penn": "Pennsylvania",
+    "Texas State-San Marcos": "Texas State", "Towson State": "Towson", "North Carolina-Charlotte": "Charlotte",
+    "Ark-Pine Bluff": "Arkansas-Pine Bluff", "University of Arkansas at Pine Bluff": "Arkansas-Pine Bluff",
+    "Pittsburg State (KS)": "Pittsburg State", "Cal Poly (San Luis Obispo)": "Cal Poly", "Cal Poly-San Luis Obispo": "Cal Poly",
+    "SE Missouri St.": "Southeast Missouri State", "Grand Valley": "Grand Valley State", "Winston Salem State University": "Winston-Salem State",
+    "Winston-Salem St.": "Winston-Salem State", "Carson Newman": "Carson-Newman", "Bowling Green State": "Bowling Green",
+    "California-Davis": "UC Davis", "Nevada-Las Vegas": "UNLV", "Miss. Valley St.": "Mississippi Valley State",
+    "Mississippi Valley State University": "Mississippi Valley State",
+    "Fort Valley State College": "Fort Valley State", "Bethune-Cookman College": "Bethune-Cookman",
+    "Central State University, Oh": "Central State (OH)", "NW Missouri State University": "Northwest Missouri State",
+    "Southeast Missouri": "Southeast Missouri State", "California State-Fullerton": "Cal State-Fullerton",
+    "Northeastern University, Mass": "Northeastern", "Indiana, Pa.": "Indiana (PA)", "Regina, Can.": "Regina",
+    "Monmouth, N.J.": "Monmouth", "Northwestern State-Louisiana": "Northwestern State (LA)",
+}
+def ckey(c):  # loose key so "Penn St." and "Penn State" match
+    c = c.lower().replace("&", "and")
+    c = re.sub(r"\bst\.?(?=\s|$)", "state", c)
+    c = re.sub(r"\b(university of|university|univ\.?)\b", "", c)
+    return " ".join(re.sub(r"[^a-z0-9() ]", " ", c).split())
+def split(v):
+    if str(v) == "nan": return []
+    out = []
+    for c in html.unescape(str(v)).split(";"):
+        c = c.strip()
+        if c: out.append(ALIAS.get(c, c))
+    return out
+col, spellings = {}, {}
+def add(k, v):
+    for c in split(v):
+        spellings.setdefault(ckey(c), {}).setdefault(c, 0)
+        spellings[ckey(c)][c] += 1
+        lst = col.setdefault(k, [])
+        if ckey(c) not in [ckey(x) for x in lst]: lst.append(c)
+for g, c in p[["gsis_id", "college_name"]].itertuples(index=False):
+    if isinstance(g, str): add(g, c)
+for df in (season, weekly):
+    for name, bday, gid, c in df[["full_name", "birth_date", "gsis_id", "college"]].dropna(subset=["college"]).itertuples(index=False):
+        add(pid(name, bday, gid), c)
+for g, c in draft[["gsis_id", "college"]].dropna().itertuples(index=False):
+    add(g, c)
+# one display spelling per school: alias target if any, else the spelling with a full "State", else most common
+canon_targets = set(ALIAS.values())
+def best(key):
+    opts = spellings[key]
+    tgt = [s for s in opts if s in canon_targets]
+    if tgt: return tgt[0]
+    return max(opts, key=lambda s: (" St." not in s and not s.endswith(" St"), "University" not in s, opts[s]))
+col = {k: [best(ckey(c)) for c in v] for k, v in col.items()}
+
+# ---------- names / bio ----------
+bio = {}
+for name, bday, gid, pos in pd.concat([season, weekly])[["full_name", "birth_date", "gsis_id", "position"]].itertuples(index=False):
+    bio[pid(name, bday, gid)] = (name, bday, pos)
+for g, n, b, pos in p[["gsis_id", "display_name", "birth_date", "position"]].itertuples(index=False):
+    if isinstance(g, str): bio[g] = (n, b, pos)
+
+# ---------- older colleges from Wikidata (CC0) ----------
+# nflverse has almost no colleges before ~1985 (Joe Namath has none). Wikidata lists where most
+# players went to school, so we fill gaps from it, matching on name + birth date. Wikidata school
+# names ("University of Alabama") are translated to ours ("Alabama") by learning from players who
+# appear in both sources. nflverse always wins where it has a college. If Wikidata can't be reached,
+# the last good copy in data/wikidata-colleges.csv is used.
+import csv, unicodedata, urllib.parse
+from collections import Counter, defaultdict
+WD_CACHE = os.path.join(ROOT, "data", "wikidata-colleges.csv")
+WD_QUERY = """SELECT ?name ?dob ?school WHERE {
+  ?p wdt:P106 wd:Q19204627; wdt:P569 ?dob; wdt:P69 ?s.
+  ?p rdfs:label ?name. FILTER(LANG(?name) = "en")
+  ?s rdfs:label ?school. FILTER(LANG(?school) = "en")
+}"""
+def wd_fetch():
+    req = urllib.request.Request("https://query.wikidata.org/sparql",
+        data=urllib.parse.urlencode({"query": WD_QUERY, "format": "json"}).encode(),
+        headers={"User-Agent": "TrivialSportsDataBot/1.0 (https://trivialsports.com)", "Accept": "application/sparql-results+json"})
+    rows = json.load(urllib.request.urlopen(req, timeout=120))["results"]["bindings"]
+    out = sorted({(r["name"]["value"], r["dob"]["value"][:10], r["school"]["value"]) for r in rows})
+    if len(out) < 20000: raise ValueError(f"only {len(out)} rows")
+    os.makedirs(os.path.dirname(WD_CACHE), exist_ok=True)
+    with open(WD_CACHE, "w", newline="") as f:
+        w = csv.writer(f); w.writerow(["name", "birth_date", "school"]); w.writerows(out)
+    return out
+try:
+    wd_rows = wd_fetch(); print(f"Wikidata: {len(wd_rows)} player-school rows")
+except Exception as e:
+    print(f"Wikidata unavailable ({e}); using cached copy")
+    wd_rows = [tuple(r) for r in list(csv.reader(open(WD_CACHE)))[1:]] if os.path.exists(WD_CACHE) else []
+
+WD_ALIAS = {"United States Naval Academy": "Navy", "United States Military Academy": "Army",
+            "United States Air Force Academy": "Air Force", "United States Coast Guard Academy": "Coast Guard"}
+NOT_COLLEGE = re.compile(r"school$|secondary|high school|\bacademy\b|prep|preparatory|\bschool of law\b|law school|business school|seminary", re.I)
+def nkey(name):
+    n = unicodedata.normalize("NFKD", name).encode("ascii", "ignore").decode().lower()
+    n = re.sub(r"\b(jr|sr|ii|iii|iv)\b", "", n)
+    return " ".join(re.sub(r"[^a-z ]", " ", n).split())
+wd = defaultdict(list)
+for name, dob, school in wd_rows:
+    school = WD_ALIAS.get(school, school)
+    if not NOT_COLLEGE.search(school):
+        wd[(nkey(name), dob)].append(school)
+
+# learn Wikidata label -> our college name from players with both
+co = defaultdict(Counter)
+for k, (name, bday, _) in bio.items():
+    if k in col and isinstance(bday, str):
+        for s_ in wd.get((nkey(name), bday), []):
+            for c in col[k]: co[s_][c] += 1
+learned = {}
+for s_, cnt in co.items():
+    c, n = cnt.most_common(1)[0]
+    if n >= 3 and n >= 0.5 * sum(cnt.values()): learned[s_] = c
+def clean(label):
+    x = re.sub(r"^The ", "", label)
+    x = re.sub(r"^University of (.+)$", r"\1", x)
+    x = re.sub(r"^(.+) University$", r"\1", x)
+    return best(ckey(x)) if ckey(x) in spellings else x
+
+filled = 0
+for k, (name, bday, _) in bio.items():
+    if k in col or not isinstance(bday, str): continue
+    schools = wd.get((nkey(name), bday))
+    if not schools: continue
+    names = []
+    for s_ in schools:
+        c = learned.get(s_) or clean(s_)
+        if c not in names: names.append(c)
+    col[k] = names; filled += 1
+print(f"Wikidata: learned {len(learned)} school names; filled colleges for {filled} players")
+
+# ---------- jersey numbers ----------
+# Numbers a player wore for a franchise in seasons he played a game for it. Season rosters before 2002,
+# weekly rosters after (so midseason trades and number changes are caught). nflverse uses 0 for "unknown"
+# in older data; the NFL only allowed #0 from 2023, so a 0 before then is treated as missing.
+played = set(zip(st.pid, st.fr, st.season))
+nums = defaultdict(lambda: [9999, 0])
+for df in (season[season.season < 2002], weekly[weekly.season >= 2002]):
+    sub = df.dropna(subset=["jersey_number"])
+    for name, bday, gid, team, yr, num in sub[["full_name", "birth_date", "gsis_id", "team", "season", "jersey_number"]].itertuples(index=False):
+        try: yr, num = int(yr), int(float(num))
+        except (TypeError, ValueError): continue  # odd entries like "59A"
+        if num < 0 or num > 99 or (num == 0 and yr < 2023): continue
+        k, fr = pid(name, bday, gid), franchise(team, yr)
+        if (k, fr, yr) not in played: continue
+        span = nums[(k, fr, num)]; span[0] = min(span[0], yr); span[1] = max(span[1], yr)
+numbers = defaultdict(list)
+for (k, fr, num), (a, b) in nums.items(): numbers[k].append((fr, num, a, b))
+print(f"Jersey numbers for {len(numbers)} players")
+
+# ---------- assemble ----------
+out = []
+# games per franchise: one row per game since 2002 (snaps / active weeks); before 2002 only season
+# rosters exist, so each season there counts as 14 games (an estimate)
+st["modern"] = st.season >= 2002
+for k, grp in st.groupby("pid"):
+    grp = grp.groupby("fr").agg(min=("season", "min"), max=("season", "max"),
+                                g_new=("modern", "sum"), s_old=("season", lambda x: x[x < 2002].nunique())).sort_values("min")
+    name, bday, pos = bio.get(k, (k.split("|")[0], None, None))
+    out.append({
+        "id": k, "name": name, "pos": pos if isinstance(pos, str) else None,
+        "born": bday if isinstance(bday, str) else None,
+        "first": int(grp["min"].min()), "last": int(grp["max"].max()),
+        "teams": [{"t": t, "from": int(r["min"]), "to": int(r["max"]), "games": int(r["g_new"] + 14 * r["s_old"])} for t, r in grp.iterrows()],
+        "colleges": col.get(k, []),
+        "numbers": sorted(numbers.get(k, []), key=lambda x: (x[2], x[0])),
+    })
+# ---------- write the site file ----------
+TEAMS = ["ARI","ATL","BAL","BUF","CAR","CHI","CIN","CLE","DAL","DEN","DET","GB","HOU","IND","JAX","KC",
+         "LAC","LAR","LV","MIA","MIN","NE","NO","NYG","NYJ","PHI","PIT","SEA","SF","TB","TEN","WAS"]
+rows = []
+for o in sorted(out, key=lambda o: (o["name"], o["first"])):
+    st = [[TEAMS.index(t["t"]), t["from"], t["to"], t["games"]] for t in o["teams"] if t["t"] in TEAMS]
+    if not st: continue  # only played for teams that no longer exist
+    nb = [[TEAMS.index(fr), n, a, b] for fr, n, a, b in o["numbers"] if fr in TEAMS]
+    rows.append([o["name"], o["pos"] or "", o["first"], o["last"], st, o["colleges"], nb])
+
+# sanity checks: never publish a broken table
+if len(rows) < 25000: sys.exit(f"Only {len(rows)} players built; refusing to publish.")
+if os.path.exists(OUT_FILE):
+    try: prev = len(json.load(open(OUT_FILE))["players"])
+    except Exception: prev = 0
+    if len(rows) < prev * 0.98: sys.exit(f"Player count fell from {prev} to {len(rows)}; refusing to publish.")
+
+latest = max(o["last"] for o in out)
+os.makedirs(os.path.dirname(OUT_FILE), exist_ok=True)
+with open(OUT_FILE, "w") as f:
+    # One player per line so each week's commit shows exactly who changed.
+    f.write('{"source":"nflverse","through_season":%d,"teams":%s,\n"fields":["name","pos","first","last","stints[team,from,to,games]","colleges","numbers[team,number,from,to]"],\n"players":[\n'
+            % (latest, json.dumps(TEAMS)))
+    f.write(",\n".join(json.dumps(r, separators=(",", ":"), ensure_ascii=False) for r in rows))
+    f.write("\n]}\n")
+print(f"{len(rows)} players written to {OUT_FILE}")
+
+# ---------- game lists (generated JS modules the games import; rebuilt every week) ----------
+# NFL Chain: every player (PLAYERS) and active players for hard mode (ACTIVE_PLAYERS).
+# NFL Alma Maters: active players with a college and at least 16 games (about a full season).
+# Same-name players are merged (generous: either one's teams/schools count). College names use the
+# spellings these games already understand (scripts/college_display_names.json).
+FULL = {"ARI": "Arizona Cardinals", "ATL": "Atlanta Falcons", "BAL": "Baltimore Ravens", "BUF": "Buffalo Bills",
+        "CAR": "Carolina Panthers", "CHI": "Chicago Bears", "CIN": "Cincinnati Bengals", "CLE": "Cleveland Browns",
+        "DAL": "Dallas Cowboys", "DEN": "Denver Broncos", "DET": "Detroit Lions", "GB": "Green Bay Packers",
+        "HOU": "Houston Texans", "IND": "Indianapolis Colts", "JAX": "Jacksonville Jaguars", "KC": "Kansas City Chiefs",
+        "LAC": "Los Angeles Chargers", "LAR": "Los Angeles Rams", "LV": "Las Vegas Raiders", "MIA": "Miami Dolphins",
+        "MIN": "Minnesota Vikings", "NE": "New England Patriots", "NO": "New Orleans Saints", "NYG": "New York Giants",
+        "NYJ": "New York Jets", "PHI": "Philadelphia Eagles", "PIT": "Pittsburgh Steelers", "SF": "San Francisco 49ers",
+        "SEA": "Seattle Seahawks", "TB": "Tampa Bay Buccaneers", "TEN": "Tennessee Titans", "WAS": "Washington Commanders"}
+POS = {"SAF": "S", "FS": "S", "SS": "S", "OLB": "LB", "ILB": "LB", "MLB": "LB", "NT": "DT", "OT": "OL", "G": "OL",
+       "C": "OL", "T": "OL", "OG": "OL", "HB": "RB", "DB": "CB"}
+CN = json.load(open(os.path.join(ROOT, "scripts", "college_display_names.json")))
+
+def merged(rs):
+    by = {}
+    for r in rs:
+        e = by.setdefault(r[0], {"name": r[0], "teams": [], "colleges": [], "pos": r[1], "games": 0})
+        for s_ in r[4]:
+            t = FULL[TEAMS[s_[0]]]
+            if t not in e["teams"]: e["teams"].append(t)
+        for c in r[5]:
+            c = CN.get(c, c)
+            if c not in e["colleges"]: e["colleges"].append(c)
+        e["games"] = max(e["games"], sum(s_[3] for s_ in r[4]))
+    return list(by.values())
+
+def js_module(path, var, items, keys):
+    body = ",\n".join(json.dumps({k: i[k] for k in keys}, ensure_ascii=False, separators=(",", ":")) for i in items)
+    with open(os.path.join(ROOT, path), "w") as f:
+        f.write(f"// Generated every week by scripts/nfl_data.py from nflverse data. Don't edit by hand.\nexport const {var} = [\n{body}\n]\n")
+
+everyone = merged(rows)
+active = merged([r for r in rows if r[3] >= latest])
+alma = [dict(e, position=POS.get(e["pos"], e["pos"])) for e in active if e["colleges"] and e["games"] >= 16]
+js_module("nflChainPlayers.js", "PLAYERS", everyone, ["name", "teams", "colleges"])
+js_module("activeNflPlayers.js", "ACTIVE_PLAYERS", active, ["name", "teams", "colleges"])
+js_module("almaMatersPlayers.js", "PLAYERS", alma, ["name", "colleges", "position", "teams"])
+print(f"Game lists: chain {len(everyone)}, active {len(active)}, alma maters {len(alma)}")
