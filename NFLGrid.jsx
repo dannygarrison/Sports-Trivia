@@ -21,7 +21,7 @@ const cellFits = (p, r, c) =>
   : isNum(c) && typeof r === "number" ? wore(p, c.num, r)
   : fits(p, r) && fits(p, c)
 
-// Jersey numbers in the mix: worn by at least 3 players on at least 28 of the 32 teams.
+// Jersey numbers in the mix: 1-19 only, worn by at least 3 players on at least 24 of the 32 teams.
 // (Grids are still checked square by square, so a rare team-number pair just gets re-rolled.)
 function eligibleNumbers(players) {
   const counts = {}
@@ -29,24 +29,24 @@ function eligibleNumbers(players) {
     const row = counts[n] || (counts[n] = {})
     ;(row[t] || (row[t] = new Set())).add(p)
   }
-  return Object.keys(counts).map(Number).filter(n => Object.values(counts[n]).filter(s => s.size >= 3).length >= 28)
+  return Object.keys(counts).map(Number).filter(n => n >= 1 && n <= 19 && Object.values(counts[n]).filter(s => s.size >= 3).length >= 24)
 }
 const shuffle = a => { const b = [...a]; for (let i = b.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [b[i], b[j]] = [b[j], b[i]] } return b }
 
-// Colleges eligible for the grid: at least MIN_PER_TEAM of the school's players have played for every one
-// of the 32 teams. Recomputed from the data on every load, so the list keeps itself current.
-const MIN_PER_TEAM = 8 // raise for fewer, better-known schools; lower for more
-function eligibleColleges(players) {
-  const counts = {}
+// Colleges: a college can only meet a team if a notable QB, RB or WR from that school played at least
+// NOTABLE_GAMES games for that team (stint field 3 = games). The pool is the schools that clear that bar
+// with at least MIN_TEAMS teams. Recomputed from the data on every load, so it keeps itself current.
+const SKILL = new Set(["QB", "RB", "WR", "FB", "HB"])
+const NOTABLE_GAMES = 50 // about three full seasons
+const MIN_TEAMS = 20
+function collegeInfo(players) {
+  const notable = {}
   for (const p of players) {
-    if (!p[5].length) continue
-    const teams = new Set(p[4].map(s => s[0]))
-    for (const c of p[5]) {
-      const row = counts[c] || (counts[c] = new Array(32).fill(0))
-      for (const t of teams) row[t]++
-    }
+    if (!SKILL.has(p[1]) || !p[5].length) continue
+    for (const s of p[4]) if ((s[3] || 0) >= NOTABLE_GAMES) for (const c of p[5]) (notable[c] || (notable[c] = new Set())).add(s[0])
   }
-  return Object.keys(counts).filter(c => counts[c].every(n => n >= MIN_PER_TEAM)).sort()
+  const pool = Object.keys(notable).filter(c => notable[c].size >= MIN_TEAMS).sort()
+  return { pool, notable }
 }
 
 function pickTeams(n, exclude) {
@@ -58,7 +58,7 @@ function pickTeams(n, exclude) {
   return out
 }
 
-function makeGrid(players, colleges, numbers) {
+function makeGrid(players, colleges, numbers) { // colleges = collegeInfo(players)
   let rows, cols, answers
   for (let tries = 0; tries < 300; tries++) {
     // 0, 1 or 2 colleges per grid (1 most often), all on the same side so every square pairs a team with something
@@ -69,12 +69,15 @@ function makeGrid(players, colleges, numbers) {
     const numOnA = num && nCol === 0 && Math.random() < 0.5
     const teamsA = pickTeams(numOnA ? 2 : 3, [])
     const sideA = numOnA ? shuffle([...teamsA, num]) : teamsA
-    const sideB = shuffle([...pickTeams(3 - nCol - (num && !numOnA ? 1 : 0), teamsA), ...shuffle(colleges).slice(0, nCol), ...(num && !numOnA ? [num] : [])])
+    const sideB = shuffle([...pickTeams(3 - nCol - (num && !numOnA ? 1 : 0), teamsA), ...shuffle(colleges.pool).slice(0, nCol), ...(num && !numOnA ? [num] : [])])
     if (sideB.length !== 3) continue
     ;[rows, cols] = Math.random() < 0.5 ? [sideA, sideB] : [sideB, sideA]
     answers = []
     let ok = true
     for (const r of rows) for (const c of cols) {
+      const col = typeof r === "string" ? r : typeof c === "string" ? c : null
+      const team = typeof r === "number" ? r : typeof c === "number" ? c : null
+      if (col && team !== null && !colleges.notable[col].has(team)) { ok = false; break }
       const list = players.filter(p => cellFits(p, r, c))
       if (list.length < 3) ok = false
       answers.push(list)
@@ -151,7 +154,7 @@ export default function NFLGrid() {
           q.key = fold(p[0]).split(" ")
           return q
         })
-        const colleges = eligibleColleges(players), numbers = eligibleNumbers(players)
+        const colleges = collegeInfo(players), numbers = eligibleNumbers(players)
         setData({ teams, players, colleges, numbers, through: d.through_season })
         setG(makeGrid(players, colleges, numbers))
       })
@@ -275,7 +278,7 @@ export default function NFLGrid() {
         </div>
 
         <p className="ng-status" aria-live="polite">{status}</p>
-        <p className="ng-note">Updated weekly through the {data.through} season. A player counts for a team if he played a game for it; relocated teams count as one franchise. Colleges in the mix are the {data.colleges.length} schools with at least {MIN_PER_TEAM} players on every team. A jersey number square means he wore that number for that team (numbers are reliable from about 2000 on).</p>
+        <p className="ng-note">Updated weekly through the {data.through} season. A player counts for a team if he played a game for it; relocated teams count as one franchise. A college only meets a team when a QB, RB or WR from that school played {NOTABLE_GAMES}+ games for it. Jersey numbers (1–19) mean he wore it for that team; numbers are reliable from about 2000 on.</p>
       </div>
     </div>
   )

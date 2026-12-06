@@ -270,14 +270,18 @@ print(f"Jersey numbers for {len(numbers)} players")
 
 # ---------- assemble ----------
 out = []
+# games per franchise: one row per game since 2002 (snaps / active weeks); before 2002 only season
+# rosters exist, so each season there counts as 14 games (an estimate)
+st["modern"] = st.season >= 2002
 for k, grp in st.groupby("pid"):
-    grp = grp.groupby("fr").season.agg(["min", "max"]).sort_values("min")
+    grp = grp.groupby("fr").agg(min=("season", "min"), max=("season", "max"),
+                                g_new=("modern", "sum"), s_old=("season", lambda x: x[x < 2002].nunique())).sort_values("min")
     name, bday, pos = bio.get(k, (k.split("|")[0], None, None))
     out.append({
         "id": k, "name": name, "pos": pos if isinstance(pos, str) else None,
         "born": bday if isinstance(bday, str) else None,
         "first": int(grp["min"].min()), "last": int(grp["max"].max()),
-        "teams": [{"t": t, "from": int(a), "to": int(b)} for t, (a, b) in grp.iterrows()],
+        "teams": [{"t": t, "from": int(r["min"]), "to": int(r["max"]), "games": int(r["g_new"] + 14 * r["s_old"])} for t, r in grp.iterrows()],
         "colleges": col.get(k, []),
         "numbers": sorted(numbers.get(k, []), key=lambda x: (x[2], x[0])),
     })
@@ -286,7 +290,7 @@ TEAMS = ["ARI","ATL","BAL","BUF","CAR","CHI","CIN","CLE","DAL","DEN","DET","GB",
          "LAC","LAR","LV","MIA","MIN","NE","NO","NYG","NYJ","PHI","PIT","SEA","SF","TB","TEN","WAS"]
 rows = []
 for o in sorted(out, key=lambda o: (o["name"], o["first"])):
-    st = [[TEAMS.index(t["t"]), t["from"], t["to"]] for t in o["teams"] if t["t"] in TEAMS]
+    st = [[TEAMS.index(t["t"]), t["from"], t["to"], t["games"]] for t in o["teams"] if t["t"] in TEAMS]
     if not st: continue  # only played for teams that no longer exist
     nb = [[TEAMS.index(fr), n, a, b] for fr, n, a, b in o["numbers"] if fr in TEAMS]
     rows.append([o["name"], o["pos"] or "", o["first"], o["last"], st, o["colleges"], nb])
@@ -302,7 +306,7 @@ latest = max(o["last"] for o in out)
 os.makedirs(os.path.dirname(OUT_FILE), exist_ok=True)
 with open(OUT_FILE, "w") as f:
     # One player per line so each week's commit shows exactly who changed.
-    f.write('{"source":"nflverse","through_season":%d,"teams":%s,\n"fields":["name","pos","first","last","stints[team,from,to]","colleges","numbers[team,number,from,to]"],\n"players":[\n'
+    f.write('{"source":"nflverse","through_season":%d,"teams":%s,\n"fields":["name","pos","first","last","stints[team,from,to,games]","colleges","numbers[team,number,from,to]"],\n"players":[\n'
             % (latest, json.dumps(TEAMS)))
     f.write(",\n".join(json.dumps(r, separators=(",", ":"), ensure_ascii=False) for r in rows))
     f.write("\n]}\n")
