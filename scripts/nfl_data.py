@@ -311,3 +311,46 @@ with open(OUT_FILE, "w") as f:
     f.write(",\n".join(json.dumps(r, separators=(",", ":"), ensure_ascii=False) for r in rows))
     f.write("\n]}\n")
 print(f"{len(rows)} players written to {OUT_FILE}")
+
+# ---------- game lists (generated JS modules the games import; rebuilt every week) ----------
+# NFL Chain: every player (PLAYERS) and active players for hard mode (ACTIVE_PLAYERS).
+# NFL Alma Maters: active players with a college and at least 16 games (about a full season).
+# Same-name players are merged (generous: either one's teams/schools count). College names use the
+# spellings these games already understand (scripts/college_display_names.json).
+FULL = {"ARI": "Arizona Cardinals", "ATL": "Atlanta Falcons", "BAL": "Baltimore Ravens", "BUF": "Buffalo Bills",
+        "CAR": "Carolina Panthers", "CHI": "Chicago Bears", "CIN": "Cincinnati Bengals", "CLE": "Cleveland Browns",
+        "DAL": "Dallas Cowboys", "DEN": "Denver Broncos", "DET": "Detroit Lions", "GB": "Green Bay Packers",
+        "HOU": "Houston Texans", "IND": "Indianapolis Colts", "JAX": "Jacksonville Jaguars", "KC": "Kansas City Chiefs",
+        "LAC": "Los Angeles Chargers", "LAR": "Los Angeles Rams", "LV": "Las Vegas Raiders", "MIA": "Miami Dolphins",
+        "MIN": "Minnesota Vikings", "NE": "New England Patriots", "NO": "New Orleans Saints", "NYG": "New York Giants",
+        "NYJ": "New York Jets", "PHI": "Philadelphia Eagles", "PIT": "Pittsburgh Steelers", "SF": "San Francisco 49ers",
+        "SEA": "Seattle Seahawks", "TB": "Tampa Bay Buccaneers", "TEN": "Tennessee Titans", "WAS": "Washington Commanders"}
+POS = {"SAF": "S", "FS": "S", "SS": "S", "OLB": "LB", "ILB": "LB", "MLB": "LB", "NT": "DT", "OT": "OL", "G": "OL",
+       "C": "OL", "T": "OL", "OG": "OL", "HB": "RB", "DB": "CB"}
+CN = json.load(open(os.path.join(ROOT, "scripts", "college_display_names.json")))
+
+def merged(rs):
+    by = {}
+    for r in rs:
+        e = by.setdefault(r[0], {"name": r[0], "teams": [], "colleges": [], "pos": r[1], "games": 0})
+        for s_ in r[4]:
+            t = FULL[TEAMS[s_[0]]]
+            if t not in e["teams"]: e["teams"].append(t)
+        for c in r[5]:
+            c = CN.get(c, c)
+            if c not in e["colleges"]: e["colleges"].append(c)
+        e["games"] = max(e["games"], sum(s_[3] for s_ in r[4]))
+    return list(by.values())
+
+def js_module(path, var, items, keys):
+    body = ",\n".join(json.dumps({k: i[k] for k in keys}, ensure_ascii=False, separators=(",", ":")) for i in items)
+    with open(os.path.join(ROOT, path), "w") as f:
+        f.write(f"// Generated every week by scripts/nfl_data.py from nflverse data. Don't edit by hand.\nexport const {var} = [\n{body}\n]\n")
+
+everyone = merged(rows)
+active = merged([r for r in rows if r[3] >= latest])
+alma = [dict(e, position=POS.get(e["pos"], e["pos"])) for e in active if e["colleges"] and e["games"] >= 16]
+js_module("nflChainPlayers.js", "PLAYERS", everyone, ["name", "teams", "colleges"])
+js_module("activeNflPlayers.js", "ACTIVE_PLAYERS", active, ["name", "teams", "colleges"])
+js_module("almaMatersPlayers.js", "PLAYERS", alma, ["name", "colleges", "position", "teams"])
+print(f"Game lists: chain {len(everyone)}, active {len(active)}, alma maters {len(alma)}")

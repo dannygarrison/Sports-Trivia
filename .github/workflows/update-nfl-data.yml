@@ -1,4 +1,4 @@
-# Rebuilds public/data/nfl-players.json from nflverse every Tuesday morning (after Monday Night Football).
+# Rebuilds public/data/nfl-players.json and the Chain / Alma Maters player lists from nflverse every Tuesday morning (after Monday Night Football).
 # Commits only when the data changed; Netlify redeploys on the commit.
 # If the build fails its sanity checks, nothing is committed and GitHub emails the repo owner.
 name: Update NFL data
@@ -27,12 +27,12 @@ jobs:
       - run: python scripts/nfl_data.py
       - name: Commit if changed
         run: |
-          if git add -N data public/data 2>/dev/null; git diff --quiet -- public/data data; then
+          if git add -N data public/data nflChainPlayers.js activeNflPlayers.js almaMatersPlayers.js 2>/dev/null; git diff --quiet -- public/data data nflChainPlayers.js activeNflPlayers.js almaMatersPlayers.js; then
             echo "No data changes this week."
             exit 0
           fi
           git config user.name "nfl-data-bot"
           git config user.email "actions@users.noreply.github.com"
-          git add public/data data
+          git add public/data data nflChainPlayers.js activeNflPlayers.js almaMatersPlayers.js
           git commit -m "Weekly NFL data update"
           git push
