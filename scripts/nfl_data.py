@@ -75,7 +75,7 @@ def franchise(code, season):
 
 # ---------- load ----------
 p = pd.read_csv(f"{DATA}/players.csv", low_memory=False)
-cols = ["season", "team", "full_name", "gsis_id", "birth_date", "college", "position"]
+cols = ["season", "team", "full_name", "gsis_id", "birth_date", "college", "position", "jersey_number"]
 season = pd.concat([pd.read_csv(f, low_memory=False, usecols=lambda c: c in cols) for f in glob.glob(f"{DATA}/roster_*.csv")])
 weekly = pd.concat([pd.read_csv(f, low_memory=False, usecols=lambda c: c in cols + ["status", "week"]) for f in glob.glob(f"{DATA}/rw*.csv")])
 snaps = pd.concat([pd.read_csv(f, low_memory=False) for f in glob.glob(f"{DATA}/sc*.csv")])
@@ -249,6 +249,25 @@ for k, (name, bday, _) in bio.items():
     col[k] = names; filled += 1
 print(f"Wikidata: learned {len(learned)} school names; filled colleges for {filled} players")
 
+# ---------- jersey numbers ----------
+# Numbers a player wore for a franchise in seasons he played a game for it. Season rosters before 2002,
+# weekly rosters after (so midseason trades and number changes are caught). nflverse uses 0 for "unknown"
+# in older data; the NFL only allowed #0 from 2023, so a 0 before then is treated as missing.
+played = set(zip(st.pid, st.fr, st.season))
+nums = defaultdict(lambda: [9999, 0])
+for df in (season[season.season < 2002], weekly[weekly.season >= 2002]):
+    sub = df.dropna(subset=["jersey_number"])
+    for name, bday, gid, team, yr, num in sub[["full_name", "birth_date", "gsis_id", "team", "season", "jersey_number"]].itertuples(index=False):
+        try: yr, num = int(yr), int(float(num))
+        except (TypeError, ValueError): continue  # odd entries like "59A"
+        if num < 0 or num > 99 or (num == 0 and yr < 2023): continue
+        k, fr = pid(name, bday, gid), franchise(team, yr)
+        if (k, fr, yr) not in played: continue
+        span = nums[(k, fr, num)]; span[0] = min(span[0], yr); span[1] = max(span[1], yr)
+numbers = defaultdict(list)
+for (k, fr, num), (a, b) in nums.items(): numbers[k].append((fr, num, a, b))
+print(f"Jersey numbers for {len(numbers)} players")
+
 # ---------- assemble ----------
 out = []
 for k, grp in st.groupby("pid"):
@@ -260,6 +279,7 @@ for k, grp in st.groupby("pid"):
         "first": int(grp["min"].min()), "last": int(grp["max"].max()),
         "teams": [{"t": t, "from": int(a), "to": int(b)} for t, (a, b) in grp.iterrows()],
         "colleges": col.get(k, []),
+        "numbers": sorted(numbers.get(k, []), key=lambda x: (x[2], x[0])),
     })
 # ---------- write the site file ----------
 TEAMS = ["ARI","ATL","BAL","BUF","CAR","CHI","CIN","CLE","DAL","DEN","DET","GB","HOU","IND","JAX","KC",
@@ -268,7 +288,8 @@ rows = []
 for o in sorted(out, key=lambda o: (o["name"], o["first"])):
     st = [[TEAMS.index(t["t"]), t["from"], t["to"]] for t in o["teams"] if t["t"] in TEAMS]
     if not st: continue  # only played for teams that no longer exist
-    rows.append([o["name"], o["pos"] or "", o["first"], o["last"], st, o["colleges"]])
+    nb = [[TEAMS.index(fr), n, a, b] for fr, n, a, b in o["numbers"] if fr in TEAMS]
+    rows.append([o["name"], o["pos"] or "", o["first"], o["last"], st, o["colleges"], nb])
 
 # sanity checks: never publish a broken table
 if len(rows) < 25000: sys.exit(f"Only {len(rows)} players built; refusing to publish.")
@@ -281,7 +302,7 @@ latest = max(o["last"] for o in out)
 os.makedirs(os.path.dirname(OUT_FILE), exist_ok=True)
 with open(OUT_FILE, "w") as f:
     # One player per line so each week's commit shows exactly who changed.
-    f.write('{"source":"nflverse","through_season":%d,"teams":%s,\n"fields":["name","pos","first","last","stints[team,from,to]","colleges"],\n"players":[\n'
+    f.write('{"source":"nflverse","through_season":%d,"teams":%s,\n"fields":["name","pos","first","last","stints[team,from,to]","colleges","numbers[team,number,from,to]"],\n"players":[\n'
             % (latest, json.dumps(TEAMS)))
     f.write(",\n".join(json.dumps(r, separators=(",", ":"), ensure_ascii=False) for r in rows))
     f.write("\n]}\n")

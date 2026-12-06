@@ -11,7 +11,26 @@ const fold = s => s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().repla
 const years = p => (p[2] === p[3] ? "" + p[2] : p[2] + "–" + p[3])
 const playedFor = (p, t) => p[4].some(s => s[0] === t)
 // A header is either a team (number, index into the 32 franchises) or a college (string).
-const fits = (p, cat) => (typeof cat === "number" ? playedFor(p, cat) : p[5].includes(cat))
+// A header is a team (number: franchise index), a college (string) or a jersey number ({ num }).
+const isNum = cat => typeof cat === "object"
+const wore = (p, num, team) => p[6].some(x => x[1] === num && (team === undefined || x[0] === team))
+const fits = (p, cat) => (typeof cat === "number" ? playedFor(p, cat) : isNum(cat) ? wore(p, cat.num) : p[5].includes(cat))
+// A number crossed with a team means he wore that number for that team
+const cellFits = (p, r, c) =>
+  isNum(r) && typeof c === "number" ? wore(p, r.num, c)
+  : isNum(c) && typeof r === "number" ? wore(p, c.num, r)
+  : fits(p, r) && fits(p, c)
+
+// Jersey numbers in the mix: worn by at least 3 players on at least 28 of the 32 teams.
+// (Grids are still checked square by square, so a rare team-number pair just gets re-rolled.)
+function eligibleNumbers(players) {
+  const counts = {}
+  for (const p of players) for (const [t, n] of p[6]) {
+    const row = counts[n] || (counts[n] = {})
+    ;(row[t] || (row[t] = new Set())).add(p)
+  }
+  return Object.keys(counts).map(Number).filter(n => Object.values(counts[n]).filter(s => s.size >= 3).length >= 28)
+}
 const shuffle = a => { const b = [...a]; for (let i = b.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [b[i], b[j]] = [b[j], b[i]] } return b }
 
 // Colleges eligible for the grid: at least MIN_PER_TEAM of the school's players have played for every one
@@ -39,18 +58,23 @@ function pickTeams(n, exclude) {
   return out
 }
 
-function makeGrid(players, colleges) {
+function makeGrid(players, colleges, numbers) {
   let rows, cols, answers
   for (let tries = 0; tries < 300; tries++) {
     // 0, 1 or 2 colleges per grid (1 most often), all on the same side so every square pairs a team with something
     const nCol = [0, 1, 1, 2][Math.floor(Math.random() * 4)]
-    const sideA = pickTeams(3, [])
-    const sideB = shuffle([...pickTeams(3 - nCol, sideA), ...shuffle(colleges).slice(0, nCol)])
+    // at most one jersey number per grid (about 40% of grids), on either side
+    const num = Math.random() < 0.4 && numbers.length ? { num: numbers[Math.floor(Math.random() * numbers.length)] } : null
+    const numOnA = num && Math.random() < 0.5
+    const teamsA = pickTeams(numOnA ? 2 : 3, [])
+    const sideA = numOnA ? shuffle([...teamsA, num]) : teamsA
+    const sideB = shuffle([...pickTeams(3 - nCol - (num && !numOnA ? 1 : 0), teamsA), ...shuffle(colleges).slice(0, nCol), ...(num && !numOnA ? [num] : [])])
+    if (sideB.length !== 3) continue
     ;[rows, cols] = Math.random() < 0.5 ? [sideA, sideB] : [sideB, sideA]
     answers = []
     let ok = true
     for (const r of rows) for (const c of cols) {
-      const list = players.filter(p => fits(p, r) && fits(p, c))
+      const list = players.filter(p => cellFits(p, r, c))
       if (list.length < 3) ok = false
       answers.push(list)
     }
@@ -73,6 +97,9 @@ const css = `
 .ng-hw{display:flex;align-items:center}.ng-hw>.ng-hd{width:100%;outline:1px solid #ffffff1f;outline-offset:-1px;aspect-ratio:1;min-height:0;border-radius:12px}
 .ng-hd{display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;border-radius:10px;min-height:62px;color:#fff;font:700 clamp(16px,4.4vw,21px)/1 Oswald,sans-serif;padding:4px 2px}
 .ng-hd small{font:600 10px Inter,sans-serif;opacity:.85;margin-top:4px;letter-spacing:.3px}
+.ng-numc{background:#f2f2f5;color:#07070f;box-shadow:inset 0 -5px 0 ${GOLD}}
+.ng-numc span{font:700 clamp(22px,6.5vw,32px)/1 Oswald,sans-serif}
+.ng-numc small{color:#55556a;opacity:1}
 .ng-col{background:#1a1a30;box-shadow:inset 0 -5px 0 ${GOLD};font-size:clamp(13px,3.6vw,17px);line-height:1.1;padding:6px 4px}
 .ng-corner{color:#6a6a80;font:600 11px Inter,sans-serif}
 .ng-cell{aspect-ratio:1;border:1px solid #ffffff14;background:linear-gradient(135deg,#0a0a18,#0d0d1f);border-radius:12px;padding:6px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;color:#e8e8f0;cursor:pointer;transition:transform .15s,border-color .15s}
@@ -119,13 +146,13 @@ export default function NFLGrid() {
       .then(d => {
         const teams = d.teams
         const players = d.players.map(p => {
-          const q = [p[0], p[1], p[2], p[3], p[4], p[5]]
+          const q = [p[0], p[1], p[2], p[3], p[4], p[5], p[6] || []]
           q.key = fold(p[0]).split(" ")
           return q
         })
-        const colleges = eligibleColleges(players)
-        setData({ teams, players, colleges, through: d.through_season })
-        setG(makeGrid(players, colleges))
+        const colleges = eligibleColleges(players), numbers = eligibleNumbers(players)
+        setData({ teams, players, colleges, numbers, through: d.through_season })
+        setG(makeGrid(players, colleges, numbers))
       })
       .catch(() => setErr(true))
   }, [])
@@ -149,13 +176,14 @@ export default function NFLGrid() {
   const teamCode = i => data.teams[i]
   const stints = p => {
     const t = p[4].map(s => data.teams[s[0]] + " " + (s[1] === s[2] ? s[1] : s[1] + "–" + String(s[2]).slice(2))).join(", ")
-    return p[5].length ? t + " · " + p[5].join(", ") : t
+    const nums = [...new Set(p[6].map(x => "#" + x[1]))].join(" ")
+    return [t, p[5].join(", "), nums].filter(Boolean).join(" · ")
   }
-  const label = cat => (typeof cat === "number" ? TEAM_INFO[teamCode(cat)][0] : cat)
+  const label = cat => (typeof cat === "number" ? TEAM_INFO[teamCode(cat)][0] : isNum(cat) ? "#" + cat.num : cat)
   const score = g.cells.filter(Boolean).length
   const reveal = showAll || g.over
 
-  function newGrid() { setG(makeGrid(data.players, data.colleges)); setStatus(""); setShowAll(false); setActive(-1) }
+  function newGrid() { setG(makeGrid(data.players, data.colleges, data.numbers)); setStatus(""); setShowAll(false); setActive(-1) }
   function open(i) {
     trackPlay()
     // Render the popup synchronously and focus inside the tap itself:
@@ -172,7 +200,7 @@ export default function NFLGrid() {
   function guess(p) {
     const i = active, r = g.rows[Math.floor(i / 3)], c = g.cols[i % 3]
     if (g.cells.includes(p)) { setStatus(p[0] + " is already on the board."); return }
-    const right = fits(p, r) && fits(p, c)
+    const right = cellFits(p, r, c)
     const cells = [...g.cells]
     if (right) cells[i] = p
     const left = g.left - 1
@@ -186,6 +214,7 @@ export default function NFLGrid() {
 
   const head = t => {
     if (typeof t === "string") return <div className="ng-hd ng-col">{t}<small>College</small></div>
+    if (isNum(t)) return <div className="ng-hd ng-numc"><span>#{t.num}</span><small>Jersey number</small></div>
     const [nick, k1, k2] = TEAM_INFO[teamCode(t)]
     return <div className="ng-hd" style={{ background: k1, boxShadow: `inset 0 -5px 0 ${k2}` }}>{teamCode(t)}<small>{nick}</small></div>
   }
@@ -211,9 +240,9 @@ export default function NFLGrid() {
         <div className="ng-stage">
         <div className="ng-board">
           <div className="ng-hd ng-corner">Tap a square</div>
-          {g.cols.map(c => <div key={"c" + c} className="ng-hw">{head(c)}</div>)}
+          {g.cols.map((c, ci) => <div key={"c" + ci} className="ng-hw">{head(c)}</div>)}
           {g.rows.map((r, ri) => [
-            <div key={"r" + r} className="ng-hw">{head(r)}</div>,
+            <div key={"r" + ri} className="ng-hw">{head(r)}</div>,
             ...g.cols.map((c, ci) => {
               const i = ri * 3 + ci, p = g.cells[i]
               return (
@@ -245,7 +274,7 @@ export default function NFLGrid() {
         </div>
 
         <p className="ng-status" aria-live="polite">{status}</p>
-        <p className="ng-note">Updated weekly through the {data.through} season. A player counts for a team if he played a game for it; relocated teams count as one franchise. Colleges in the mix are the {data.colleges.length} schools with at least {MIN_PER_TEAM} players on every team.</p>
+        <p className="ng-note">Updated weekly through the {data.through} season. A player counts for a team if he played a game for it; relocated teams count as one franchise. Colleges in the mix are the {data.colleges.length} schools with at least {MIN_PER_TEAM} players on every team. A jersey number square means he wore that number for that team (numbers are reliable from about 2000 on).</p>
       </div>
     </div>
   )

@@ -1,519 +1,178 @@
-import { useState, useRef, useCallback, useEffect, useMemo } from "react";
-import { Helmet } from "react-helmet-async";
-import { usePlayCount } from "./usePlayCount.jsx";
+import { useState, useEffect, useMemo, useRef } from "react"
+import { flushSync } from "react-dom"
+import { Helmet } from "react-helmet-async"
+import { usePlayCount } from "./usePlayCount.jsx"
+import { TEAM_INFO } from "./nflTeams.js"
 
 /*
-  WHO WORE IT?
-  Show a jersey number + team - name famous players who wore it.
-  Focused on retired/iconic numbers for evergreen SEO.
-  Each entry can have multiple correct players.
+  WHO WORE IT? — NFL, built on public/data/nfl-players.json (rebuilt weekly by scripts/nfl_data.py).
+  Each round shows a team and a jersey number; name anyone who wore that number for that team in a game.
+  Rounds only use team/number pairs where someone wore it for 7+ seasons, so there's always a
+  well-known answer. Numbers in the data are reliable from about 2000 on.
 */
+const GOLD = "#c8a050"
+const LIVES = 3
+const fold = s => s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/[^a-z ]/g, "")
+const span = (a, b) => (a === b ? "" + a : a + "–" + b)
 
-const JERSEY_DATA = [
-  // NFL Retired & Iconic Numbers
-  { number: 12, team: "New England Patriots", sport: "NFL", players: ["Tom Brady"], hints: ["6x Super Bowl champion with this team"] },
-  { number: 12, team: "Green Bay Packers", sport: "NFL", players: ["Aaron Rodgers"], hints: ["4x MVP"] },
-
-  { number: 80, team: "San Francisco 49ers", sport: "NFL", players: ["Jerry Rice"], hints: ["Greatest wide receiver of all time"] },
-  { number: 16, team: "San Francisco 49ers", sport: "NFL", players: ["Joe Montana"], hints: ["Joe Cool, 4x Super Bowl champion"] },
-  { number: 18, team: "Indianapolis Colts", sport: "NFL", players: ["Peyton Manning"], hints: ["The Sheriff"] },
-  { number: 18, team: "Denver Broncos", sport: "NFL", players: ["Peyton Manning"], hints: ["Won Super Bowl 50 with this team"] },
-  { number: 7, team: "Denver Broncos", sport: "NFL", players: ["John Elway"], hints: ["Back-to-back Super Bowls to end career"] },
-  { number: 34, team: "Chicago Bears", sport: "NFL", players: ["Walter Payton"], hints: ["Sweetness"] },
-  { number: 20, team: "Detroit Lions", sport: "NFL", players: ["Barry Sanders"], hints: ["Retired at his peak, 15,269 rushing yards"] },
-  { number: 32, team: "Cleveland Browns", sport: "NFL", players: ["Jim Brown"], hints: ["Many consider him the GOAT running back"] },
-  { number: 22, team: "Dallas Cowboys", sport: "NFL", players: ["Emmitt Smith"], hints: ["NFL's all-time leading rusher"] },
-  { number: 8, team: "Dallas Cowboys", sport: "NFL", players: ["Troy Aikman"], hints: ["3x Super Bowl champion, Hall of Fame QB"] },
-  { number: 88, team: "Dallas Cowboys", sport: "NFL", players: ["Michael Irvin"], hints: ["The Playmaker wore it first"] },
-  { number: 21, team: "Dallas Cowboys", sport: "NFL", players: ["Deion Sanders"], hints: ["Prime Time, also played baseball"] },
-  { number: 9, team: "New Orleans Saints", sport: "NFL", players: ["Drew Brees"], hints: ["Held passing yards record until 2021"] },
-  { number: 85, team: "Cincinnati Bengals", sport: "NFL", players: ["Chad Johnson"], hints: ["Ochocinco"] },
-  { number: 81, team: "San Francisco 49ers", sport: "NFL", players: ["Terrell Owens"], hints: ["Celebrated on the Dallas star"] },
-  { number: 84, team: "Minnesota Vikings", sport: "NFL", players: ["Randy Moss"], hints: ["Straight cash, homie"] },
-  { number: 81, team: "New England Patriots", sport: "NFL", players: ["Randy Moss"], hints: ["23 TDs in 2007, single-season record"] },
-  { number: 20, team: "Philadelphia Eagles", sport: "NFL", players: ["Brian Dawkins"], hints: ["Weapon X"] },
-  { number: 92, team: "New York Giants", sport: "NFL", players: ["Michael Strahan"], hints: ["Single-season sack record holder"] },
-  { number: 56, team: "New York Giants", sport: "NFL", players: ["Lawrence Taylor"], hints: ["LT, greatest defensive player ever"] },
-  { number: 52, team: "Baltimore Ravens", sport: "NFL", players: ["Ray Lewis"], hints: ["13x Pro Bowl linebacker"] },
-  { number: 75, team: "Pittsburgh Steelers", sport: "NFL", players: ["Joe Greene"], hints: ["Mean Joe"] },
-  { number: 43, team: "Pittsburgh Steelers", sport: "NFL", players: ["Troy Polamalu"], hints: ["Famous for his hair and ball-hawking"] },
-  { number: 26, team: "Pittsburgh Steelers", sport: "NFL", players: ["Rod Woodson"], hints: ["Hall of Fame cornerback"] },
-  { number: 58, team: "Denver Broncos", sport: "NFL", players: ["Von Miller"], hints: ["Super Bowl 50 MVP"] },
-  { number: 19, team: "Baltimore Colts", sport: "NFL", players: ["Johnny Unitas"], hints: ["The Golden Arm, pioneered the modern QB"] },
-
-  { number: 34, team: "Houston Oilers", sport: "NFL", players: ["Earl Campbell"], hints: ["The Tyler Rose"] },
-
-  { number: 28, team: "St. Louis Rams", sport: "NFL", players: ["Marshall Faulk"], hints: ["Greatest Show on Turf, 2000 MVP"] },
-  { number: 21, team: "Washington Redskins", sport: "NFL", players: ["Sean Taylor"], hints: ["Tragic loss, one of the hardest-hitting safeties ever"] },
-  { number: 15, team: "Kansas City Chiefs", sport: "NFL", players: ["Patrick Mahomes"], hints: ["2x Super Bowl MVP"] },
-  { number: 87, team: "Kansas City Chiefs", sport: "NFL", players: ["Travis Kelce"], hints: ["All-time great tight end"] },
-  { number: 13, team: "Miami Dolphins", sport: "NFL", players: ["Dan Marino"], hints: ["First QB to throw 5,000 yards in a season"] },
-
-  { number: 12, team: "Pittsburgh Steelers", sport: "NFL", players: ["Terry Bradshaw"], hints: ["4x Super Bowl champion"] },
-  { number: 16, team: "Kansas City Chiefs", sport: "NFL", players: ["Len Dawson"], hints: ["Super Bowl IV MVP"] },
-  { number: 12, team: "New York Jets", sport: "NFL", players: ["Joe Namath"], hints: ["Guaranteed a Super Bowl III win"] },
-  // New NFL entries
-  { number: 10, team: "New York Giants", sport: "NFL", players: ["Eli Manning"], hints: ["Beat the undefeated Patriots, twice"] },
-  { number: 7, team: "Pittsburgh Steelers", sport: "NFL", players: ["Ben Roethlisberger"], hints: ["Big Ben, 2x Super Bowl champion"] },
-  { number: 28, team: "Minnesota Vikings", sport: "NFL", players: ["Adrian Peterson"], hints: ["2,097 rushing yards in 2012, 2012 MVP"] },
-  { number: 5, team: "Baltimore Ravens", sport: "NFL", players: ["Joe Flacco"], hints: ["Super Bowl XLVII MVP, 11 straight postseason wins"] },
-  { number: 55, team: "San Diego Chargers", sport: "NFL", players: ["Junior Seau"], hints: ["12x Pro Bowl, tragic ending"] },
-  { number: 94, team: "Dallas Cowboys", sport: "NFL", players: ["DeMarcus Ware"], hints: ["2nd all-time in Cowboys sack history"] },
-  { number: 54, team: "Chicago Bears", sport: "NFL", players: ["Brian Urlacher"], hints: ["8x Pro Bowl, anchor of the 2006 Bears"] },
-
-  { number: 5, team: "Green Bay Packers", sport: "NFL", players: ["Paul Hornung"], hints: ["The Golden Boy, 1956 Heisman winner"] },
-  { number: 99, team: "Houston Texans", sport: "NFL", players: ["J.J. Watt"], hints: ["3x DPOY, dominated the 2010s"] },
-  { number: 29, team: "Los Angeles Rams", sport: "NFL", players: ["Eric Dickerson"], hints: ["Single-season rushing record, 2,105 yards in 1984"] },
-  { number: 2, team: "Atlanta Falcons", sport: "NFL", players: ["Matt Ryan"], hints: ["Matty Ice, 2016 MVP"] },
-  { number: 11, team: "New York Giants", sport: "NFL", players: ["Phil Simms"], hints: ["Super Bowl XXI MVP, 22 of 25 passing"] },
-  { number: 14, team: "San Diego Chargers", sport: "NFL", players: ["Dan Fouts"], hints: ["Air Coryell QB, Hall of Famer"] },
-  { number: 78, team: "Buffalo Bills", sport: "NFL", players: ["Bruce Smith"], hints: ["All-time sack leader with 200 career sacks"] },
-  { number: 92, team: "Green Bay Packers", sport: "NFL", players: ["Reggie White"], hints: ["Minister of Defense, 198 career sacks"] },
-  { number: 33, team: "Dallas Cowboys", sport: "NFL", players: ["Tony Dorsett"], hints: ["1977 Rookie of the Year, 99-yard TD run"] },
-  { number: 44, team: "Chicago Bears", sport: "NFL", players: ["Gale Sayers"], hints: ["The Kansas Comet, 6 TDs in one game"] },
-  { number: 81, team: "Detroit Lions", sport: "NFL", players: ["Calvin Johnson"], hints: ["Megatron, retired at 30"] },
-  { number: 17, team: "Los Angeles Chargers", sport: "NFL", players: ["Philip Rivers"], hints: ["63,440 career passing yards, 8 kids"] },
-  { number: 8, team: "Baltimore Ravens", sport: "NFL", players: ["Lamar Jackson"], hints: ["2x MVP, revolutionized QB running"] },
-  { number: 86, team: "Pittsburgh Steelers", sport: "NFL", players: ["Hines Ward"], hints: ["Super Bowl XL MVP, always smiling"] },
-  { number: 80, team: "Denver Broncos", sport: "NFL", players: ["Rod Smith"], hints: ["Undrafted, all-time Broncos receiving leader"] },
-
-  { number: 89, team: "Chicago Bears", sport: "NFL", players: ["Mike Ditka"], hints: ["Iron Mike, won a title as player and coach here"] },
-  { number: 25, team: "Seattle Seahawks", sport: "NFL", players: ["Richard Sherman"], hints: ["Best corner you've seen, tip in the NFC Championship"] },
-  { number: 31, team: "Dallas Cowboys", sport: "NFL", players: ["Roy Williams"], hints: ["5x Pro Bowl safety in the early 2000s"] },
-  // NBA Retired & Iconic Numbers
-  { number: 23, team: "Chicago Bulls", sport: "NBA", players: ["Michael Jordan"], hints: ["His Airness, 6x NBA champion"] },
-  { number: 23, team: "Cleveland Cavaliers", sport: "NBA", players: ["LeBron James"], hints: ["The King, first stint and return"] },
-  { number: 6, team: "Miami Heat", sport: "NBA", players: ["LeBron James"], hints: ["Won 2 titles here"] },
-  { number: 33, team: "Chicago Bulls", sport: "NBA", players: ["Scottie Pippen"], hints: ["MJ's right-hand man"] },
-  { number: 24, team: "Los Angeles Lakers", sport: "NBA", players: ["Kobe Bryant"], hints: ["Black Mamba, later number"] },
-  { number: 8, team: "Los Angeles Lakers", sport: "NBA", players: ["Kobe Bryant"], hints: ["Kobe's first number, 3 titles wearing it"] },
-  { number: 34, team: "Los Angeles Lakers", sport: "NBA", players: ["Shaquille O'Neal"], hints: ["Most dominant center of his era"] },
-  { number: 32, team: "Los Angeles Lakers", sport: "NBA", players: ["Magic Johnson"], hints: ["Showtime, 5x NBA champion"] },
-  { number: 33, team: "Los Angeles Lakers", sport: "NBA", players: ["Kareem Abdul-Jabbar"], hints: ["All-time scoring leader until 2023"] },
-  { number: 33, team: "Boston Celtics", sport: "NBA", players: ["Larry Bird"], hints: ["The Hick from French Lick"] },
-  { number: 6, team: "Boston Celtics", sport: "NBA", players: ["Bill Russell"], hints: ["11 championships, league retired #6"] },
-  { number: 21, team: "San Antonio Spurs", sport: "NBA", players: ["Tim Duncan"], hints: ["The Big Fundamental, 5x champion"] },
-  { number: 3, team: "Philadelphia 76ers", sport: "NBA", players: ["Allen Iverson"], hints: ["The Answer, pound for pound toughest"] },
-  { number: 15, team: "Toronto Raptors", sport: "NBA", players: ["Vince Carter"], hints: ["Greatest dunker ever, 2000 Dunk Contest"] },
-  { number: 21, team: "Minnesota Timberwolves", sport: "NBA", players: ["Kevin Garnett"], hints: ["The Big Ticket, 2004 MVP"] },
-  { number: 1, team: "Orlando Magic", sport: "NBA", players: ["Penny Hardaway"], hints: ["Lil Penny, dynamic duo with Shaq in the 90s"] },
-  { number: 34, team: "Houston Rockets", sport: "NBA", players: ["Hakeem Olajuwon"], hints: ["The Dream, back-to-back titles"] },
-  { number: 12, team: "Utah Jazz", sport: "NBA", players: ["John Stockton"], hints: ["All-time assists and steals leader"] },
-  { number: 32, team: "Utah Jazz", sport: "NBA", players: ["Karl Malone"], hints: ["The Mailman, 2x MVP"] },
-  { number: 3, team: "Miami Heat", sport: "NBA", players: ["Dwyane Wade"], hints: ["Flash, 3x NBA champion"] },
-  { number: 30, team: "Golden State Warriors", sport: "NBA", players: ["Stephen Curry"], hints: ["Greatest shooter of all time"] },
-  { number: 35, team: "Golden State Warriors", sport: "NBA", players: ["Kevin Durant"], hints: ["2x Finals MVP with this team"] },
-  { number: 13, team: "Houston Rockets", sport: "NBA", players: ["James Harden"], hints: ["The Beard, 2018 MVP"] },
-  { number: 41, team: "Dallas Mavericks", sport: "NBA", players: ["Dirk Nowitzki"], hints: ["Only player to play 21 seasons with one team"] },
-  // New NBA entries
-  { number: 20, team: "San Antonio Spurs", sport: "NBA", players: ["Manu Ginobili"], hints: ["Argentinian legend, EuroStep pioneer, 4x champion"] },
-  { number: 9, team: "San Antonio Spurs", sport: "NBA", players: ["Tony Parker"], hints: ["French point guard, 2007 Finals MVP"] },
-  { number: 34, team: "Phoenix Suns", sport: "NBA", players: ["Charles Barkley"], hints: ["Round Mound of Rebound, 1993 MVP"] },
-  { number: 91, team: "Chicago Bulls", sport: "NBA", players: ["Dennis Rodman"], hints: ["The Worm, greatest rebounder ever"] },
-  { number: 10, team: "Sacramento Kings", sport: "NBA", players: ["Mike Bibby"], hints: ["Led the 2002 Kings to Game 7 of the WCF"] },
-  { number: 25, team: "Cleveland Cavaliers", sport: "NBA", players: ["Mark Price"], hints: ["90% free throw shooter, 4x All-Star"] },
-  { number: 1, team: "Chicago Bulls", sport: "NBA", players: ["Derrick Rose"], hints: ["Youngest MVP ever at age 22"] },
-  { number: 50, team: "San Antonio Spurs", sport: "NBA", players: ["David Robinson"], hints: ["The Admiral, 1995 MVP"] },
-  { number: 55, team: "Denver Nuggets", sport: "NBA", players: ["Dikembe Mutombo"], hints: ["Finger-wagging shot blocker"] },
-
-  { number: 11, team: "Detroit Pistons", sport: "NBA", players: ["Isiah Thomas"], hints: ["Zeke, led the Bad Boys to back-to-back titles"] },
-  { number: 10, team: "Detroit Pistons", sport: "NBA", players: ["Dennis Rodman"], hints: ["Wore this before switching to 91 in Chicago"] },
-
-  { number: 22, team: "Portland Trail Blazers", sport: "NBA", players: ["Clyde Drexler"], hints: ["Clyde the Glide, 1992 Dream Team"] },
-  { number: 33, team: "New York Knicks", sport: "NBA", players: ["Patrick Ewing"], hints: ["Georgetown legend, 11x All-Star"] },
-  { number: 10, team: "New York Knicks", sport: "NBA", players: ["Walt Frazier"], hints: ["Clyde, 1970 Finals Game 7 legend"] },
-  { number: 15, team: "Denver Nuggets", sport: "NBA", players: ["Carmelo Anthony"], hints: ["Scoring machine, 2003 draft class"] },
-  { number: 21, team: "Philadelphia 76ers", sport: "NBA", players: ["Joel Embiid"], hints: ["The Process, 2023 MVP"] },
-  { number: 7, team: "New York Knicks", sport: "NBA", players: ["Carmelo Anthony"], hints: ["Melo, led Knicks to 54 wins in 2013"] },
-  { number: 0, team: "Portland Trail Blazers", sport: "NBA", players: ["Damian Lillard"], hints: ["Dame Time, 0.9 second buzzer beater vs Houston"] },
-  { number: 2, team: "Cleveland Cavaliers", sport: "NBA", players: ["Kyrie Irving"], hints: ["Uncle Drew, hit the shot in Game 7 of 2016 Finals"] },
-  { number: 5, team: "Boston Celtics", sport: "NBA", players: ["Kevin Garnett"], hints: ["ANYTHING IS POSSIBLE after 2008 title"] },
-  { number: 34, team: "Boston Celtics", sport: "NBA", players: ["Paul Pierce"], hints: ["The Truth, 2008 Finals MVP"] },
-  { number: 20, team: "Seattle SuperSonics", sport: "NBA", players: ["Gary Payton"], hints: ["The Glove, 1996 DPOY"] },
-  { number: 40, team: "Seattle SuperSonics", sport: "NBA", players: ["Shawn Kemp"], hints: ["Reign Man, iconic dunker of the 90s"] },
-  { number: 13, team: "Phoenix Suns", sport: "NBA", players: ["Steve Nash"], hints: ["Canadian point god, back-to-back MVPs 2005-06"] },
-];
-
-const SPORT_COLORS = { NFL: "#e74c3c", NBA: "#e67e22" };
-const ROUND_SIZE = 12;
-
-function shuffle(arr) {
-  const a = [...arr];
-  for (let i = a.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1));
-    [a[i], a[j]] = [a[j], a[i]];
+function buildRounds(players) {
+  // (team, number) -> list of { p, from, to }
+  const map = new Map()
+  for (const p of players) for (const [t, n, a, b] of p[6]) {
+    const k = t * 100 + n
+    if (!map.has(k)) map.set(k, [])
+    map.get(k).push({ p, from: a, to: b })
   }
-  return a;
-}
-
-function normalize(s) {
-  return s.toLowerCase().trim()
-    .replace(/[''`\.]/g, "")
-    .replace(/-/g, " ")
-    .replace(/\s+/g, " ");
-}
-
-function matchesAnyPlayer(input, players) {
-  const ni = normalize(input);
-  if (!ni || ni.length < 3) return null;
-  for (const player of players) {
-    const np = normalize(player);
-    if (np === ni) return player;
-    // Last name
-    const parts = np.split(" ");
-    const last = parts[parts.length - 1];
-    if (last.length > 3 && last === ni) return player;
-    // Multi-word last name (e.g. "abdul jabbar" matches "kareem abdul jabbar")
-    if (parts.length > 2 && ni.includes(" ")) {
-      const tail = parts.slice(1).join(" ");
-      if (tail === ni) return player;
+  const rounds = []
+  for (const [k, list] of map) {
+    if (list.some(x => x.to - x.from + 1 >= 7)) {
+      list.sort((x, y) => (y.to - y.from) - (x.to - x.from) || y.to - x.to)
+      rounds.push({ team: Math.floor(k / 100), num: k % 100, list })
     }
   }
-  return null;
+  return rounds
 }
+
+const css = `
+.ww{min-height:100vh;background:#07070f;color:#e8e8f0;padding:72px 12px 40px;font-family:Inter,system-ui,sans-serif}
+.ww-wrap{max-width:560px;margin:0 auto}
+.ww h1{font:700 clamp(30px,8vw,44px)/1.05 Oswald,sans-serif;margin:0;letter-spacing:1px;text-transform:uppercase;color:#fff}
+.ww-sub{color:${GOLD};font:15px/1.5 Georgia,serif;margin:6px 0 14px}
+.ww-bar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:14px}
+.ww-pill{background:#ffffff0d;border:1px solid #ffffff14;border-radius:999px;padding:6px 12px;font:600 13px Oswald,sans-serif;letter-spacing:1px;text-transform:uppercase;color:#9a9ab0}
+.ww-pill b{color:#fff;font-size:17px;margin-left:5px}
+.ww-card{border-radius:18px;padding:22px 16px 18px;text-align:center;color:#fff;position:relative;overflow:hidden}
+.ww-card .num{font:700 clamp(84px,26vw,130px)/1 Oswald,sans-serif;letter-spacing:2px;text-shadow:0 4px 0 #0005}
+.ww-card .tm{font:700 clamp(20px,6vw,26px)/1.1 Oswald,sans-serif;text-transform:uppercase;letter-spacing:2px;margin-top:6px}
+.ww-q{width:100%;font-size:16px;padding:13px 14px;border-radius:10px;border:1px solid ${GOLD}66;background:#0d0d1f;color:#fff;margin-top:14px;outline:none}
+.ww-list{list-style:none;margin:6px 0 0;padding:0}
+.ww-list button{width:100%;text-align:left;border:0;border-bottom:1px solid #ffffff0d;background:none;color:#e8e8f0;padding:10px 4px;min-height:44px;cursor:pointer;font-size:15px}
+.ww-list button span,.ww-ans small{color:#8a8aaa;font-size:13px;margin-left:6px}
+.ww-ans{padding:8px 4px;border-bottom:1px solid #ffffff0d;font-size:14px}
+.ww-ans.hit{color:#2ecc71}
+.ww-btn{border:0;border-radius:10px;min-height:44px;padding:0 16px;font:700 14px Oswald,sans-serif;letter-spacing:1.5px;text-transform:uppercase;background:${GOLD};color:#07070f;cursor:pointer}
+.ww-btn.ghost{background:transparent;color:${GOLD};border:1px solid ${GOLD}66}
+.ww-msg{min-height:22px;margin:12px 0 4px;font-size:15px;line-height:1.45}
+.ww-note{color:#6a6a80;font-size:12px;line-height:1.5;margin-top:18px}
+`
 
 export default function WhoWoreIt() {
-  const trackPlay = usePlayCount("who-wore-it");
-
-  const roundItems = useMemo(() => shuffle(JERSEY_DATA).slice(0, ROUND_SIZE), []);
-
-  const [qIdx, setQIdx] = useState(0);
-  const [foundPlayers, setFoundPlayers] = useState(new Set()); // found player names for current question
-  const [input, setInput] = useState("");
-  const [score, setScore] = useState(0);
-  const [totalPossible, setTotalPossible] = useState(0);
-  const [showAnswer, setShowAnswer] = useState(false);
-  const [flash, setFlash] = useState(null);
-  const [hintUsed, setHintUsed] = useState(false);
-  const [showHint, setShowHint] = useState(false);
-  const [results, setResults] = useState([]); // [{found, total}]
-  const [gameOver, setGameOver] = useState(false);
-  const inputRef = useRef(null);
-
-  const item = roundItems[qIdx] || null;
-  const allFound = item && foundPlayers.size === item.players.length;
+  const [rounds, setRounds] = useState(null)
+  const [players, setPlayers] = useState([])
+  const [teams, setTeams] = useState([])
+  const [err, setErr] = useState(false)
+  const [r, setR] = useState(null)        // current round
+  const [query, setQuery] = useState("")
+  const [done, setDone] = useState(null)  // null while guessing, else { hit: player|null }
+  const [score, setScore] = useState(0)
+  const [best, setBest] = useState(0)
+  const [lives, setLives] = useState(LIVES)
+  const [hint, setHint] = useState(false)
+  const [msg, setMsg] = useState("")
+  const inputRef = useRef(null)
+  const trackPlay = usePlayCount("who-wore-it")
 
   useEffect(() => {
-    if (item && !showAnswer && !gameOver) {
-      setTimeout(() => inputRef.current?.focus(), 100);
-    }
-  }, [qIdx, item, showAnswer, gameOver]);
+    try { setBest(+localStorage.getItem("ww-best") || 0) } catch {}
+    fetch("/data/nfl-players.json").then(x => x.json()).then(d => {
+      const ps = d.players.map(p => { const q = [p[0], p[1], p[2], p[3], p[4], p[5], p[6] || []]; q.key = fold(p[0]).split(" "); return q })
+      const rs = buildRounds(ps)
+      setPlayers(ps); setTeams(d.teams); setRounds(rs); setR(rs[Math.floor(Math.random() * rs.length)])
+    }).catch(() => setErr(true))
+  }, [])
 
-  const handleInput = useCallback((val) => {
-    setInput(val);
-    if (!item || showAnswer) return;
-    const match = matchesAnyPlayer(val, item.players);
-    if (match && !foundPlayers.has(match)) {
-      trackPlay();
-      setFoundPlayers(prev => {
-        const next = new Set(prev);
-        next.add(match);
-        return next;
-      });
-      setInput("");
-      setFlash(match);
-      setTimeout(() => setFlash(null), 600);
-      setScore(s => s + 1);
+  const results = useMemo(() => {
+    if (query.trim().length < 2) return []
+    const words = fold(query.trim()).split(" "), out = []
+    for (const p of players) {
+      if (words.every(w => p.key.some(k => k.startsWith(w)))) { out.push(p); if (out.length > 60) break }
     }
-  }, [item, showAnswer, foundPlayers, trackPlay]);
+    return out.sort((a, b) => b[3] - a[3]).slice(0, 8)
+  }, [query, players])
 
-  const handleRevealAndNext = () => {
-    if (!showAnswer) {
-      // Reveal answer
-      setShowAnswer(true);
-      setResults(prev => [...prev, { found: foundPlayers.size, total: item.players.length }]);
-      setTotalPossible(tp => tp + item.players.length);
+  if (err) return <div className="ww"><style>{css}</style><div className="ww-wrap">Couldn't load player data. Try refreshing.</div></div>
+  if (!r) return <div className="ww"><style>{css}</style><div className="ww-wrap ww-note">Loading players…</div></div>
+
+  const [nick, k1, k2] = TEAM_INFO[teams[r.team]] || ["", "#222", "#888"]
+  const gameOver = lives <= 0
+
+  function next() {
+    if (gameOver) { setScore(0); setLives(LIVES) }
+    flushSync(() => { setR(rounds[Math.floor(Math.random() * rounds.length)]); setDone(null); setQuery(""); setHint(false); setMsg("") })
+    if (inputRef.current) inputRef.current.focus()
+  }
+  function guess(p) {
+    trackPlay()
+    const hit = r.list.find(x => x.p === p)
+    if (inputRef.current) inputRef.current.blur()
+    setQuery("")
+    if (hit) {
+      const s = score + 1
+      setScore(s)
+      if (s > best) { setBest(s); try { localStorage.setItem("ww-best", s) } catch {} }
+      setMsg(`✓ ${p[0]} wore #${r.num} for the ${nick}, ${span(hit.from, hit.to)}.`)
+      setDone({ hit: p })
     } else {
-      // Next question
-      if (qIdx + 1 >= roundItems.length) {
-        setGameOver(true);
-      } else {
-        setQIdx(i => i + 1);
-        setFoundPlayers(new Set());
-        setInput("");
-        setShowAnswer(false);
-        setShowHint(false);
-        setHintUsed(false);
-      }
+      const left = lives - 1
+      setLives(left)
+      const worn = p[6].filter(x => x[0] === r.team).map(x => "#" + x[1])
+      setMsg(`✗ ${p[0]} ${worn.length ? "wore " + [...new Set(worn)].join(", ") + " for the " + nick : "never wore #" + r.num + " for the " + nick}.` + (left <= 0 ? ` Game over: ${score} in a row.` : ""))
+      setDone({ hit: null })
     }
-  };
-
-  // Auto-advance to next question when all players found
-  useEffect(() => {
-    if (allFound && !showAnswer) {
-      setResults(prev => [...prev, { found: foundPlayers.size, total: item.players.length }]);
-      setTotalPossible(tp => tp + item.players.length);
-      setTimeout(() => {
-        if (qIdx + 1 >= roundItems.length) {
-          setGameOver(true);
-        } else {
-          setQIdx(i => i + 1);
-          setFoundPlayers(new Set());
-          setInput("");
-          setShowAnswer(false);
-          setShowHint(false);
-          setHintUsed(false);
-        }
-      }, 800);
-    }
-  }, [allFound, showAnswer, foundPlayers.size, item, qIdx, roundItems.length]);
-
-  const handleShare = () => {
-    const text = `Who Wore It? – ${score}/${totalPossible} players named\n🏅 ${ROUND_SIZE} jersey numbers\ntrivialsports.com/games/who-wore-it`;
-    if (navigator.share) {
-      navigator.share({ text }).catch(() => {});
-    } else {
-      navigator.clipboard.writeText(text).catch(() => {});
-    }
-  };
-
-  const handlePlayAgain = () => window.location.reload();
+    window.scrollTo({ top: 0, behavior: "smooth" })
+  }
+  const top = r.list[0]
 
   return (
-    <div style={{
-      minHeight: "100vh", background: "#07070f",
-      backgroundImage: "radial-gradient(ellipse at 50% 0%, #0d0d1f 0%, #07070f 60%)",
-      color: "#f0f0f0", fontFamily: "'Oswald', sans-serif", padding: "84px 16px 60px",
-    }}>
+    <div className="ww">
       <Helmet>
-        <title>Who Wore It? Jersey Number Trivia – TrivialSports</title>
-        <meta name="description" content="Can you name the famous players who wore iconic jersey numbers? NFL and NBA jersey number trivia at TrivialSports." />
-        <meta property="og:title" content="Who Wore It? Jersey Number Trivia – TrivialSports" />
-        <meta property="og:description" content="Can you name the famous players who wore iconic jersey numbers? NFL and NBA trivia." />
-        <meta property="og:url" content="https://trivialsports.com/games/who-wore-it" />
-        <meta property="og:type" content="website" />
-        <meta property="og:image" content="https://trivialsports.com/trivspo_banner.png" />
+        <title>Who Wore It? NFL Jersey Number Quiz – Trivial Sports</title>
+        <meta name="description" content="A team and a jersey number: name a player who wore it. Built on weekly-updated NFL roster data." />
       </Helmet>
-      <link href="https://fonts.googleapis.com/css2?family=Oswald:wght@400;500;600;700&display=swap" rel="stylesheet" />
-      <style>{`
-        @keyframes fadeUp { from { opacity:0; transform:translateY(14px); } to { opacity:1; transform:translateY(0); } }
-        @keyframes popIn { 0% { transform:scale(0.85); opacity:0; } 60% { transform:scale(1.04); } 100% { transform:scale(1); opacity:1; } }
-        @keyframes jerseyPulse { 0%,100% { transform:scale(1); } 50% { transform:scale(1.03); } }
-        input::placeholder { color: #ffffff15; }
-        input:focus { outline: none !important; }
-      `}</style>
-
-      {/* Header */}
-      <div style={{ maxWidth: 600, margin: "0 auto 28px", animation: "fadeUp 0.4s ease both" }}>
-        <div style={{ display: "flex", alignItems: "flex-end", justifyContent: "space-between", flexWrap: "wrap", gap: 12 }}>
-          <div>
-            <div style={{ fontSize: 10, fontWeight: 800, letterSpacing: 4, textTransform: "uppercase", color: "#c8a050", marginBottom: 6 }}>
-              NFL &amp; NBA Trivia
-            </div>
-            <h1 style={{
-              fontSize: "clamp(26px, 4vw, 44px)", fontWeight: 900, textTransform: "uppercase",
-              lineHeight: 1, margin: 0, color: "#ffffff", letterSpacing: -0.5,
-            }}>
-              Who Wore It?
-            </h1>
-            <p style={{ fontSize: 13, color: "#c8a050", margin: "7px 0 0", fontFamily: "Georgia, serif" }}>
-              Name who iconically wore the jersey number. {ROUND_SIZE} questions per round.
-            </p>
-          </div>
-
-          <div style={{ display: "flex", alignItems: "center", gap: 20 }}>
-            <div style={{ textAlign: "center" }}>
-              <div style={{ fontSize: 9, letterSpacing: 3, textTransform: "uppercase", color: "#ffffff25", marginBottom: 2 }}>Score</div>
-              <div style={{ fontSize: 26, fontWeight: 900, color: "#ffffff", fontVariantNumeric: "tabular-nums" }}>
-                {score}
-              </div>
-            </div>
-            <div style={{ textAlign: "center" }}>
-              <div style={{ fontSize: 9, letterSpacing: 3, textTransform: "uppercase", color: "#ffffff25", marginBottom: 2 }}>Question</div>
-              <div style={{ fontSize: 26, fontWeight: 900, color: "#ffffff", fontVariantNumeric: "tabular-nums" }}>
-                {Math.min(qIdx + 1, ROUND_SIZE)}<span style={{ fontSize: 14, color: "#c8a05099" }}>/{ROUND_SIZE}</span>
-              </div>
-            </div>
-          </div>
+      <style>{css}</style>
+      <div className="ww-wrap">
+        <h1>Who Wore It?</h1>
+        <p className="ww-sub">Name any player who wore this number for this team.</p>
+        <div className="ww-bar">
+          <span className="ww-pill">Streak<b>{score}</b></span>
+          <span className="ww-pill">Best<b>{best}</b></span>
+          <span className="ww-pill">Lives<b>{"●".repeat(Math.max(lives, 0))}{"○".repeat(LIVES - Math.max(lives, 0))}</b></span>
         </div>
 
-        {/* Progress bar */}
-        <div style={{ marginTop: 16, height: 3, background: "#ffffff06", borderRadius: 2, overflow: "hidden" }}>
-          <div style={{
-            height: "100%", width: `${((qIdx + (showAnswer ? 1 : 0)) / ROUND_SIZE) * 100}%`,
-            background: "linear-gradient(90deg, #c8a050, #e8c070)",
-            borderRadius: 2, transition: "width 0.3s ease",
-          }} />
+        <div className="ww-card" style={{ background: `linear-gradient(160deg, ${k1}, ${k1}cc)`, boxShadow: `inset 0 -8px 0 ${k2}` }}>
+          <div className="num">#{r.num}</div>
+          <div className="tm">{nick}</div>
         </div>
-      </div>
 
-      {/* Game Area */}
-      <div style={{ maxWidth: 600, margin: "0 auto" }}>
-        {gameOver ? (
-          /* Results */
-          <div style={{
-            background: "linear-gradient(135deg,#0f0d00,#1a1500)",
-            border: "1px solid #c8a05044", borderRadius: 18,
-            padding: "36px 28px", textAlign: "center",
-            animation: "popIn 0.4s ease both",
-          }}>
-            <div style={{ fontSize: 14, fontWeight: 800, letterSpacing: 4, textTransform: "uppercase", color: "#c8a05088", marginBottom: 8 }}>
-              Final Score
+        <p className="ww-msg" aria-live="polite">{msg}</p>
+
+        {!done ? (
+          <>
+            <input ref={inputRef} className="ww-q" value={query} onChange={e => setQuery(e.target.value)} placeholder="Type a player name"
+              autoComplete="off" spellCheck="false" autoCapitalize="words" enterKeyHint="search" />
+            <ul className="ww-list">
+              {query.trim().length >= 2 && results.length === 0 && <li className="ww-ans">No player by that name</li>}
+              {results.map((p, i) => <li key={i}><button onClick={() => guess(p)}>{p[0]}<span>{p[1]} · {span(p[2], p[3])}</span></button></li>)}
+            </ul>
+            <div className="ww-bar" style={{ marginTop: 12 }}>
+              {!hint && <button className="ww-btn ghost" onClick={() => setHint(true)}>Hint</button>}
+              <button className="ww-btn ghost" onClick={() => { setLives(l => l - 1); setDone({ hit: null }); setMsg(lives - 1 <= 0 ? `Game over: ${score} in a row.` : "Skipped (cost a life).") }}>Skip</button>
             </div>
-            <div style={{ fontSize: 52, fontWeight: 900, color: "#c8a050", lineHeight: 1 }}>
-              {score}<span style={{ fontSize: 24, color: "#c8a05088" }}>/{totalPossible}</span>
-            </div>
-            <div style={{ fontSize: 14, color: "#c8a050", marginTop: 8, fontFamily: "Georgia, serif" }}>
-              players named across {ROUND_SIZE} jersey numbers
-            </div>
-            <div style={{ display: "flex", gap: 4, justifyContent: "center", margin: "20px 0", flexWrap: "wrap" }}>
-              {results.map((r, i) => (
-                <div key={i} style={{
-                  width: 28, height: 28, borderRadius: 5,
-                  background: r.found === r.total ? "#22c55e22" : r.found > 0 ? "#c8a05022" : "#e74c3c22",
-                  border: `1px solid ${r.found === r.total ? "#22c55e44" : r.found > 0 ? "#c8a05044" : "#e74c3c44"}`,
-                  display: "flex", alignItems: "center", justifyContent: "center",
-                  fontSize: 11, fontWeight: 700, color: r.found === r.total ? "#22c55e" : r.found > 0 ? "#c8a050" : "#e74c3c44",
-                }}>{r.found}/{r.total}</div>
+            {hint && <p className="ww-note" style={{ marginTop: 8, color: "#c8c8d8" }}>Hint: {r.list.length} player{r.list.length > 1 ? "s" : ""} wore it. The longest: a {top.p[1] || "player"}, {span(top.from, top.to)}.</p>}
+          </>
+        ) : (
+          <>
+            <button className="ww-btn" onClick={next} style={{ marginTop: 4 }}>{gameOver ? "Play again" : "Next number"}</button>
+            <ul className="ww-list" style={{ marginTop: 14 }}>
+              <li className="ww-ans" style={{ color: GOLD }}>Everyone who wore #{r.num} for the {nick} ({r.list.length})</li>
+              {r.list.map((x, i) => (
+                <li key={i} className={"ww-ans" + (done.hit === x.p ? " hit" : "")}>{x.p[0]}<small>{x.p[1]} · {span(x.from, x.to)}</small></li>
               ))}
-            </div>
-            <div style={{ display: "flex", gap: 12, justifyContent: "center", marginTop: 20 }}>
-              <button onClick={handlePlayAgain} style={{
-                fontSize: 13, fontWeight: 800, letterSpacing: 2, textTransform: "uppercase",
-                padding: "12px 28px", borderRadius: 10, cursor: "pointer",
-                border: "1px solid #c8a05055", background: "#c8a050", color: "#07070f",
-                fontFamily: "'Oswald', sans-serif",
-              }}>Play Again</button>
-              <button onClick={handleShare} style={{
-                fontSize: 13, fontWeight: 800, letterSpacing: 2, textTransform: "uppercase",
-                padding: "12px 28px", borderRadius: 10, cursor: "pointer",
-                border: "1px solid #c8a05044", background: "transparent", color: "#c8a050",
-                fontFamily: "'Oswald', sans-serif",
-              }}>Share</button>
-            </div>
-          </div>
-        ) : item ? (
-          /* Question */
-          <div key={qIdx} style={{ animation: "fadeUp 0.35s ease both" }}>
-            {/* Jersey display */}
-            <div style={{
-              textAlign: "center", marginBottom: 24,
-              animation: "jerseyPulse 2s ease infinite",
-            }}>
-              <span style={{
-                fontSize: 10, fontWeight: 800, letterSpacing: 3, textTransform: "uppercase",
-                color: SPORT_COLORS[item.sport] || "#c8a050",
-                background: (SPORT_COLORS[item.sport] || "#c8a050") + "18",
-                padding: "4px 12px", borderRadius: 5,
-              }}>{item.sport}</span>
-
-              <div style={{
-                marginTop: 16, display: "inline-flex", flexDirection: "column",
-                alignItems: "center", padding: "28px 48px",
-                background: "linear-gradient(135deg, #0e0e22, #141432)",
-                border: "2px solid #ffffff15", borderRadius: 20,
-                boxShadow: "0 8px 30px #00000066",
-              }}>
-                <div style={{
-                  fontSize: 72, fontWeight: 900, color: "#ffffff",
-                  lineHeight: 1, letterSpacing: -2,
-                  textShadow: `0 0 40px ${SPORT_COLORS[item.sport] || "#c8a050"}22`,
-                }}>#{item.number}</div>
-                <div style={{
-                  fontSize: 14, fontWeight: 700, letterSpacing: 2,
-                  textTransform: "uppercase", color: "#c8a05099", marginTop: 8,
-                }}>{item.team}</div>
-                {item.players.length > 1 && !showAnswer && (
-                  <div style={{
-                    fontSize: 10, fontWeight: 700, letterSpacing: 2,
-                    textTransform: "uppercase", color: "#ffffff22", marginTop: 8,
-                  }}>{foundPlayers.size}/{item.players.length} players</div>
-                )}
-              </div>
-            </div>
-
-            {/* Found players */}
-            {foundPlayers.size > 0 && (
-              <div style={{ display: "flex", gap: 8, justifyContent: "center", flexWrap: "wrap", marginBottom: 16 }}>
-                {[...foundPlayers].map(p => (
-                  <span key={p} style={{
-                    fontSize: 12, fontWeight: 700, letterSpacing: 1,
-                    color: "#22c55e", background: "#22c55e18",
-                    padding: "4px 12px", borderRadius: 6,
-                    border: "1px solid #22c55e33",
-                    fontFamily: "'Oswald', sans-serif", textTransform: "uppercase",
-                  }}>✓ {p}</span>
-                ))}
-              </div>
-            )}
-
-            {/* Revealed (missed) players */}
-            {showAnswer && item.players.filter(p => !foundPlayers.has(p)).length > 0 && (
-              <div style={{ display: "flex", gap: 8, justifyContent: "center", flexWrap: "wrap", marginBottom: 16 }}>
-                {item.players.filter(p => !foundPlayers.has(p)).map(p => (
-                  <span key={p} style={{
-                    fontSize: 12, fontWeight: 700, letterSpacing: 1,
-                    color: "#e74c3c88", background: "#e74c3c0f",
-                    padding: "4px 12px", borderRadius: 6,
-                    border: "1px solid #e74c3c33",
-                    fontFamily: "'Oswald', sans-serif", textTransform: "uppercase",
-                  }}>{p}</span>
-                ))}
-              </div>
-            )}
-
-            {/* Hint */}
-            {showHint && !showAnswer && item.hints[0] && (
-              <div style={{
-                textAlign: "center", marginBottom: 16,
-                animation: "fadeUp 0.3s ease both",
-              }}>
-                <span style={{
-                  fontSize: 12, color: "#c8a050", fontFamily: "Georgia, serif",
-                  fontStyle: "italic",
-                }}>Hint: {item.hints[0]}</span>
-              </div>
-            )}
-
-            {/* Input */}
-            {!showAnswer && !allFound && (
-              <div style={{ maxWidth: 400, margin: "0 auto 16px" }}>
-                <input
-                  ref={inputRef}
-                  value={input}
-                  onChange={e => handleInput(e.target.value)}
-                  placeholder="Type player name..."
-                  style={{
-                    width: "100%", background: "#0c0c1e", border: "1px solid #ffffff18",
-                    borderRadius: 12, padding: "14px 18px", color: "#ffffff",
-                    fontSize: 16, fontFamily: "'Oswald', sans-serif", fontWeight: 600,
-                    letterSpacing: 1, outline: "none", boxSizing: "border-box",
-                  }}
-                  onFocus={e => e.target.style.borderColor = "#c8a05066"}
-                  onBlur={e => e.target.style.borderColor = "#ffffff18"}
-                />
-              </div>
-            )}
-
-            {/* Action buttons */}
-            <div style={{ display: "flex", gap: 10, justifyContent: "center", marginTop: 8 }}>
-              {!showAnswer && !allFound && !showHint && (
-                <button onClick={() => setShowHint(true)} style={{
-                  fontSize: 11, fontWeight: 800, letterSpacing: 2, textTransform: "uppercase",
-                  padding: "9px 20px", borderRadius: 8, cursor: "pointer",
-                  border: "1px solid #c8a05033", background: "transparent", color: "#c8a05088",
-                  fontFamily: "'Oswald', sans-serif",
-                }}>Hint</button>
-              )}
-              <button onClick={handleRevealAndNext} style={{
-                fontSize: 13, fontWeight: 800, letterSpacing: 2, textTransform: "uppercase",
-                padding: "10px 24px", borderRadius: 8, cursor: "pointer",
-                border: showAnswer ? "1px solid #c8a05055" : "1px solid #ffffff22",
-                background: showAnswer ? "#c8a050" : "transparent",
-                color: showAnswer ? "#07070f" : "#ffffff66",
-                fontFamily: "'Oswald', sans-serif",
-              }}>{showAnswer ? (qIdx + 1 >= ROUND_SIZE ? "See Results" : "Next →") : "Skip / Reveal"}</button>
-            </div>
-          </div>
-        ) : null}
-      </div>
-
-      {/* Footer */}
-      <div style={{ maxWidth: 600, margin: "24px auto 0", textAlign: "center" }}>
-        <div style={{ fontSize: 10, color: "#ffffff12", letterSpacing: 2, textTransform: "uppercase" }}>
-          Last names accepted · Iconic &amp; retired numbers across NFL &amp; NBA
-        </div>
+            </ul>
+          </>
+        )}
+        <p className="ww-note">Updated weekly from NFL roster data. Counts players who wore the number in a game for that franchise (relocated teams count as one). Numbers are reliable from about 2000 on.</p>
       </div>
     </div>
-  );
+  )
 }
