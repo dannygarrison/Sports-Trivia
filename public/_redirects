@@ -23,4 +23,5 @@
 /blog    /    301
 /blog/*    /    301
 
-/*    /index.html    200
+# Single-page app fallback: Netlify gets it from netlify.toml; Cloudflare Pages does it automatically
+# (Pages treats a catch-all "/* /index.html 200" line here as an infinite loop, so it is left out).
