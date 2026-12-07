@@ -298,7 +298,9 @@ export default function NFLCollegeTrivia() {
     const guess = (picked ?? answer).trim();
     if (!guess || phase !== "playing") return;
     trackPlay();
+    window.scrollTo({ top: 0, behavior: "smooth" });   // back up to the player as soon as a guess is in
     const correct = checkAnswer(guess, player.colleges);
+    if (correct || attempts + 1 >= 3) inputRef.current?.blur();   // done with this player: drop the keyboard
     if (correct) {
       const ns = streak + 1; setStreak(ns); if (!hintUsedThisStreak) setHintAvailable(true);
       if (ns > bestStreak) setBestStreak(ns);
