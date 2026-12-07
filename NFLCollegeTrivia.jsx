@@ -281,7 +281,7 @@ export default function NFLCollegeTrivia() {
   const trackPlay = usePlayCount("nfl-college-trivia");
   const inputRef = useRef(null);
 
-  useEffect(() => { setQueue(shuffle(PLAYERS)); }, []);
+  useEffect(() => { nextPlayer(shuffle(PLAYERS)); }, []);   // skip the start screen
 
 
 
