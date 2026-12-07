@@ -350,7 +350,9 @@ def js_module(path, var, items, keys):
 # ---------- who counts as "relevant" for Alma Maters ----------
 # Uses Pro Football Reference honours in draft_picks.csv (drafts since 1980), matched by player ID,
 # or by name and rookie year when the ID is missing. Rules:
-#   anyone:   Hall of Fame or All-Pro
+#   retired offensive linemen: Hall of Fame only
+#   retired defenders: Hall of Fame or 3+ Pro Bowls
+#   anyone else: Hall of Fame or All-Pro
 #   anyone except kickers/punters: 2+ Pro Bowls, or 1 Pro Bowl if they played in 2000 or later
 #   current:  started 3+ seasons (4+ for offensive linemen), or a 1st-round pick in the last 3 drafts
 #   QBs:      32+ games if current, 60+ if retired;  RB/WR/TE/FB: 48+ games if current, 130+ if retired
@@ -370,10 +372,13 @@ for r in draft.itertuples(index=False):
     HONORS[o["id"]] = {"hof": bool(r.hof) if pd.notna(r.hof) else False, "ap": num(r.allpro), "pb": num(r.probowls),
                        "st": num(r.seasons_started), "rd": num(r.round), "yr": int(r.season)}
 SKILL, OLINE, KICK = {"RB", "HB", "WR", "TE", "FB"}, {"OT", "T", "G", "OG", "C", "OL"}, {"K", "P", "LS"}
+DEF = {"DE", "DT", "NT", "DL", "LB", "OLB", "ILB", "MLB", "CB", "DB", "S", "SS", "FS", "SAF"}
 
 def relevant(o):
     h, cur, p = HONORS.get(o["id"]), o["last"] >= latest, o["pos"] or ""
     if not o["colleges"] or o["last"] < 1980: return False
+    if h and not cur and p in OLINE: return h["hof"]
+    if h and not cur and p in DEF: return h["hof"] or h["pb"] >= 3
     if h:
         if h["hof"] or h["ap"] >= 1: return True
         if p in KICK: return False
