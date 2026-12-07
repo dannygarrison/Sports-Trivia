@@ -319,11 +319,10 @@ const SEARCH_ALSO = {
 };
 
 // Tap to open a searchable list of every team.
-function CountryPicker({ value, onChange, teams: countries, style }) {
+function CountryPicker({ value, onChange, teams, style }) {
   const [open, setOpen] = useState(false);
   const [q, setQ] = useState("");
-  const [tab, setTab] = useState(value.flag ? "countries" : "colors");
-  const teams = tab === "colors" ? COLOR_TEAMS : countries;
+  const colors = teams === COLOR_TEAMS;
   const query = q.trim().toLowerCase();
   const words = (c) => (c.name + " " + (SEARCH_ALSO[c.name] || "")).toLowerCase();
   const list = !query ? teams : [
@@ -339,12 +338,7 @@ function CountryPicker({ value, onChange, teams: countries, style }) {
       {open && (
         <div onClick={() => { setOpen(false); setQ(""); }} style={{ position: "fixed", inset: 0, background: "rgba(0,0,0,0.7)", zIndex: 1000, display: "flex", justifyContent: "center", alignItems: "flex-start", padding: "60px 12px 12px" }}>
           <div onClick={e => e.stopPropagation()} style={{ background: COLORS.bg, border: `1px solid ${COLORS.groundLine}55`, borderRadius: 10, width: "100%", maxWidth: 360, maxHeight: "70vh", display: "flex", flexDirection: "column", overflow: "hidden" }}>
-            <div style={{ display: "flex", borderBottom: `1px solid ${COLORS.groundLine}55` }}>
-              {[["countries", "COUNTRIES"], ["colors", "COLORS"]].map(([k, label]) => (
-                <button key={k} onClick={() => { setTab(k); setQ(""); }} style={{ flex: 1, background: tab === k ? COLORS.ground : "transparent", border: "none", color: tab === k ? COLORS.score : COLORS.dimText, padding: "10px 0", fontSize: 13, fontWeight: 700, letterSpacing: 2, fontFamily: "Oswald, sans-serif", cursor: "pointer" }}>{label}</button>
-              ))}
-            </div>
-            <input autoFocus value={q} onChange={e => setQ(e.target.value)} placeholder={tab === "colors" ? "Search colors..." : "Search countries..."}
+            <input autoFocus value={q} onChange={e => setQ(e.target.value)} placeholder={colors ? "Search colors..." : "Search countries..."}
               onKeyDown={e => { if (e.key === "Enter" && list[0]) pick(list[0]); if (e.key === "Escape") { setOpen(false); setQ(""); } }}
               style={{ background: COLORS.ground, color: COLORS.text, border: "none", borderBottom: `1px solid ${COLORS.groundLine}55`, padding: "12px 14px", fontSize: 16, fontFamily: "Oswald, sans-serif", outline: "none" }} />
             <div style={{ overflowY: "auto" }}>
@@ -1555,7 +1549,30 @@ export default function SlimeSoccer() {
     }
   };
 
-  const teams = COUNTRIES;
+  const [teamType, setTeamType] = useState("countries");   // play as countries or plain colours
+  const teams = teamType === "colors" ? COLOR_TEAMS : COUNTRIES;
+  const switchTeamType = (type) => {
+    if (type === teamType) return;
+    const list = type === "colors" ? COLOR_TEAMS : COUNTRIES;
+    const i = Math.floor(Math.random() * list.length);
+    let j; do { j = Math.floor(Math.random() * list.length); } while (j === i);
+    setTeamType(type); setP1Country(list[i]); setP2Country(list[j]);
+    initGame(); setGameState("menu");
+  };
+  const teamToggle = (
+    <div style={{ display: "flex", justifyContent: "center", marginBottom: 8 }}>
+      <div style={{ display: "flex", borderRadius: 8, overflow: "hidden", border: `1px solid ${COLORS.groundLine}44` }}>
+        {[["countries", "🌍 COUNTRIES"], ["colors", "🎨 COLORS"]].map(([k, label]) => (
+          <button key={k} onClick={() => switchTeamType(k)} style={{
+            background: teamType === k ? COLORS.score + "22" : "transparent", border: "none",
+            borderRight: k === "countries" ? `1px solid ${COLORS.groundLine}33` : "none",
+            padding: "7px 16px", cursor: "pointer", color: teamType === k ? COLORS.score : COLORS.dimText,
+            fontFamily: "Oswald, sans-serif", fontSize: 11, fontWeight: 700, letterSpacing: 2, outline: "none",
+          }}>{label}</button>
+        ))}
+      </div>
+    </div>
+  );
 
   const selectStyle = {
     background: COLORS.ground,
@@ -1678,6 +1695,8 @@ export default function SlimeSoccer() {
         <h1 style={{ fontSize: 26, fontWeight: 700, color: COLORS.score, margin: 0, lineHeight: 1 }}>SLIME ⚽ SOCCER</h1>
       </div>
       )}
+
+      {!(isMobile && isLandscape) && teamToggle}
 
       {/* Country selectors */}
       {!(isMobile && isLandscape) && !isMobile && (
