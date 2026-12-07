@@ -411,7 +411,7 @@ def js_module(path, var, items, keys):
 #   anyone else: Hall of Fame; current All-Pros; kickers/punters only via All-Pro
 #   anyone except kickers/punters: 2+ Pro Bowls (current players: 1; retired with 1 need 3/4 of the stats below)
 #   current:  started 3+ seasons (4+ for offensive linemen), or a 1st-round pick in the last 3 drafts
-#   current:  QBs with 32+ games; RB/WR/TE/FB with 48+ games
+#   current, otherwise: QB 10,000+ passing yards; RB/FB 5,000+ scrimmage; WR 4,000+ / TE 3,000+ receiving
 #   retired:  QB 12,000+ passing yards; RB/FB 6,000+ scrimmage yards; WR 6,000+ / TE 4,000+ receiving yards
 #             (undrafted, so nothing on file: the UNDRAFTED_STARS list)
 # Careers that ended before 1990 are left out.
@@ -510,10 +510,12 @@ def relevant(o):
         if h["pb"] >= 2 or (h["pb"] >= 1 and cur): return True   # retired one-time Pro Bowlers need production below
         if cur and h["st"] >= (4 if p in OLINE else 3): return True
         if cur and h["rd"] == 1 and h["yr"] >= latest - 2: return True
-    g = sum(t["games"] for t in o["teams"])
-    if cur:
-        if p == "QB": return g >= 32
-        if p in SKILL: return g >= 48
+    if cur:   # current players without honours or 3+ seasons as a starter: real production, not games played
+        if not h: return o["name"] in UNDRAFTED_STARS
+        if p == "QB": return h["pass"] >= 10000
+        if p in {"RB", "HB", "FB"}: return h["rush"] + h["rec"] >= 5000
+        if p == "WR": return h["rec"] >= 4000
+        if p == "TE": return h["rec"] >= 3000
         return False
     # Retired with 0-1 Pro Bowls: needs real production, not just a long career as a backup.
     # One Pro Bowl lowers the bar by a quarter (drops fullbacks, return men and one-year wonders).
