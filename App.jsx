@@ -1,5 +1,5 @@
-import { lazy, Suspense } from "react"
-import { Routes, Route } from "react-router-dom"
+import { lazy, Suspense, useEffect } from "react"
+import { Routes, Route, useLocation } from "react-router-dom"
 import Nav from "./Nav.jsx"
 import Home from "./Home.jsx"
 import BannerAd from "./BannerAd.jsx"
@@ -11,11 +11,19 @@ const NFLGrid = lazy(() => import("./NFLGrid.jsx"))
 const SlimeSoccer = lazy(() => import("./SlimeSoccer.jsx"))
 const PrivacyPolicy = lazy(() => import("./PrivacyPolicy.jsx"))
 
+// Opening a game starts at the top of the page, not wherever the home page was scrolled to.
+function ScrollToTop() {
+  const { pathname } = useLocation()
+  useEffect(() => { window.scrollTo(0, 0) }, [pathname])
+  return null
+}
+
 export default function App() {
   useAdSense()
 
   return (
     <div style={{ minHeight: "100vh", background: "#07070f", color: "#e8e8f0" }}>
+      <ScrollToTop />
       <Nav />
       <main>
       <Suspense fallback={
