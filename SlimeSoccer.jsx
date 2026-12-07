@@ -1243,9 +1243,12 @@ export default function SlimeSoccer() {
     ctx.fillText(game.scores.p2, G.WIDTH / 2 + 55, 48);
 
     // Flag + country labels
-    ctx.font = "24px sans-serif";
-    ctx.fillText(c1.flag, G.WIDTH / 2 - 120, 46);
-    ctx.fillText(c2.flag, G.WIDTH / 2 + 120, 46);
+    // flags as tall as the score digits
+    ctx.font = "40px sans-serif";
+    ctx.textBaseline = "middle";
+    ctx.fillText(c1.flag, G.WIDTH / 2 - 125, 32);
+    ctx.fillText(c2.flag, G.WIDTH / 2 + 125, 32);
+    ctx.textBaseline = "alphabetic";
 
     ctx.fillStyle = COLORS.dimText;
     // Long names (e.g. Northern Mariana Islands) shrink to fit under their score
