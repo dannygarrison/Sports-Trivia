@@ -751,7 +751,7 @@ export const ACTIVE_PLAYERS = [
 {"name":"Gabe Jacas","teams":["New England Patriots"],"colleges":["Illinois"]},
 {"name":"Gabe Rubio","teams":["Pittsburgh Steelers"],"colleges":["Notre Dame"]},
 {"name":"Gage Larvadain","teams":["Cleveland Browns","Baltimore Ravens"],"colleges":["South Carolina","Miami (OH)"]},
-{"name":"Gardner Minshew","teams":["Jacksonville Jaguars","Philadelphia Eagles","Indianapolis Colts","Las Vegas Raiders","Kansas City Chiefs","Arizona Cardinals"],"colleges":["Washington State"]},
+{"name":"Gardner Minshew","teams":["Jacksonville Jaguars","Philadelphia Eagles","Indianapolis Colts","Las Vegas Raiders","Kansas City Chiefs","Arizona Cardinals"],"colleges":["Washington State","East Carolina","Northwest Mississippi CC","Troy"]},
 {"name":"Garett Bolles","teams":["Denver Broncos"],"colleges":["Utah","Snow"]},
 {"name":"Garret Wallow","teams":["Houston Texans","Tennessee Titans","Denver Broncos","San Francisco 49ers"],"colleges":["TCU"]},
 {"name":"Garrett Bradbury","teams":["Minnesota Vikings","New England Patriots","Chicago Bears"],"colleges":["NC State"]},
