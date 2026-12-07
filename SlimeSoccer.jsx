@@ -375,6 +375,9 @@ export default function SlimeSoccer() {
   const countdownRef = useRef(0);
   const [canvasScale, setCanvasScale] = useState(1);
   const [isLandscape, setIsLandscape] = useState(false);
+  const [fsScale, setFsScale] = useState(1);            // canvas scale when a phone is sideways (full screen)
+  const [rotatePrompt, setRotatePrompt] = useState(false);
+  const rotateDismissedRef = useRef(false);
   const containerRef = useRef(null);
   const gameStateRef = useRef(gameState);
   const [initialCountries] = useState(() => {
@@ -1244,10 +1247,15 @@ export default function SlimeSoccer() {
     ctx.fillText(c1.flag, G.WIDTH / 2 - 120, 46);
     ctx.fillText(c2.flag, G.WIDTH / 2 + 120, 46);
 
-    ctx.font = "11px Oswald, sans-serif";
     ctx.fillStyle = COLORS.dimText;
-    ctx.fillText(c1.name.toUpperCase(), G.WIDTH / 2 - 55, 64);
-    ctx.fillText(c2.name.toUpperCase(), G.WIDTH / 2 + 55, 64);
+    // Long names (e.g. Northern Mariana Islands) shrink to fit under their score
+    [[c1, G.WIDTH / 2 - 55], [c2, G.WIDTH / 2 + 55]].forEach(([c, x]) => {
+      const label = c.name.toUpperCase();
+      let size = 11;
+      ctx.font = `${size}px Oswald, sans-serif`;
+      while (size > 7 && ctx.measureText(label).width > 100) { size -= 0.5; ctx.font = `${size}px Oswald, sans-serif`; }
+      ctx.fillText(label, x, 64);
+    });
 
     // Goal celebration overlay
     const celeb = goalCelebRef.current;
@@ -1406,6 +1414,7 @@ export default function SlimeSoccer() {
   useEffect(() => {
     const resize = () => {
       setIsLandscape(window.innerWidth > window.innerHeight);
+      setFsScale(Math.min(window.innerWidth / G.WIDTH, window.innerHeight / G.HEIGHT));
       if (containerRef.current) {
         const maxW = (containerRef.current.offsetWidth - 16) / G.WIDTH;
         const maxH = (window.innerHeight - 180) / G.HEIGHT;
@@ -1535,6 +1544,28 @@ export default function SlimeSoccer() {
     justifyContent: "center", touchAction: "none",
   };
 
+  // Phones: ask to turn sideways before a match (once per visit); start as soon as they do.
+  const startOrPrompt = () => {
+    if (isMobile && !isLandscape && !rotateDismissedRef.current && (gameState === "menu" || gameState === "gameover")) {
+      setRotatePrompt(true);
+      return;
+    }
+    startGame();
+  };
+  useEffect(() => {
+    if (rotatePrompt && isLandscape) { setRotatePrompt(false); startGame(); }
+  }, [rotatePrompt, isLandscape]);   // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Sideways phone during a match: the field fills the screen and the buttons sit on top of it.
+  const fullScreen = isMobile && isLandscape && ["countdown", "playing", "scored", "gameover"].includes(gameState);
+  const ghost = { ...{
+    width: 72, height: 72, borderRadius: 36,
+    border: "2px solid rgba(255,255,255,0.25)", background: "rgba(255,255,255,0.08)",
+    color: "rgba(255,255,255,0.85)", fontSize: 24, fontFamily: "Oswald, sans-serif",
+    display: "flex", alignItems: "center", justifyContent: "center", touchAction: "none",
+    userSelect: "none", WebkitUserSelect: "none", pointerEvents: "auto",
+  } };
+
   const controlsRef = useRef(null);
   const controlsRef2 = useRef(null);
 
@@ -1591,7 +1622,7 @@ export default function SlimeSoccer() {
     const cleanup1 = setupTouch(controlsRef.current, recalcP1);
     const cleanup2 = setupTouch(controlsRef2.current, recalcP2);
     return () => { cleanup1(); cleanup2(); };
-  }, [recalcP1, recalcP2, gameState, gameMode]);
+  }, [recalcP1, recalcP2, gameState, gameMode, fullScreen]);
 
   return (
     <div style={{ minHeight: "100vh", background: COLORS.bg, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", fontFamily: "Oswald, sans-serif", padding: isMobile && isLandscape ? "4px 8px" : "16px 8px", paddingTop: isMobile && isLandscape ? 4 : 60 }}>
@@ -1606,6 +1637,18 @@ export default function SlimeSoccer() {
         <meta name="twitter:card" content="summary_large_image" />
         <link rel="canonical" href="https://trivialsports.com/games/slime-soccer" />
       </Helmet>
+      {rotatePrompt && (
+        <div style={{ position: "fixed", inset: 0, zIndex: 3000, background: "rgba(5,8,14,0.96)", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", padding: 24, textAlign: "center" }}>
+          <style>{`@keyframes ts-rotate { 0%, 20% { transform: rotate(0deg); } 50%, 80% { transform: rotate(-90deg); } 100% { transform: rotate(0deg); } }`}</style>
+          <div style={{ fontSize: 64, animation: "ts-rotate 2.4s ease-in-out infinite", marginBottom: 18 }}>📱</div>
+          <div style={{ fontSize: 24, fontWeight: 700, color: COLORS.score, letterSpacing: 1, marginBottom: 8 }}>TURN YOUR PHONE SIDEWAYS</div>
+          <div style={{ fontSize: 15, color: COLORS.text, opacity: 0.75, maxWidth: 280, lineHeight: 1.5, marginBottom: 28 }}>The field fills your screen. The match starts as soon as you rotate.</div>
+          <button onClick={() => { rotateDismissedRef.current = true; setRotatePrompt(false); startGame(); }}
+            style={{ background: "none", border: `1px solid ${COLORS.groundLine}66`, borderRadius: 8, color: COLORS.dimText, padding: "10px 20px", fontSize: 13, fontFamily: "Oswald, sans-serif", letterSpacing: 1.5, cursor: "pointer" }}>
+            PLAY UPRIGHT INSTEAD
+          </button>
+        </div>
+      )}
       <link href="https://fonts.googleapis.com/css2?family=Oswald:wght@400;500;700&display=swap" rel="stylesheet" />
       {!(isMobile && isLandscape) && (
       <div style={{ textAlign: "center", marginBottom: 8, position: "relative", width: "100%", maxWidth: G.WIDTH + 16 }}>
@@ -1712,11 +1755,46 @@ export default function SlimeSoccer() {
       </div>
 
       <div ref={containerRef} style={{ width: "100%", maxWidth: G.WIDTH + 16, display: "flex", flexDirection: "column", alignItems: "center" }}>
-        <div style={{ border: `2px solid ${COLORS.groundLine}33`, borderRadius: 8, overflow: "hidden", boxShadow: "0 0 40px rgba(212,168,67,0.1)", lineHeight: 0 }}>
+        <div style={fullScreen
+          ? { position: "fixed", inset: 0, zIndex: 2000, background: COLORS.bg, display: "flex", alignItems: "center", justifyContent: "center", lineHeight: 0 }
+          : { border: `2px solid ${COLORS.groundLine}33`, borderRadius: 8, overflow: "hidden", boxShadow: "0 0 40px rgba(212,168,67,0.1)", lineHeight: 0 }}>
 
-          <canvas ref={canvasRef} width={G.WIDTH} height={G.HEIGHT} style={{ width: G.WIDTH * canvasScale, height: G.HEIGHT * canvasScale, display: "block" }} onClick={startGame} />
+          <canvas ref={canvasRef} width={G.WIDTH} height={G.HEIGHT}
+            style={{ width: G.WIDTH * (fullScreen ? fsScale : canvasScale), height: G.HEIGHT * (fullScreen ? fsScale : canvasScale), display: "block" }}
+            onClick={isMobile ? startOrPrompt : startGame} />
+
+          {fullScreen && gameState !== "gameover" && gameMode !== "sim" && (<>
+            {/* P1: move bottom-left; in 1P the jump is bottom-right */}
+            <div ref={controlsRef} style={{ position: "absolute", left: 0, top: 0, bottom: 0, width: gameMode === "2p" ? "50%" : "100%", touchAction: "none", pointerEvents: "none" }}>
+              <div style={{ position: "absolute", left: 16, bottom: 16, display: "flex", gap: 14 }}>
+                <div data-action="left" style={ghost}>◀</div>
+                <div data-action="right" style={ghost}>▶</div>
+              </div>
+              <div data-action="jump" style={{ ...ghost, position: "absolute", width: 84, height: 84, borderRadius: 42, fontSize: 15,
+                ...(gameMode === "2p" ? { left: 16, bottom: 104 } : { right: 20, bottom: 20 }) }}>JUMP</div>
+            </div>
+            {gameMode === "2p" && (
+              <div ref={controlsRef2} style={{ position: "absolute", right: 0, top: 0, bottom: 0, width: "50%", touchAction: "none", pointerEvents: "none" }}>
+                <div style={{ position: "absolute", right: 16, bottom: 16, display: "flex", gap: 14 }}>
+                  <div data-action="left2" style={ghost}>◀</div>
+                  <div data-action="right2" style={ghost}>▶</div>
+                </div>
+                <div data-action="jump2" style={{ ...ghost, position: "absolute", right: 16, bottom: 104, width: 84, height: 84, borderRadius: 42, fontSize: 15 }}>JUMP</div>
+              </div>
+            )}
+          </>)}
+          {fullScreen && (
+            <div style={{ position: "absolute", top: 10, right: 12, display: "flex", gap: 8, zIndex: 1 }}>
+              {gameState !== "gameover" && (
+                <button data-action="pause" onClick={() => { pausedRef.current = !pausedRef.current; setPaused(pausedRef.current); }}
+                  style={{ ...ghost, width: 40, height: 40, fontSize: 14 }}>{paused ? "▶" : "⏸"}</button>
+              )}
+              <button onClick={() => { pausedRef.current = false; setPaused(false); setGameState("menu"); }}
+                style={{ ...ghost, width: "auto", height: 40, padding: "0 14px", fontSize: 12, letterSpacing: 1.5 }}>MENU</button>
+            </div>
+          )}
         </div>
-        {isMobile && (gameState === "playing" || gameState === "scored" || gameState === "countdown") && gameMode === "1p" && (
+        {isMobile && !fullScreen && (gameState === "playing" || gameState === "scored" || gameState === "countdown") && gameMode === "1p" && (
           <div ref={controlsRef} style={{ display: "flex", justifyContent: "space-between", alignItems: "center", padding: isLandscape ? "4px 8px" : "12px 8px", maxWidth: G.WIDTH, width: "100%", userSelect: "none", WebkitUserSelect: "none", touchAction: "none" }}>
             <div style={{ display: "flex", gap: 12 }}>
               <button data-action="left" style={mbtn}>◀</button>
@@ -1730,7 +1808,7 @@ export default function SlimeSoccer() {
             <button data-action="jump" style={{...mbtn,width:100,fontSize:22}}>JUMP</button>
           </div>
         )}
-        {isMobile && (gameState === "playing" || gameState === "scored" || gameState === "countdown") && gameMode === "2p" && (
+        {isMobile && !fullScreen && (gameState === "playing" || gameState === "scored" || gameState === "countdown") && gameMode === "2p" && (
           <div style={{ width: "100%", maxWidth: G.WIDTH, padding: isLandscape ? "4px 8px" : "8px 8px", userSelect: "none", WebkitUserSelect: "none" }}>
             {/* P1 controls */}
             <div ref={controlsRef} style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 6, touchAction: "none" }}>
@@ -1759,7 +1837,7 @@ export default function SlimeSoccer() {
           </div>
         )}
         {isMobile && (gameState === "menu" || gameState === "gameover") && (<>
-          <button onClick={startGame} style={{ marginTop: 16, padding: "14px 40px", fontSize: 20, fontWeight: 700, fontFamily: "Oswald, sans-serif", background: COLORS.score, color: COLORS.bg, border: "none", borderRadius: 8, cursor: "pointer", letterSpacing: 2 }}>
+          <button onClick={startOrPrompt} style={{ marginTop: 16, padding: "14px 40px", fontSize: 20, fontWeight: 700, fontFamily: "Oswald, sans-serif", background: COLORS.score, color: COLORS.bg, border: "none", borderRadius: 8, cursor: "pointer", letterSpacing: 2 }}>
             {gameState === "menu" ? "START GAME" : "PLAY AGAIN"}
           </button>
 
