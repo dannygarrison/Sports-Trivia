@@ -304,10 +304,14 @@ function ringColor(team) {
   return `#${d(r)}${d(g)}${d(b)}`;
 }
 
+// Flag emoji go through this font stack. On Windows, index.html loads a flag font under this name;
+// everywhere else the name doesn't exist and the system emoji font is used.
+const FLAG_FONT = '"Twemoji Country Flags", sans-serif';
+
 // A team's mark: its flag emoji, or a colour dot for the plain-colour teams. Centred on (x, y).
 function drawMark(ctx, team, x, y, size) {
   if (team.flag) {
-    ctx.save(); ctx.font = `${size}px sans-serif`; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+    ctx.save(); ctx.font = `${size}px ${FLAG_FONT}`; ctx.textAlign = "center"; ctx.textBaseline = "middle";
     ctx.fillText(team.flag, x, y); ctx.restore(); return;
   }
   ctx.save(); ctx.beginPath(); ctx.arc(x, y, size * 0.36, 0, Math.PI * 2);
@@ -316,7 +320,7 @@ function drawMark(ctx, team, x, y, size) {
 }
 
 function Swatch({ team, size = 16 }) {
-  return team.flag ? <span style={{ fontSize: size }}>{team.flag}</span>
+  return team.flag ? <span style={{ fontSize: size, fontFamily: FLAG_FONT }}>{team.flag}</span>
     : <span style={{ display: "inline-block", width: size * 0.8, height: size * 0.8, borderRadius: "50%", background: team.primary, border: `2px solid ${ringColor(team)}`, flexShrink: 0 }} />;
 }
 
@@ -1184,7 +1188,7 @@ export default function SlimeSoccer() {
       const by = s.y - 14;
       ctx.translate(bx, by);
       ctx.rotate(badgeDir * -0.3);
-      ctx.font = "18px sans-serif";
+      ctx.font = `18px ${FLAG_FONT}`;
       ctx.textAlign = "center";
       ctx.textBaseline = "middle";
       ctx.shadowColor = "rgba(0,0,0,0.7)";
@@ -1319,7 +1323,7 @@ export default function SlimeSoccer() {
       ctx.fillText("GOAL!", 0, -15);
 
       // Country name + flag
-      ctx.font = "bold 22px Oswald, sans-serif";
+      ctx.font = 'bold 22px "Twemoji Country Flags", Oswald, sans-serif';
       ctx.fillStyle = scoreColor(celeb.country);
       ctx.fillText(`${celeb.country.flag ? celeb.country.flag + "  " : ""}${celeb.country.name.toUpperCase()}`, 0, 18);
 
@@ -1462,6 +1466,12 @@ export default function SlimeSoccer() {
     return () => window.removeEventListener("resize", resize);
   }, []);
 
+  // Windows: redraw the start screen once the flag font (see index.html) has loaded
+  const [flagFontReady, setFlagFontReady] = useState(0);
+  useEffect(() => {
+    if (document.fonts?.load) document.fonts.load(`20px ${FLAG_FONT}`, "\u{1F1FA}\u{1F1F8}").then(() => setFlagFontReady(n => n + 1)).catch(() => {});
+  }, []);
+
   // Draw menu/gameover overlays
   useEffect(() => {
     const c1 = p1CountryRef.current;
@@ -1540,7 +1550,7 @@ export default function SlimeSoccer() {
       ctx.fillStyle = COLORS.score;
       ctx.fillText("PRESS SPACE TO PLAY AGAIN", G.WIDTH / 2, 310);
     }
-  }, [gameState, draw, initGame, winner, isMobile, p1Country, p2Country, gameMode, stats]);
+  }, [gameState, draw, initGame, winner, isMobile, p1Country, p2Country, gameMode, stats, flagFontReady]);
 
   const startGame = () => {
     if (gameState === "menu" || gameState === "gameover") {
