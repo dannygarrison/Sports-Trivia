@@ -443,7 +443,6 @@ export const PLAYERS = [
 {"name":"John Jenkins","colleges":["Georgia","Gulf Coast CC","Ole Miss"],"position":"DT","teams":["New Orleans Saints (2013–16)","Seattle Seahawks (2016)","Chicago Bears (2017)","New York Giants (2018)","Miami Dolphins (2019)","Chicago Bears (2020)","Miami Dolphins (2021–22)","Las Vegas Raiders (2023–24)","Baltimore Ravens (2025–26)"]},
 {"name":"John Lynch","colleges":["Stanford"],"position":"S","teams":["Tampa Bay Buccaneers (1993–2003)","Denver Broncos (2004–07)"]},
 {"name":"John Metchie III","colleges":["Alabama"],"position":"WR","teams":["Houston Texans (2023–24)","New York Jets (2025)","Philadelphia Eagles (2025)","Carolina Panthers (2026)"]},
-{"name":"John Randle","colleges":["Texas A&M–Kingsville","Trinity Valley CC"],"position":"DT","teams":["Minnesota Vikings (1990–2000)","Seattle Seahawks (2001–03)"]},
 {"name":"Johnny Mundt","colleges":["Oregon"],"position":"TE","teams":["Los Angeles Rams (2017–21)","Minnesota Vikings (2022–24)","Jacksonville Jaguars (2025)","Philadelphia Eagles (2026)"]},
 {"name":"Jonathan Allen","colleges":["Alabama"],"position":"DT","teams":["Washington Redskins (2017–19)","Washington Football Team (2020–21)","Washington Commanders (2022–24)","Minnesota Vikings (2025)","Cincinnati Bengals (2026)"]},
 {"name":"Jonathan Bullard","colleges":["Florida"],"position":"DE","teams":["Chicago Bears (2016–18)","Arizona Cardinals (2019)","Seattle Seahawks (2020)","Atlanta Falcons (2021)","Minnesota Vikings (2022–24)","New Orleans Saints (2025)","Dallas Cowboys (2026)"]},
