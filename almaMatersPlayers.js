@@ -542,7 +542,7 @@ export const PLAYERS = [
 {"name":"Julian Blackmon","colleges":["Utah"],"position":"S","teams":["Indianapolis Colts (2020–24)","New Orleans Saints (2025–26)"]},
 {"name":"Julian Edelman","colleges":["Kent State","San Mateo"],"position":"WR","teams":["New England Patriots (2009–20)"]},
 {"name":"Julian Love","colleges":["Notre Dame"],"position":"S","teams":["New York Giants (2019–22)","Seattle Seahawks (2023–26)"]},
-{"name":"Julian Peterson","colleges":["Michigan State","Valley Forge Christian College"],"position":"LB","teams":["San Francisco 49ers (2000–05)","Seattle Seahawks (2006–08)","Detroit Lions (2009–10)"]},
+{"name":"Julian Peterson","colleges":["Michigan State","Valley Forge Military College"],"position":"LB","teams":["San Francisco 49ers (2000–05)","Seattle Seahawks (2006–08)","Detroit Lions (2009–10)"]},
 {"name":"Julio Jones","colleges":["Alabama"],"position":"WR","teams":["Atlanta Falcons (2011–20)","Tennessee Titans (2021)","Tampa Bay Buccaneers (2022)","Philadelphia Eagles (2023)"]},
 {"name":"Julius Chestnut","colleges":["Sacred Heart"],"position":"RB","teams":["Tennessee Titans (2022–26)"]},
 {"name":"Julius Jones","colleges":["Notre Dame"],"position":"RB","teams":["Dallas Cowboys (2004–07)","Seattle Seahawks (2008–10)","New Orleans Saints (2010)"]},
