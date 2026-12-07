@@ -329,6 +329,8 @@ function CountryPicker({ value, onChange, teams, style }) {
   );
 }
 
+const FS_BAR = 76;   // height of the control bar under the field on a sideways phone
+
 function clamp(v, lo, hi) { return Math.max(lo, Math.min(hi, v)); }
 
 export default function SlimeSoccer() {
@@ -1414,7 +1416,7 @@ export default function SlimeSoccer() {
   useEffect(() => {
     const resize = () => {
       setIsLandscape(window.innerWidth > window.innerHeight);
-      setFsScale(Math.min(window.innerWidth / G.WIDTH, window.innerHeight / G.HEIGHT));
+      setFsScale(Math.min(window.innerWidth / G.WIDTH, (window.innerHeight - FS_BAR) / G.HEIGHT));
       if (containerRef.current) {
         const maxW = (containerRef.current.offsetWidth - 16) / G.WIDTH;
         const maxH = (window.innerHeight - 180) / G.HEIGHT;
@@ -1756,41 +1758,29 @@ export default function SlimeSoccer() {
 
       <div ref={containerRef} style={{ width: "100%", maxWidth: G.WIDTH + 16, display: "flex", flexDirection: "column", alignItems: "center" }}>
         <div style={fullScreen
-          ? { position: "fixed", inset: 0, zIndex: 2000, background: COLORS.bg, display: "flex", alignItems: "center", justifyContent: "center", lineHeight: 0 }
+          ? { position: "fixed", inset: 0, zIndex: 2000, background: COLORS.bg, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", lineHeight: 0 }
           : { border: `2px solid ${COLORS.groundLine}33`, borderRadius: 8, overflow: "hidden", boxShadow: "0 0 40px rgba(212,168,67,0.1)", lineHeight: 0 }}>
 
           <canvas ref={canvasRef} width={G.WIDTH} height={G.HEIGHT}
             style={{ width: G.WIDTH * (fullScreen ? fsScale : canvasScale), height: G.HEIGHT * (fullScreen ? fsScale : canvasScale), display: "block" }}
             onClick={isMobile ? startOrPrompt : startGame} />
 
-          {fullScreen && gameState !== "gameover" && gameMode !== "sim" && (<>
-            {/* P1: move bottom-left; in 1P the jump is bottom-right */}
-            <div ref={controlsRef} style={{ position: "absolute", left: 0, top: 0, bottom: 0, width: gameMode === "2p" ? "50%" : "100%", touchAction: "none", pointerEvents: "none" }}>
-              <div style={{ position: "absolute", left: 16, bottom: 16, display: "flex", gap: 14 }}>
-                <div data-action="left" style={ghost}>◀</div>
-                <div data-action="right" style={ghost}>▶</div>
-              </div>
-              <div data-action="jump" style={{ ...ghost, position: "absolute", width: 84, height: 84, borderRadius: 42, fontSize: 15,
-                ...(gameMode === "2p" ? { left: 16, bottom: 104 } : { right: 20, bottom: 20 }) }}>JUMP</div>
-            </div>
-            {gameMode === "2p" && (
-              <div ref={controlsRef2} style={{ position: "absolute", right: 0, top: 0, bottom: 0, width: "50%", touchAction: "none", pointerEvents: "none" }}>
-                <div style={{ position: "absolute", right: 16, bottom: 16, display: "flex", gap: 14 }}>
-                  <div data-action="left2" style={ghost}>◀</div>
-                  <div data-action="right2" style={ghost}>▶</div>
-                </div>
-                <div data-action="jump2" style={{ ...ghost, position: "absolute", right: 16, bottom: 104, width: 84, height: 84, borderRadius: 42, fontSize: 15 }}>JUMP</div>
-              </div>
-            )}
-          </>)}
           {fullScreen && (
-            <div style={{ position: "absolute", top: 10, right: 12, display: "flex", gap: 8, zIndex: 1 }}>
-              {gameState !== "gameover" && (
-                <button data-action="pause" onClick={() => { pausedRef.current = !pausedRef.current; setPaused(pausedRef.current); }}
-                  style={{ ...ghost, width: 40, height: 40, fontSize: 14 }}>{paused ? "▶" : "⏸"}</button>
-              )}
-              <button onClick={() => { pausedRef.current = false; setPaused(false); setGameState("menu"); }}
-                style={{ ...ghost, width: "auto", height: 40, padding: "0 14px", fontSize: 12, letterSpacing: 1.5 }}>MENU</button>
+            /* Control bar under the field: move left, pause/menu in the middle, jump right */
+            <div ref={controlsRef} style={{ height: FS_BAR, width: "100%", display: "flex", alignItems: "center", justifyContent: "space-between", padding: "0 16px", boxSizing: "border-box", touchAction: "none", userSelect: "none", WebkitUserSelect: "none" }}>
+              <div style={{ display: "flex", gap: 12, visibility: gameState === "gameover" || gameMode === "sim" ? "hidden" : "visible" }}>
+                <div data-action="left" style={{ ...ghost, width: 64, height: 60, borderRadius: 12 }}>◀</div>
+                <div data-action="right" style={{ ...ghost, width: 64, height: 60, borderRadius: 12 }}>▶</div>
+              </div>
+              <div style={{ display: "flex", gap: 10 }}>
+                {gameState !== "gameover" && (
+                  <button data-action="pause" onClick={() => { pausedRef.current = !pausedRef.current; setPaused(pausedRef.current); }}
+                    style={{ ...ghost, width: 44, height: 44, borderRadius: 22, fontSize: 14 }}>{paused ? "▶" : "⏸"}</button>
+                )}
+                <button onClick={() => { pausedRef.current = false; setPaused(false); setGameState("menu"); }}
+                  style={{ ...ghost, width: "auto", height: 44, borderRadius: 22, padding: "0 16px", fontSize: 12, letterSpacing: 1.5 }}>MENU</button>
+              </div>
+              <div data-action="jump" style={{ ...ghost, width: 120, height: 60, borderRadius: 12, fontSize: 18, letterSpacing: 1, visibility: gameState === "gameover" || gameMode === "sim" ? "hidden" : "visible" }}>JUMP</div>
             </div>
           )}
         </div>
