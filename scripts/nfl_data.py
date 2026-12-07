@@ -382,7 +382,7 @@ def js_module(path, var, items, keys):
 #   retired offensive linemen: Hall of Fame only
 #   retired defenders: Hall of Fame or 3+ Pro Bowls
 #   anyone else: Hall of Fame or All-Pro
-#   anyone except kickers/punters: 2+ Pro Bowls, or 1 Pro Bowl if they played in 2000 or later
+#   anyone except kickers/punters: 2+ Pro Bowls (current players: 1; retired with 1 need half the stats below)
 #   current:  started 3+ seasons (4+ for offensive linemen), or a 1st-round pick in the last 3 drafts
 #   current:  QBs with 32+ games; RB/WR/TE/FB with 48+ games
 #   retired:  QB 12,000+ passing yards; RB/FB 6,000+ scrimmage yards; WR 6,000+ / TE 4,000+ receiving yards
@@ -440,7 +440,7 @@ def relevant(o):
     if h:
         if h["hof"] or h["ap"] >= 1: return True
         if p in KICK: return False
-        if h["pb"] >= 2 or (h["pb"] >= 1 and o["last"] >= 2000): return True
+        if h["pb"] >= 2 or (h["pb"] >= 1 and cur): return True   # retired one-time Pro Bowlers need production below
         if cur and h["st"] >= (4 if p in OLINE else 3): return True
         if cur and h["rd"] == 1 and h["yr"] >= latest - 2: return True
     g = sum(t["games"] for t in o["teams"])
@@ -448,12 +448,14 @@ def relevant(o):
         if p == "QB": return g >= 32
         if p in SKILL: return g >= 48
         return False
-    # Retired, no Pro Bowls: needs real production, not just a long career as a backup.
+    # Retired with 0-1 Pro Bowls: needs real production, not just a long career as a backup.
+    # One Pro Bowl halves the bar (keeps Percy Harvin, drops fullbacks and return men).
     if h:
-        if p == "QB": return h["pass"] >= 12000
-        if p in {"RB", "HB", "FB"}: return h["rush"] + h["rec"] >= 6000
-        if p == "WR": return h["rec"] >= 6000
-        if p == "TE": return h["rec"] >= 4000
+        k = 0.5 if h["pb"] >= 1 else 1
+        if p == "QB": return h["pass"] >= 12000 * k
+        if p in {"RB", "HB", "FB"}: return h["rush"] + h["rec"] >= 6000 * k
+        if p == "WR": return h["rec"] >= 6000 * k
+        if p == "TE": return h["rec"] >= 4000 * k
         return False
     # Undrafted (no honours or stats on file): a hand-picked list.
     return o["name"] in UNDRAFTED_STARS
