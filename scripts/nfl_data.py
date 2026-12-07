@@ -342,7 +342,10 @@ CN = json.load(open(os.path.join(ROOT, "scripts", "college_display_names.json"))
 # keep the first spelling. Grad schools and residential colleges from Wikidata are dropped or folded in.
 SCHOOL_FIX = {"Pierson College": "Yale", "Yale College": "Yale", "Central Missouri State": "Central Missouri",
               "Missouri Western State": "Missouri Western", "NW Oklahoma St.": "Northwestern Oklahoma State",
-              "Mesa State College": "Colorado Mesa", "Mount Union College": "Mount Union"}
+              "Mesa State College": "Colorado Mesa", "Mount Union College": "Mount Union",
+              # NFL data says "Valley Forge Christian College"; these players went to the military junior college
+              "Valley Forge Christian College": "Valley Forge Military College",
+              "Valley Forge Military Academy and College": "Valley Forge Military College"}
 NOT_SCHOOL = re.compile(r"law|school of business|business school|alliant international|globe institute", re.I)
 def _school_key(c):
     k = re.sub(r"\(.*?\)|,.*$", "", c.lower()).replace(" st.", " state").replace(" col.", " college")
