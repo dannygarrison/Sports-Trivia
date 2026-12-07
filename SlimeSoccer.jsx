@@ -56,7 +56,7 @@ const COUNTRIES = [
   { name: "Burundi", flag: "🇧🇮", primary: "#28b848", highlight: "#7ed491" },
   { name: "Cambodia", flag: "🇰🇭", primary: "#e80828", highlight: "#f16a7e" },
   { name: "Cameroon", flag: "🇨🇲", primary: "#f8c818", highlight: "#fade74" },
-  { name: "Canada", flag: "🇨🇦", primary: "#d80621", highlight: "#f05a6a", pattern: "diagonal_split", patternColor2: "#9e0418" },
+  { name: "Canada", flag: "🇨🇦", primary: "#d80621", highlight: "#f05a6a" },
   { name: "Canary Islands", flag: "🇮🇨", primary: "#f8c808", highlight: "#fade6a" },
   { name: "Cape Verde", flag: "🇨🇻", primary: "#003893", highlight: "#5a7fc0" },
   { name: "Caribbean Netherlands", flag: "🇧🇶", primary: "#082888", highlight: "#6a7eb7" },
@@ -158,7 +158,7 @@ const COUNTRIES = [
   { name: "Mauritania", flag: "🇲🇷", primary: "#086838", highlight: "#6aa487" },
   { name: "Mauritius", flag: "🇲🇺", primary: "#f8d808", highlight: "#fae76a" },
   { name: "Mayotte", flag: "🇾🇹", primary: "#f8f8f8", highlight: "#fafafa" },
-  { name: "Mexico", flag: "🇲🇽", primary: "#006847", highlight: "#4db88a", pattern: "concentric_circles", patternColor2: "#004a30" },
+  { name: "Mexico", flag: "🇲🇽", primary: "#006847", highlight: "#4db88a" },
   { name: "Micronesia", flag: "🇫🇲", primary: "#68a8d8", highlight: "#a4cae7" },
   { name: "Moldova", flag: "🇲🇩", primary: "#f8d808", highlight: "#fae76a" },
   { name: "Monaco", flag: "🇲🇨", primary: "#d81838", highlight: "#e77487" },
@@ -256,7 +256,7 @@ const COUNTRIES = [
   { name: "United Arab Emirates", flag: "🇦🇪", primary: "#f80808", highlight: "#fa6a6a" },
   { name: "United Kingdom", flag: "🇬🇧", primary: "#c81828", highlight: "#de747e" },
   { name: "Uruguay", flag: "🇺🇾", primary: "#5bc0eb", highlight: "#a0ddf7" },
-  { name: "USA", flag: "🇺🇸", primary: "#ffffff", highlight: "#f0f0f0", pattern: "wavy_stripes", patternColor2: "#b80020", patternColor3: "transparent" },
+  { name: "USA", flag: "🇺🇸", primary: "#ffffff", highlight: "#f0f0f0" },
   { name: "Uzbekistan", flag: "🇺🇿", primary: "#0099b5", highlight: "#5ac4d0" },
   { name: "Vanuatu", flag: "🇻🇺", primary: "#d81838", highlight: "#e77487" },
   { name: "Vatican City", flag: "🇻🇦", primary: "#f8e808", highlight: "#faf16a" },
@@ -283,6 +283,51 @@ const COLORS = {
   goalPost: "#c0c0c0",
   goalNet: "rgba(255,255,255,0.08)",
 };
+
+// Other names people might type.
+const SEARCH_ALSO = {
+  "USA": "united states america us", "United Kingdom": "uk great britain", "Ivory Coast": "cote d'ivoire côte",
+  "DR Congo": "democratic republic", "Republic of Ireland": "ireland eire", "Czechia": "czech republic",
+  "Turkey": "türkiye turkiye", "Eswatini": "swaziland", "Myanmar": "burma", "Cape Verde": "cabo verde",
+  "Netherlands": "holland", "South Korea": "korea", "North Korea": "korea", "Bosnia and Herzegovina": "bosnia",
+};
+
+// Tap to open a searchable list of every team.
+function CountryPicker({ value, onChange, teams, style }) {
+  const [open, setOpen] = useState(false);
+  const [q, setQ] = useState("");
+  const query = q.trim().toLowerCase();
+  const words = (c) => (c.name + " " + (SEARCH_ALSO[c.name] || "")).toLowerCase();
+  const list = !query ? teams : [
+    ...teams.filter(c => c.name.toLowerCase().startsWith(query)),
+    ...teams.filter(c => !c.name.toLowerCase().startsWith(query) && words(c).includes(query)),
+  ];
+  const pick = (c) => { onChange(c); setOpen(false); setQ(""); };
+  return (
+    <>
+      <button onClick={() => setOpen(true)} style={{ ...style, textAlign: "left", display: "flex", alignItems: "center", gap: 6, overflow: "hidden", whiteSpace: "nowrap" }}>
+        <span>{value.flag}</span><span style={{ overflow: "hidden", textOverflow: "ellipsis", flex: 1 }}>{value.name}</span><span style={{ opacity: 0.5, fontSize: 10 }}>▼</span>
+      </button>
+      {open && (
+        <div onClick={() => { setOpen(false); setQ(""); }} style={{ position: "fixed", inset: 0, background: "rgba(0,0,0,0.7)", zIndex: 1000, display: "flex", justifyContent: "center", alignItems: "flex-start", padding: "60px 12px 12px" }}>
+          <div onClick={e => e.stopPropagation()} style={{ background: COLORS.bg, border: `1px solid ${COLORS.groundLine}55`, borderRadius: 10, width: "100%", maxWidth: 360, maxHeight: "70vh", display: "flex", flexDirection: "column", overflow: "hidden" }}>
+            <input autoFocus value={q} onChange={e => setQ(e.target.value)} placeholder="Search countries..."
+              onKeyDown={e => { if (e.key === "Enter" && list[0]) pick(list[0]); if (e.key === "Escape") { setOpen(false); setQ(""); } }}
+              style={{ background: COLORS.ground, color: COLORS.text, border: "none", borderBottom: `1px solid ${COLORS.groundLine}55`, padding: "12px 14px", fontSize: 16, fontFamily: "Oswald, sans-serif", outline: "none" }} />
+            <div style={{ overflowY: "auto" }}>
+              {list.map(c => (
+                <button key={c.name} onClick={() => pick(c)} style={{ display: "flex", gap: 10, alignItems: "center", width: "100%", background: c.name === value.name ? COLORS.ground : "transparent", border: "none", borderBottom: "1px solid #ffffff0a", color: COLORS.text, padding: "10px 14px", fontSize: 15, fontFamily: "Oswald, sans-serif", cursor: "pointer", textAlign: "left" }}>
+                  <span style={{ fontSize: 20 }}>{c.flag}</span>{c.name}
+                </button>
+              ))}
+              {list.length === 0 && <div style={{ padding: 14, color: COLORS.dimText, fontSize: 14 }}>No matches</div>}
+            </div>
+          </div>
+        </div>
+      )}
+    </>
+  );
+}
 
 function clamp(v, lo, hi) { return Math.max(lo, Math.min(hi, v)); }
 
@@ -1311,6 +1356,7 @@ export default function SlimeSoccer() {
   // Movement keys
   useEffect(() => {
     const down = (e) => {
+      if (e.target && e.target.tagName === "INPUT") return;   // typing in the team search
       const key = e.key.toLowerCase();
       keysRef.current[key] = true;
       if (key === "a") lastDirRef.current = "left";
@@ -1339,6 +1385,7 @@ export default function SlimeSoccer() {
   gameModeRef.current = gameMode;
   useEffect(() => {
     const down = (e) => {
+      if (e.target && e.target.tagName === "INPUT") return;   // typing in the team search
       if ((gameStateRef.current === "menu" || gameStateRef.current === "gameover") && (e.key === " " || e.key === "Enter")) {
         pausedRef.current = false; setPaused(false); goalCelebRef.current = null;
         initGame(); countdownRef.current = 210; setGameState("countdown");
@@ -1575,18 +1622,7 @@ export default function SlimeSoccer() {
       }}>
         <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
           <span style={{ color: COLORS.dimText, fontSize: 12, letterSpacing: 1 }}>YOU</span>
-          <select
-            value={p1Country.name}
-            onChange={(e) => {
-              const c = teams.find(c => c.name === e.target.value);
-              if (c) setP1Country(c);
-            }}
-            style={{ ...selectStyle, borderColor: p1Country.primary + "88" }}
-          >
-            {teams.map(c => (
-              <option key={c.name} value={c.name}>{c.flag} {c.name}</option>
-            ))}
-          </select>
+          <CountryPicker value={p1Country} onChange={setP1Country} teams={teams} style={{ ...selectStyle, borderColor: p1Country.primary + "88" }} />
         </div>
         <button
           onClick={() => {
@@ -1609,18 +1645,7 @@ export default function SlimeSoccer() {
           <span>RANDOM</span>
         </button>
         <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-          <select
-            value={p2Country.name}
-            onChange={(e) => {
-              const c = teams.find(c => c.name === e.target.value);
-              if (c) setP2Country(c);
-            }}
-            style={{ ...selectStyle, borderColor: p2Country.primary + "88" }}
-          >
-            {teams.map(c => (
-              <option key={c.name} value={c.name}>{c.flag} {c.name}</option>
-            ))}
-          </select>
+          <CountryPicker value={p2Country} onChange={setP2Country} teams={teams} style={{ ...selectStyle, borderColor: p2Country.primary + "88" }} />
           <span style={{ color: COLORS.dimText, fontSize: 12, letterSpacing: 1 }}>{gameMode === "2p" ? "P2" : "CPU"}</span>
         </div>
       </div>
@@ -1635,33 +1660,11 @@ export default function SlimeSoccer() {
         <div style={{ display: "flex", flexDirection: "column", gap: 8, flex: 1 }}>
           <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
             <span style={{ color: COLORS.dimText, fontSize: 11, letterSpacing: 1, width: 30, textAlign: "right" }}>YOU</span>
-            <select
-              value={p1Country.name}
-              onChange={(e) => {
-                const c = teams.find(c => c.name === e.target.value);
-                if (c) setP1Country(c);
-              }}
-              style={{ ...selectStyle, borderColor: p1Country.primary + "88", flex: 1, minWidth: 0 }}
-            >
-              {teams.map(c => (
-                <option key={c.name} value={c.name}>{c.flag} {c.name}</option>
-              ))}
-            </select>
+            <CountryPicker value={p1Country} onChange={setP1Country} teams={teams} style={{ ...selectStyle, borderColor: p1Country.primary + "88", flex: 1, minWidth: 0 }} />
           </div>
           <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
             <span style={{ color: COLORS.dimText, fontSize: 11, letterSpacing: 1, width: 30, textAlign: "right" }}>CPU</span>
-            <select
-              value={p2Country.name}
-              onChange={(e) => {
-                const c = teams.find(c => c.name === e.target.value);
-                if (c) setP2Country(c);
-              }}
-              style={{ ...selectStyle, borderColor: p2Country.primary + "88", flex: 1, minWidth: 0 }}
-            >
-              {teams.map(c => (
-                <option key={c.name} value={c.name}>{c.flag} {c.name}</option>
-              ))}
-            </select>
+            <CountryPicker value={p2Country} onChange={setP2Country} teams={teams} style={{ ...selectStyle, borderColor: p2Country.primary + "88", flex: 1, minWidth: 0 }} />
           </div>
         </div>
         <button
