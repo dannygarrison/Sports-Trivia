@@ -273,7 +273,22 @@ out = []
 # games per franchise: one row per game since 2002 (snaps / active weeks); before 2002 only season
 # rosters exist, so each season there counts as 14 games (an estimate)
 st["modern"] = st.season >= 2002
+def season_runs(g):
+    """Spells with each franchise. A player who left for another team and came back gets two entries;
+    a missed season with no other team in between (injury, e.g. Brady in 2008) doesn't split it."""
+    runs = []
+    for fr, yrs in g.groupby("fr").season:
+        yrs = sorted(set(int(y) for y in yrs)); a = prev = yrs[0]
+        elsewhere = set(int(y) for f, y in zip(g.fr, g.season) if f != fr)
+        for y in yrs[1:]:
+            if any(prev < z < y for z in elsewhere):
+                runs.append((fr, a, prev)); a = y
+            prev = y
+        runs.append((fr, a, prev))
+    return sorted(runs, key=lambda r: (r[1], r[2]))
+
 for k, grp in st.groupby("pid"):
+    runs = season_runs(grp)
     grp = grp.groupby("fr").agg(min=("season", "min"), max=("season", "max"),
                                 g_new=("modern", "sum"), s_old=("season", lambda x: x[x < 2002].nunique())).sort_values("min")
     name, bday, pos = bio.get(k, (k.split("|")[0], None, None))
@@ -282,6 +297,7 @@ for k, grp in st.groupby("pid"):
         "born": bday if isinstance(bday, str) else None,
         "first": int(grp["min"].min()), "last": int(grp["max"].max()),
         "teams": [{"t": t, "from": int(r["min"]), "to": int(r["max"]), "games": int(r["g_new"] + 14 * r["s_old"])} for t, r in grp.iterrows()],
+        "runs": runs,
         "colleges": col.get(k, []),
         "numbers": sorted(numbers.get(k, []), key=lambda x: (x[2], x[0])),
     })
@@ -513,11 +529,11 @@ def years(a, b):
     if a == b: return str(a)
     return f"{a}\u2013{str(b)[2:] if a // 100 == b // 100 else b}"
 
-def teams_with_years(stints):
-    """[[team, from, to, games], ...] -> ["Minnesota Vikings (2007–16)", ...], split where a franchise moved or was renamed."""
+def teams_with_years(runs):
+    """[(franchise, from, to), ...] -> ["Minnesota Vikings (2007–16)", ...], split where a franchise moved or was renamed."""
     parts = []
-    for t, a, b, _ in stints:
-        code = TEAMS[t]
+    for code, a, b in runs:
+        if code not in FULL: continue
         eras = ERAS.get(code, [(0, FULL[code])])
         for i, (start, name) in enumerate(eras):
             end = eras[i + 1][0] - 1 if i + 1 < len(eras) else 9999
@@ -530,8 +546,10 @@ def teams_with_years(stints):
 # One entry per player, so a namesake's schools never leak in (the Bears' Adrian Peterson
 # from Georgia Southern; Steve Smith of Utah vs Steve Smith of USC).
 alma_ok = {o["id"] for o in out if relevant(o)}
-alma = [dict(e, position=POS.get(e["pos"], e["pos"]), teams=teams_with_years(e["stints"]))
-        for e in merged([r for r, i in zip(rows, row_ids) if i in alma_ok], by_id=True) if e["colleges"]]
+RUNS = {o["id"]: o["runs"] for o in out}
+alma_ids = [i for i in row_ids if i in alma_ok]
+alma = [dict(e, position=POS.get(e["pos"], e["pos"]), teams=teams_with_years(RUNS[i]))
+        for e, i in zip(merged([r for r, i in zip(rows, row_ids) if i in alma_ok], by_id=True), alma_ids) if e["colleges"]]
 js_module("nflChainPlayers.js", "PLAYERS", everyone, ["name", "teams", "colleges"])
 js_module("activeNflPlayers.js", "ACTIVE_PLAYERS", active, ["name", "teams", "colleges"])
 js_module("almaMatersPlayers.js", "PLAYERS", alma, ["name", "colleges", "position", "teams"])
