@@ -358,6 +358,15 @@ export default function NFLCollegeTrivia() {
   }
 
   const suggestions = phase === "playing" ? suggestSchools(answer) : [];
+  // The list opens below the box; on a phone the keyboard would cover it, so lift the box up the screen.
+  function keepListVisible() {
+    requestAnimationFrame(() => {
+      const el = inputRef.current; if (!el) return;
+      const r = el.getBoundingClientRect();
+      const visible = window.visualViewport ? window.visualViewport.height : window.innerHeight;
+      if (r.bottom + 290 > visible) window.scrollBy({ top: r.top - 70, behavior: "smooth" });
+    });
+  }
   const posColor = player ? (POS_COLORS[player.position] || "#888") : "#888";
   const borderColor = phase === "correct" ? "#2ecc71" : phase === "reveal" ? "#e74c3c" : "#181830";
 
@@ -498,7 +507,7 @@ export default function NFLCollegeTrivia() {
             {phase==="playing" && (
               <div style={{position:"relative"}}>
               <div style={{display:"flex",gap:8,animation:shake?"shake .5s ease":"none"}}>
-                <input ref={inputRef} value={answer} onChange={e=>setAnswer(e.target.value)}
+                <input ref={inputRef} value={answer} onChange={e=>{ setAnswer(e.target.value); keepListVisible(); }}
                   onKeyDown={e=>{ if(e.key==="Enter") handleSubmit(e); }}
                   placeholder="Type the college..."
                   style={{
@@ -519,7 +528,7 @@ export default function NFLCollegeTrivia() {
               </div>
               {suggestions.length > 0 && (
                 <div style={{
-                  position:"absolute",left:0,right:0,bottom:"100%",marginBottom:6,zIndex:50,
+                  position:"absolute",left:0,right:0,top:"100%",marginTop:6,zIndex:50,
                   background:"#0e0e22",border:`1px solid ${posColor}55`,borderRadius:10,
                   overflow:"hidden",boxShadow:"0 12px 32px #000000aa",textAlign:"left",
                 }}>
@@ -537,6 +546,7 @@ export default function NFLCollegeTrivia() {
               )}
               </div>
             )}
+            {suggestions.length > 0 && <div style={{height:320}}/>}
 
             {phase==="playing" && (
               <div style={{display:"flex",gap:8,marginTop:10}}>
