@@ -82,6 +82,32 @@ function checkAnswer(guess, colleges) {
   return false;
 }
 
+// Every school in the player list, for the type-ahead dropdown.
+const ALL_SCHOOLS = [...new Set(PLAYERS.flatMap(p => p.colleges))].sort((a, b) => a.localeCompare(b));
+const SCHOOL_COUNT = PLAYERS.reduce((m, p) => { p.colleges.forEach(c => m[c] = (m[c] || 0) + 1); return m; }, {});
+function suggestSchools(text) {
+  const q = text.toLowerCase().replace(/[^a-z0-9& ]/g, "").trim();
+  if (q.length < 2) return [];
+  const scored = [];
+  for (const school of ALL_SCHOOLS) {
+    const s = school.toLowerCase();
+    let rank = -1;
+    if (s.startsWith(q)) rank = 0;                                  // "Mic" -> Michigan
+    else if (s.split(/[\s\-(/]+/).some(w => w.startsWith(q))) rank = 1; // "Mic" -> Central Michigan
+    if (rank >= 0) scored.push([rank, -(SCHOOL_COUNT[school] || 0), school]);
+  }
+  // Abbreviations like "osu" or "bama" point to their school too.
+  for (const [key, variants] of Object.entries(ALIASES)) {
+    if (!key.startsWith(q)) continue;
+    for (const school of ALL_SCHOOLS) {
+      if (variants.some(v => normalize(v) === normalize(school)) && !scored.some(x => x[2] === school))
+        scored.push([2, -(SCHOOL_COUNT[school] || 0), school]);
+    }
+  }
+  scored.sort((a, b) => a[0] - b[0] || a[1] - b[1] || a[2].localeCompare(b[2]));
+  return scored.slice(0, 5).map(x => x[2]);
+}
+
 function shuffle(arr) {
   const a=[...arr];
   for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}
@@ -263,13 +289,16 @@ export default function NFLCollegeTrivia() {
     const nq = q.length > 0 ? q : shuffle(PLAYERS);
     setPlayer(nq[0]); setQueue(nq.slice(1));
     setAnswer(""); setAttempts(0); setShake(false); setPhase("playing"); setHintText(null);
-    setTimeout(() => inputRef.current?.focus(), 80);
+    window.scrollTo({ top: 0, behavior: "smooth" });
+    setTimeout(() => inputRef.current?.focus({ preventScroll: true }), 80);
   }
 
-  function handleSubmit(e) {
+  function handleSubmit(e, picked) {
     if (e && e.preventDefault) e.preventDefault();
-    if (!answer.trim() || phase !== "playing") return;
-    const correct = checkAnswer(answer.trim(), player.colleges);
+    const guess = (picked ?? answer).trim();
+    if (!guess || phase !== "playing") return;
+    trackPlay();
+    const correct = checkAnswer(guess, player.colleges);
     if (correct) {
       const ns = streak + 1; setStreak(ns); if (!hintUsedThisStreak) setHintAvailable(true);
       if (ns > bestStreak) setBestStreak(ns);
@@ -288,7 +317,7 @@ export default function NFLCollegeTrivia() {
         setAttempts(na); setPhase("reveal");
         setTimeout(() => nextPlayer(queue), 3000);
       } else {
-        setAttempts(na); setAnswer(""); inputRef.current?.focus();
+        setAttempts(na); setAnswer(""); inputRef.current?.focus({ preventScroll: true });
       }
     }
   }
@@ -328,6 +357,7 @@ export default function NFLCollegeTrivia() {
     inputRef.current?.focus();
   }
 
+  const suggestions = phase === "playing" ? suggestSchools(answer) : [];
   const posColor = player ? (POS_COLORS[player.position] || "#888") : "#888";
   const borderColor = phase === "correct" ? "#2ecc71" : phase === "reveal" ? "#e74c3c" : "#181830";
 
@@ -466,9 +496,10 @@ export default function NFLCollegeTrivia() {
               }}>💡 {hintText}</div>
             )}
             {phase==="playing" && (
+              <div style={{position:"relative"}}>
               <div style={{display:"flex",gap:8,animation:shake?"shake .5s ease":"none"}}>
                 <input ref={inputRef} value={answer} onChange={e=>setAnswer(e.target.value)}
-                  onKeyDown={e=>{ trackPlay(); if(e.key==="Enter") handleSubmit(e); }}
+                  onKeyDown={e=>{ if(e.key==="Enter") handleSubmit(e); }}
                   placeholder="Type the college..."
                   style={{
                     flex:1,background:"#07071a",border:"2px solid #141432",
@@ -485,6 +516,25 @@ export default function NFLCollegeTrivia() {
                   borderRadius:10,padding:"12px 20px",fontSize:17,fontWeight:900,
                   cursor:"pointer",boxShadow:`0 4px 14px ${posColor}55`,
                 }}>{"→"}</button>
+              </div>
+              {suggestions.length > 0 && (
+                <div style={{
+                  position:"absolute",left:0,right:0,bottom:"100%",marginBottom:6,zIndex:50,
+                  background:"#0e0e22",border:`1px solid ${posColor}55`,borderRadius:10,
+                  overflow:"hidden",boxShadow:"0 12px 32px #000000aa",textAlign:"left",
+                }}>
+                  {suggestions.map(sc => (
+                    <button key={sc}
+                      onPointerDown={e => e.preventDefault()}
+                      onClick={() => { setAnswer(sc); handleSubmit(null, sc); }}
+                      style={{
+                        display:"block",width:"100%",background:"transparent",border:"none",
+                        borderBottom:"1px solid #ffffff0d",color:"#e8e8f0",textAlign:"left",
+                        padding:"12px 14px",fontSize:16,fontFamily:"'Oswald',sans-serif",cursor:"pointer",
+                      }}>{sc}</button>
+                  ))}
+                </div>
+              )}
               </div>
             )}
 
