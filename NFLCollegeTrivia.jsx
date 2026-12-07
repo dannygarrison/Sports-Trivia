@@ -108,8 +108,9 @@ function suggestSchools(text) {
   return scored.slice(0, 5).map(x => x[2]);
 }
 
-// Other players in the game from each school, used for the "notable alum" hint.
-const ALUMS_BY_SCHOOL = PLAYERS.reduce((m, p) => { p.colleges.forEach(c => (m[c] = m[c] || []).push(p.name)); return m; }, {});
+// Other players in the game who were drafted out of each school (their first listed school), for the
+// "notable alum" hint. Transfers only count for the school they finished at.
+const ALUMS_BY_SCHOOL = PLAYERS.reduce((m, p) => { const c = p.colleges[0]; if (c) (m[c] = m[c] || []).push(p.name); return m; }, {});
 
 function shuffle(arr) {
   const a=[...arr];
@@ -270,6 +271,7 @@ export default function NFLCollegeTrivia() {
   const [hintAvailable, setHintAvailable] = useState(true);
   const [hintText, setHintText] = useState(null);
   const [hintUsedThisStreak, setHintUsedThisStreak] = useState(false);
+  const [confirmHint, setConfirmHint] = useState(false);
 
   const MILESTONES = {
     5:  { emoji: "📈", msg: "Good Start" },
@@ -540,7 +542,7 @@ export default function NFLCollegeTrivia() {
             {phase==="playing" && (
               <div style={{display:"flex",gap:8,marginTop:10}}>
                 <button
-                  onClick={handleHint}
+                  onClick={() => { if (hintAvailable) setConfirmHint(true); }}
                   disabled={!hintAvailable}
                   title={hintAvailable ? "Use your hint" : "Earn a hint by getting the next one right"}
                   style={{
@@ -570,6 +572,34 @@ export default function NFLCollegeTrivia() {
           </div>
         )}
       </div>
+
+      {confirmHint && (
+        <div onClick={() => setConfirmHint(false)} style={{
+          position:"fixed",inset:0,background:"#000000aa",display:"flex",alignItems:"center",
+          justifyContent:"center",zIndex:1000,padding:24,
+        }}>
+          <div onClick={e => e.stopPropagation()} style={{
+            background:"#12122a",border:"1px solid #c8a05055",borderRadius:14,padding:"22px 20px",
+            maxWidth:320,width:"100%",textAlign:"center",boxShadow:"0 20px 50px #000000cc",
+          }}>
+            <div style={{fontSize:26,marginBottom:6}}>💡</div>
+            <div style={{fontFamily:"'Oswald',sans-serif",fontSize:20,color:"#e8e8f0",marginBottom:8}}>Use your hint?</div>
+            <div style={{fontSize:14,color:"#ffffff99",lineHeight:1.5,marginBottom:18}}>
+              You only get one hint per streak. You won't get another until this streak ends.
+            </div>
+            <div style={{display:"flex",gap:10}}>
+              <button onClick={() => setConfirmHint(false)} style={{
+                flex:1,background:"transparent",color:"#ffffff88",border:"1px solid #ffffff22",
+                borderRadius:10,padding:"11px 0",fontSize:14,fontWeight:700,cursor:"pointer",
+              }}>Cancel</button>
+              <button onClick={() => { setConfirmHint(false); handleHint(); }} style={{
+                flex:1,background:"#c8a050",color:"#12122a",border:"none",
+                borderRadius:10,padding:"11px 0",fontSize:14,fontWeight:700,cursor:"pointer",
+              }}>Use hint</button>
+            </div>
+          </div>
+        </div>
+      )}
 
       {milestone && (
         <div style={{
