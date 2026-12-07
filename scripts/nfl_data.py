@@ -442,7 +442,7 @@ EXTRA_HOF = {"Joe Montana", "Walter Payton", "Dan Fouts", "Steve Largent", "Earl
              "Lee Roy Selmon", "Jack Youngblood", "Fred Dean", "Harry Carson",
              "Randy Gradishar",
              "Cliff Branch", "Drew Pearson", "Ken Riley", 
-             "Warren Moon", "Kurt Warner", "John Randle"}
+             "Warren Moon", "Kurt Warner"}
 _best = {}
 for o in out:
     if o["name"] in EXTRA_HOF and o["last"] >= 1980:
