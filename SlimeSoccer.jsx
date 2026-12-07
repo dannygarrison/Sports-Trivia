@@ -20,96 +20,257 @@ const G = {
 };
 
 const COUNTRIES = [
-  // Hosts first
-  { name: "USA", flag: "🇺🇸", primary: "#ffffff", highlight: "#f0f0f0", pattern: "wavy_stripes", patternColor2: "#b80020", patternColor3: "transparent" },
-  { name: "Canada", flag: "🇨🇦", primary: "#d80621", highlight: "#f05a6a", pattern: "diagonal_split", patternColor2: "#9e0418" },
-  { name: "Mexico", flag: "🇲🇽", primary: "#006847", highlight: "#4db88a", pattern: "concentric_circles", patternColor2: "#004a30" },
-  // Alphabetical
+  { name: "Afghanistan", flag: "🇦🇫", primary: "#f80808", highlight: "#fa6a6a" },
   { name: "Albania", flag: "🇦🇱", primary: "#cc0000", highlight: "#e06060" },
   { name: "Algeria", flag: "🇩🇿", primary: "#d4c9a8", highlight: "#f5f0e0" },
+  { name: "American Samoa", flag: "🇦🇸", primary: "#080878", highlight: "#6a6aae" },
+  { name: "Andorra", flag: "🇦🇩", primary: "#f8d808", highlight: "#fae76a" },
+  { name: "Angola", flag: "🇦🇴", primary: "#d82818", highlight: "#e77e74" },
+  { name: "Anguilla", flag: "🇦🇮", primary: "#082888", highlight: "#6a7eb7" },
+  { name: "Antigua and Barbuda", flag: "🇦🇬", primary: "#c80818", highlight: "#de6a74" },
   { name: "Argentina", flag: "🇦🇷", primary: "#ffffff", highlight: "#f0f0f0", pattern: "vertical_stripes", patternColor2: "#6cace4" },
+  { name: "Armenia", flag: "🇦🇲", primary: "#d80818", highlight: "#e76a74" },
+  { name: "Aruba", flag: "🇦🇼", primary: "#3888d8", highlight: "#87b7e7" },
+  { name: "Ascension Island", flag: "🇦🇨", primary: "#082888", highlight: "#6a7eb7" },
   { name: "Australia", flag: "🇦🇺", primary: "#d4a017", highlight: "#f0cc5a" },
   { name: "Austria", flag: "🇦🇹", primary: "#c8102e", highlight: "#e06a7a" },
+  { name: "Azerbaijan", flag: "🇦🇿", primary: "#08b8e8", highlight: "#6ad4f1" },
+  { name: "Bahamas", flag: "🇧🇸", primary: "#f8c828", highlight: "#fade7e" },
+  { name: "Bahrain", flag: "🇧🇭", primary: "#c80828", highlight: "#de6a7e" },
+  { name: "Bangladesh", flag: "🇧🇩", primary: "#087858", highlight: "#6aae9a" },
+  { name: "Barbados", flag: "🇧🇧", primary: "#f8c828", highlight: "#fade7e" },
+  { name: "Belarus", flag: "🇧🇾", primary: "#c82838", highlight: "#de7e87" },
   { name: "Belgium", flag: "🇧🇪", primary: "#b8102e", highlight: "#e04a5a" },
+  { name: "Belize", flag: "🇧🇿", primary: "#084888", highlight: "#6a91b7" },
+  { name: "Benin", flag: "🇧🇯", primary: "#f8d818", highlight: "#fae774" },
+  { name: "Bermuda", flag: "🇧🇲", primary: "#d81838", highlight: "#e77487" },
+  { name: "Bhutan", flag: "🇧🇹", primary: "#f84808", highlight: "#fa916a" },
   { name: "Bolivia", flag: "🇧🇴", primary: "#007934", highlight: "#4db87a" },
   { name: "Bosnia and Herzegovina", flag: "🇧🇦", primary: "#002395", highlight: "#5a72c0" },
+  { name: "Botswana", flag: "🇧🇼", primary: "#78a8d8", highlight: "#aecae7" },
   { name: "Brazil", flag: "🇧🇷", primary: "#f5c518", highlight: "#fde46a" },
+  { name: "British Virgin Islands", flag: "🇻🇬", primary: "#082888", highlight: "#6a7eb7" },
+  { name: "Brunei", flag: "🇧🇳", primary: "#f8e818", highlight: "#faf174" },
+  { name: "Bulgaria", flag: "🇧🇬", primary: "#c81808", highlight: "#de746a" },
+  { name: "Burkina Faso", flag: "🇧🇫", primary: "#f83838", highlight: "#fa8787" },
+  { name: "Burundi", flag: "🇧🇮", primary: "#28b848", highlight: "#7ed491" },
+  { name: "Cambodia", flag: "🇰🇭", primary: "#e80828", highlight: "#f16a7e" },
+  { name: "Cameroon", flag: "🇨🇲", primary: "#f8c818", highlight: "#fade74" },
+  { name: "Canada", flag: "🇨🇦", primary: "#d80621", highlight: "#f05a6a" },
+  { name: "Canary Islands", flag: "🇮🇨", primary: "#f8c808", highlight: "#fade6a" },
   { name: "Cape Verde", flag: "🇨🇻", primary: "#003893", highlight: "#5a7fc0" },
+  { name: "Caribbean Netherlands", flag: "🇧🇶", primary: "#082888", highlight: "#6a7eb7" },
+  { name: "Cayman Islands", flag: "🇰🇾", primary: "#082888", highlight: "#6a7eb7" },
+  { name: "Central African Republic", flag: "🇨🇫", primary: "#f8c808", highlight: "#fade6a" },
+  { name: "Chad", flag: "🇹🇩", primary: "#f8c808", highlight: "#fade6a" },
+  { name: "Chile", flag: "🇨🇱", primary: "#d82818", highlight: "#e77e74" },
+  { name: "China", flag: "🇨🇳", primary: "#d82808", highlight: "#e77e6a" },
+  { name: "Christmas Island", flag: "🇨🇽", primary: "#0828b8", highlight: "#6a7ed4" },
+  { name: "Cocos (Keeling) Islands", flag: "🇨🇨", primary: "#088808", highlight: "#6ab76a" },
   { name: "Colombia", flag: "🇨🇴", primary: "#fcd116", highlight: "#fde46a" },
+  { name: "Comoros", flag: "🇰🇲", primary: "#f8c828", highlight: "#fade7e" },
+  { name: "Congo", flag: "🇨🇬", primary: "#d81818", highlight: "#e77474" },
+  { name: "Cook Islands", flag: "🇨🇰", primary: "#082888", highlight: "#6a7eb7" },
+  { name: "Costa Rica", flag: "🇨🇷", primary: "#c81828", highlight: "#de747e" },
   { name: "Croatia", flag: "🇭🇷", primary: "#ffffff", highlight: "#f0f0f0", pattern: "checkerboard", patternColor2: "#cc0000" },
+  { name: "Cuba", flag: "🇨🇺", primary: "#082888", highlight: "#6a7eb7" },
   { name: "Curaçao", flag: "🇨🇼", primary: "#002b7f", highlight: "#5a6fbf" },
+  { name: "Cyprus", flag: "🇨🇾", primary: "#d87808", highlight: "#e7ae6a" },
   { name: "Czechia", flag: "🇨🇿", primary: "#d7141a", highlight: "#e86a6a" },
-  { name: "DR Congo", flag: "🇨🇩", primary: "#007fff", highlight: "#60a8ff" },
   { name: "Denmark", flag: "🇩🇰", primary: "#c8102e", highlight: "#e06a7a" },
+  { name: "Djibouti", flag: "🇩🇯", primary: "#08a828", highlight: "#6aca7e" },
+  { name: "Dominica", flag: "🇩🇲", primary: "#087848", highlight: "#6aae91" },
+  { name: "Dominican Republic", flag: "🇩🇴", primary: "#c81828", highlight: "#de747e" },
+  { name: "DR Congo", flag: "🇨🇩", primary: "#007fff", highlight: "#60a8ff" },
   { name: "Ecuador", flag: "🇪🇨", primary: "#f5c518", highlight: "#fde46a" },
   { name: "Egypt", flag: "🇪🇬", primary: "#c8102e", highlight: "#e06a7a" },
+  { name: "El Salvador", flag: "🇸🇻", primary: "#0848a8", highlight: "#6a91ca" },
   { name: "England", flag: "🏴󠁧󠁢󠁥󠁮󠁧󠁿", primary: "#c8c0b8", highlight: "#f5f2ef" },
+  { name: "Equatorial Guinea", flag: "🇬🇶", primary: "#d81818", highlight: "#e77474" },
+  { name: "Eritrea", flag: "🇪🇷", primary: "#e80838", highlight: "#f16a87" },
+  { name: "Estonia", flag: "🇪🇪", primary: "#080808", highlight: "#6a6a6a" },
+  { name: "Eswatini", flag: "🇸🇿", primary: "#f8d808", highlight: "#fae76a" },
+  { name: "Ethiopia", flag: "🇪🇹", primary: "#f8d808", highlight: "#fae76a" },
+  { name: "Falkland Islands", flag: "🇫🇰", primary: "#082888", highlight: "#6a7eb7" },
+  { name: "Faroe Islands", flag: "🇫🇴", primary: "#e82838", highlight: "#f17e87" },
+  { name: "Fiji", flag: "🇫🇯", primary: "#58b8e8", highlight: "#9ad4f1" },
+  { name: "Finland", flag: "🇫🇮", primary: "#083888", highlight: "#6a87b7" },
   { name: "France", flag: "🇫🇷", primary: "#002395", highlight: "#5a72c0" },
-  { name: "Germany", flag: "🇩🇪", primary: "#ffffff", highlight: "#f0f0f0", pattern: "diagonal_stripes", patternColors: ["#1a1a1a", "#dd0000", "#ffcc00"] },
+  { name: "French Guiana", flag: "🇬🇫", primary: "#f8d808", highlight: "#fae76a" },
+  { name: "French Polynesia", flag: "🇵🇫", primary: "#c81828", highlight: "#de747e" },
+  { name: "Gabon", flag: "🇬🇦", primary: "#f8d818", highlight: "#fae774" },
+  { name: "Gambia", flag: "🇬🇲", primary: "#d81838", highlight: "#e77487" },
+  { name: "Georgia", flag: "🇬🇪", primary: "#f80808", highlight: "#fa6a6a" },
+  { name: "Germany", flag: "🇩🇪", primary: "#ffffff", highlight: "#f0f0f0" },
   { name: "Ghana", flag: "🇬🇭", primary: "#c8c0b8", highlight: "#f5f2ef" },
+  { name: "Gibraltar", flag: "🇬🇮", primary: "#d80808", highlight: "#e76a6a" },
+  { name: "Greece", flag: "🇬🇷", primary: "#0858a8", highlight: "#6a9aca" },
+  { name: "Greenland", flag: "🇬🇱", primary: "#c80828", highlight: "#de6a7e" },
+  { name: "Grenada", flag: "🇬🇩", primary: "#f8d818", highlight: "#fae774" },
+  { name: "Guadeloupe", flag: "🇬🇵", primary: "#f8d808", highlight: "#fae76a" },
+  { name: "Guam", flag: "🇬🇺", primary: "#083888", highlight: "#6a87b7" },
+  { name: "Guatemala", flag: "🇬🇹", primary: "#4898d8", highlight: "#91c1e7" },
+  { name: "Guernsey", flag: "🇬🇬", primary: "#e80828", highlight: "#f16a7e" },
+  { name: "Guinea", flag: "🇬🇳", primary: "#f8d818", highlight: "#fae774" },
+  { name: "Guinea-Bissau", flag: "🇬🇼", primary: "#f8d818", highlight: "#fae774" },
+  { name: "Guyana", flag: "🇬🇾", primary: "#089848", highlight: "#6ac191" },
   { name: "Haiti", flag: "🇭🇹", primary: "#00209f", highlight: "#5a6fd0" },
+  { name: "Honduras", flag: "🇭🇳", primary: "#0878d8", highlight: "#6aaee7" },
+  { name: "Hong Kong", flag: "🇭🇰", primary: "#d82808", highlight: "#e77e6a" },
+  { name: "Hungary", flag: "🇭🇺", primary: "#386848", highlight: "#87a491" },
+  { name: "Iceland", flag: "🇮🇸", primary: "#085898", highlight: "#6a9ac1" },
+  { name: "India", flag: "🇮🇳", primary: "#f89838", highlight: "#fac187" },
+  { name: "Indonesia", flag: "🇮🇩", primary: "#f80808", highlight: "#fa6a6a" },
   { name: "Iran", flag: "🇮🇷", primary: "#c8c0b8", highlight: "#f5f2ef" },
   { name: "Iraq", flag: "🇮🇶", primary: "#007a3d", highlight: "#4dc47a" },
+  { name: "Isle of Man", flag: "🇮🇲", primary: "#d81838", highlight: "#e77487" },
+  { name: "Israel", flag: "🇮🇱", primary: "#0838b8", highlight: "#6a87d4" },
   { name: "Italy", flag: "🇮🇹", primary: "#0066cc", highlight: "#5a9ee0" },
   { name: "Ivory Coast", flag: "🇨🇮", primary: "#f77f00", highlight: "#f7a84a" },
   { name: "Jamaica", flag: "🇯🇲", primary: "#f5c518", highlight: "#fde46a" },
   { name: "Japan", flag: "🇯🇵", primary: "#002776", highlight: "#5a6fbf" },
+  { name: "Jersey", flag: "🇯🇪", primary: "#d81828", highlight: "#e7747e" },
   { name: "Jordan", flag: "🇯🇴", primary: "#c8102e", highlight: "#e06a7a" },
+  { name: "Kazakhstan", flag: "🇰🇿", primary: "#08a8c8", highlight: "#6acade" },
+  { name: "Kenya", flag: "🇰🇪", primary: "#b80808", highlight: "#d46a6a" },
+  { name: "Kiribati", flag: "🇰🇮", primary: "#d81838", highlight: "#e77487" },
   { name: "Kosovo", flag: "🇽🇰", primary: "#244aa5", highlight: "#6a8ad0" },
+  { name: "Kuwait", flag: "🇰🇼", primary: "#088848", highlight: "#6ab791" },
+  { name: "Kyrgyzstan", flag: "🇰🇬", primary: "#e80828", highlight: "#f16a7e" },
+  { name: "Laos", flag: "🇱🇦", primary: "#083878", highlight: "#6a87ae" },
+  { name: "Latvia", flag: "🇱🇻", primary: "#982838", highlight: "#c17e87" },
+  { name: "Lebanon", flag: "🇱🇧", primary: "#e81828", highlight: "#f1747e" },
+  { name: "Lesotho", flag: "🇱🇸", primary: "#0828a8", highlight: "#6a7eca" },
+  { name: "Liberia", flag: "🇱🇷", primary: "#b80828", highlight: "#d46a7e" },
+  { name: "Libya", flag: "🇱🇾", primary: "#e80818", highlight: "#f16a74" },
+  { name: "Liechtenstein", flag: "🇱🇮", primary: "#c80818", highlight: "#de6a74" },
+  { name: "Lithuania", flag: "🇱🇹", primary: "#f8b818", highlight: "#fad474" },
+  { name: "Luxembourg", flag: "🇱🇺", primary: "#0898d8", highlight: "#6ac1e7" },
+  { name: "Macau", flag: "🇲🇴", primary: "#088868", highlight: "#6ab7a4" },
+  { name: "Madagascar", flag: "🇲🇬", primary: "#087838", highlight: "#6aae87" },
+  { name: "Malawi", flag: "🇲🇼", primary: "#288828", highlight: "#7eb77e" },
+  { name: "Malaysia", flag: "🇲🇾", primary: "#c80808", highlight: "#de6a6a" },
+  { name: "Maldives", flag: "🇲🇻", primary: "#c80828", highlight: "#de6a7e" },
+  { name: "Mali", flag: "🇲🇱", primary: "#f8d818", highlight: "#fae774" },
+  { name: "Malta", flag: "🇲🇹", primary: "#c81828", highlight: "#de747e" },
+  { name: "Marshall Islands", flag: "🇲🇭", primary: "#083898", highlight: "#6a87c1" },
+  { name: "Martinique", flag: "🇲🇶", primary: "#e80818", highlight: "#f16a74" },
+  { name: "Mauritania", flag: "🇲🇷", primary: "#086838", highlight: "#6aa487" },
+  { name: "Mauritius", flag: "🇲🇺", primary: "#f8d808", highlight: "#fae76a" },
+  { name: "Mayotte", flag: "🇾🇹", primary: "#f8f8f8", highlight: "#fafafa" },
+  { name: "Mexico", flag: "🇲🇽", primary: "#006847", highlight: "#4db88a" },
+  { name: "Micronesia", flag: "🇫🇲", primary: "#68a8d8", highlight: "#a4cae7" },
+  { name: "Moldova", flag: "🇲🇩", primary: "#f8d808", highlight: "#fae76a" },
+  { name: "Monaco", flag: "🇲🇨", primary: "#d81838", highlight: "#e77487" },
+  { name: "Mongolia", flag: "🇲🇳", primary: "#c82828", highlight: "#de7e7e" },
+  { name: "Montenegro", flag: "🇲🇪", primary: "#c80808", highlight: "#de6a6a" },
+  { name: "Montserrat", flag: "🇲🇸", primary: "#082888", highlight: "#6a7eb7" },
   { name: "Morocco", flag: "🇲🇦", primary: "#8b0000", highlight: "#c44040" },
+  { name: "Mozambique", flag: "🇲🇿", primary: "#f8d808", highlight: "#fae76a" },
+  { name: "Myanmar", flag: "🇲🇲", primary: "#f8c808", highlight: "#fade6a" },
+  { name: "Namibia", flag: "🇳🇦", primary: "#d80838", highlight: "#e76a87" },
+  { name: "Nauru", flag: "🇳🇷", primary: "#083888", highlight: "#6a87b7" },
+  { name: "Nepal", flag: "🇳🇵", primary: "#d81838", highlight: "#e77487" },
   { name: "Netherlands", flag: "🇳🇱", primary: "#f36c21", highlight: "#f7a05a" },
   { name: "New Caledonia", flag: "🇳🇨", primary: "#2a2a2a", highlight: "#5a5a5a" },
   { name: "New Zealand", flag: "🇳🇿", primary: "#1a1a1a", highlight: "#555555" },
+  { name: "Nicaragua", flag: "🇳🇮", primary: "#0868c8", highlight: "#6aa4de" },
+  { name: "Niger", flag: "🇳🇪", primary: "#e85808", highlight: "#f19a6a" },
+  { name: "Nigeria", flag: "🇳🇬", primary: "#088858", highlight: "#6ab79a" },
+  { name: "Niue", flag: "🇳🇺", primary: "#f8c818", highlight: "#fade74" },
+  { name: "Norfolk Island", flag: "🇳🇫", primary: "#087838", highlight: "#6aae87" },
+  { name: "North Korea", flag: "🇰🇵", primary: "#e81828", highlight: "#f1747e" },
   { name: "North Macedonia", flag: "🇲🇰", primary: "#ce2028", highlight: "#e07a7a" },
-  { name: "Northern Ireland", flag: "☘️", primary: "#006847", highlight: "#4db88a" },
-  { name: "Norway", flag: "🇳🇴", primary: "#ba0c2f", highlight: "#e06070", pattern: "cross", patternColor2: "#002868", patternColor3: "#ffffff" },
+  { name: "Northern Mariana Islands", flag: "🇲🇵", primary: "#0868b8", highlight: "#6aa4d4" },
+  { name: "Norway", flag: "🇳🇴", primary: "#ba0c2f", highlight: "#e06070" },
+  { name: "Oman", flag: "🇴🇲", primary: "#d81818", highlight: "#e77474" },
+  { name: "Pakistan", flag: "🇵🇰", primary: "#083818", highlight: "#6a8774" },
+  { name: "Palau", flag: "🇵🇼", primary: "#f8d808", highlight: "#fae76a" },
+  { name: "Palestine", flag: "🇵🇸", primary: "#080808", highlight: "#6a6a6a" },
   { name: "Panama", flag: "🇵🇦", primary: "#d21034", highlight: "#e86a7a" },
-  { name: "Paraguay", flag: "🇵🇾", primary: "#ffffff", highlight: "#f0f0f0", pattern: "vertical_stripes", patternColor2: "#b80020" },
+  { name: "Papua New Guinea", flag: "🇵🇬", primary: "#080808", highlight: "#6a6a6a" },
+  { name: "Paraguay", flag: "🇵🇾", primary: "#d52b1e", highlight: "#e8746c" },
+  { name: "Peru", flag: "🇵🇪", primary: "#d80818", highlight: "#e76a74" },
+  { name: "Philippines", flag: "🇵🇭", primary: "#c80818", highlight: "#de6a74" },
+  { name: "Pitcairn Islands", flag: "🇵🇳", primary: "#082888", highlight: "#6a7eb7" },
   { name: "Poland", flag: "🇵🇱", primary: "#dc143c", highlight: "#e86a7a" },
   { name: "Portugal", flag: "🇵🇹", primary: "#8b0000", highlight: "#c44040" },
+  { name: "Puerto Rico", flag: "🇵🇷", primary: "#0858f8", highlight: "#6a9afa" },
   { name: "Qatar", flag: "🇶🇦", primary: "#8a1538", highlight: "#b85a6a" },
   { name: "Republic of Ireland", flag: "🇮🇪", primary: "#169b62", highlight: "#5ad090" },
   { name: "Romania", flag: "🇷🇴", primary: "#f5c518", highlight: "#fde46a" },
+  { name: "Russia", flag: "🇷🇺", primary: "#d82818", highlight: "#e77e74" },
+  { name: "Rwanda", flag: "🇷🇼", primary: "#f8c808", highlight: "#fade6a" },
+  { name: "Réunion", flag: "🇷🇪", primary: "#f80808", highlight: "#fa6a6a" },
+  { name: "St. Barthélemy", flag: "🇧🇱", primary: "#f8f8f8", highlight: "#fafafa" },
+  { name: "St. Helena", flag: "🇸🇭", primary: "#082888", highlight: "#6a7eb7" },
+  { name: "St. Kitts and Nevis", flag: "🇰🇳", primary: "#c80818", highlight: "#de6a74" },
+  { name: "St. Lucia", flag: "🇱🇨", primary: "#58c8f8", highlight: "#9adefa" },
+  { name: "St. Martin", flag: "🇲🇫", primary: "#e82838", highlight: "#f17e87" },
+  { name: "St. Pierre and Miquelon", flag: "🇵🇲", primary: "#0898c8", highlight: "#6ac1de" },
+  { name: "St. Vincent and the Grenadines", flag: "🇻🇨", primary: "#f8d818", highlight: "#fae774" },
+  { name: "Samoa", flag: "🇼🇸", primary: "#c80828", highlight: "#de6a7e" },
+  { name: "San Marino", flag: "🇸🇲", primary: "#48a8d8", highlight: "#91cae7" },
+  { name: "Sark", flag: "🇨🇶", primary: "#d80818", highlight: "#e76a74" },
   { name: "Saudi Arabia", flag: "🇸🇦", primary: "#004d25", highlight: "#2a7a4a" },
   { name: "Scotland", flag: "🏴󠁧󠁢󠁳󠁣󠁴󠁿", primary: "#1a2253", highlight: "#3a4a8a" },
   { name: "Senegal", flag: "🇸🇳", primary: "#00853f", highlight: "#4dc47a" },
+  { name: "Serbia", flag: "🇷🇸", primary: "#083868", highlight: "#6a87a4" },
+  { name: "Seychelles", flag: "🇸🇨", primary: "#d82828", highlight: "#e77e7e" },
+  { name: "Sierra Leone", flag: "🇸🇱", primary: "#28b848", highlight: "#7ed491" },
+  { name: "Singapore", flag: "🇸🇬", primary: "#e82838", highlight: "#f17e87" },
+  { name: "Sint Maarten", flag: "🇸🇽", primary: "#d81818", highlight: "#e77474" },
   { name: "Slovakia", flag: "🇸🇰", primary: "#0b4ea2", highlight: "#5a8ad0" },
+  { name: "Slovenia", flag: "🇸🇮", primary: "#e81818", highlight: "#f17474" },
+  { name: "Solomon Islands", flag: "🇸🇧", primary: "#0858b8", highlight: "#6a9ad4" },
+  { name: "Somalia", flag: "🇸🇴", primary: "#3878d8", highlight: "#87aee7" },
   { name: "South Africa", flag: "🇿🇦", primary: "#f5c518", highlight: "#fde46a" },
   { name: "South Korea", flag: "🇰🇷", primary: "#cd2e3a", highlight: "#e07a80" },
-  { name: "Spain", flag: "🇪🇸", primary: "#c60b1e", highlight: "#e85a6a", pattern: "thin_stripes", patternColor2: "#f4c300" },
+  { name: "South Sudan", flag: "🇸🇸", primary: "#087828", highlight: "#6aae7e" },
+  { name: "Spain", flag: "🇪🇸", primary: "#c60b1e", highlight: "#e85a6a" },
+  { name: "Sri Lanka", flag: "🇱🇰", primary: "#e87808", highlight: "#f1ae6a" },
+  { name: "Sudan", flag: "🇸🇩", primary: "#080808", highlight: "#6a6a6a" },
   { name: "Suriname", flag: "🇸🇷", primary: "#c8102e", highlight: "#e06a7a" },
   { name: "Sweden", flag: "🇸🇪", primary: "#f5c518", highlight: "#fde46a" },
   { name: "Switzerland", flag: "🇨🇭", primary: "#aa0000", highlight: "#d44a4a" },
+  { name: "Syria", flag: "🇸🇾", primary: "#080808", highlight: "#6a6a6a" },
+  { name: "São Tomé and Príncipe", flag: "🇸🇹", primary: "#f8c808", highlight: "#fade6a" },
+  { name: "Taiwan", flag: "🇹🇼", primary: "#f80808", highlight: "#fa6a6a" },
+  { name: "Tajikistan", flag: "🇹🇯", primary: "#085808", highlight: "#6a9a6a" },
+  { name: "Tanzania", flag: "🇹🇿", primary: "#0898d8", highlight: "#6ac1e7" },
+  { name: "Thailand", flag: "🇹🇭", primary: "#e81818", highlight: "#f17474" },
+  { name: "Timor-Leste", flag: "🇹🇱", primary: "#d82818", highlight: "#e77e74" },
+  { name: "Togo", flag: "🇹🇬", primary: "#f8c808", highlight: "#fade6a" },
+  { name: "Tokelau", flag: "🇹🇰", primary: "#f8c808", highlight: "#fade6a" },
+  { name: "Tonga", flag: "🇹🇴", primary: "#c80808", highlight: "#de6a6a" },
+  { name: "Trinidad and Tobago", flag: "🇹🇹", primary: "#d81838", highlight: "#e77487" },
+  { name: "Tristan da Cunha", flag: "🇹🇦", primary: "#082888", highlight: "#6a7eb7" },
   { name: "Tunisia", flag: "🇹🇳", primary: "#c8102e", highlight: "#e06a7a" },
   { name: "Turkey", flag: "🇹🇷", primary: "#e30a17", highlight: "#f06a6a" },
+  { name: "Turkmenistan", flag: "🇹🇲", primary: "#28b868", highlight: "#7ed4a4" },
+  { name: "Turks and Caicos Islands", flag: "🇹🇨", primary: "#082888", highlight: "#6a7eb7" },
+  { name: "Tuvalu", flag: "🇹🇻", primary: "#5898b8", highlight: "#9ac1d4" },
+  { name: "U.S. Virgin Islands", flag: "🇻🇮", primary: "#f8f8f8", highlight: "#fafafa" },
+  { name: "Uganda", flag: "🇺🇬", primary: "#f8d808", highlight: "#fae76a" },
   { name: "Ukraine", flag: "🇺🇦", primary: "#f5c518", highlight: "#fde46a" },
+  { name: "United Arab Emirates", flag: "🇦🇪", primary: "#f80808", highlight: "#fa6a6a" },
+  { name: "United Kingdom", flag: "🇬🇧", primary: "#c81828", highlight: "#de747e" },
   { name: "Uruguay", flag: "🇺🇾", primary: "#5bc0eb", highlight: "#a0ddf7" },
+  { name: "USA", flag: "🇺🇸", primary: "#ffffff", highlight: "#f0f0f0" },
   { name: "Uzbekistan", flag: "🇺🇿", primary: "#0099b5", highlight: "#5ac4d0" },
+  { name: "Vanuatu", flag: "🇻🇺", primary: "#d81838", highlight: "#e77487" },
+  { name: "Vatican City", flag: "🇻🇦", primary: "#f8e808", highlight: "#faf16a" },
+  { name: "Venezuela", flag: "🇻🇪", primary: "#f8d808", highlight: "#fae76a" },
+  { name: "Vietnam", flag: "🇻🇳", primary: "#d82818", highlight: "#e77e74" },
   { name: "Wales", flag: "🏴󠁧󠁢󠁷󠁬󠁳󠁿", primary: "#c8102e", highlight: "#e06a7a" },
+  { name: "Wallis and Futuna", flag: "🇼🇫", primary: "#e82838", highlight: "#f17e87" },
+  { name: "Western Sahara", flag: "🇪🇭", primary: "#080808", highlight: "#6a6a6a" },
+  { name: "Yemen", flag: "🇾🇪", primary: "#080808", highlight: "#6a6a6a" },
+  { name: "Zambia", flag: "🇿🇲", primary: "#289808", highlight: "#7ec16a" },
+  { name: "Zimbabwe", flag: "🇿🇼", primary: "#f8d808", highlight: "#fae76a" },
+  { name: "Åland Islands", flag: "🇦🇽", primary: "#f8c808", highlight: "#fade6a" },
 ];
 
-const PL_TEAMS = [
-  { name: "Arsenal", flag: "\u{1F6E1}\uFE0F", primary: "#EF0107", highlight: "#ff6060" },
-  { name: "Aston Villa", flag: "\u{1F981}", primary: "#670E36", highlight: "#9a4a6a" },
-  { name: "Bournemouth", flag: "\u{1F352}", primary: "#DA291C", highlight: "#e86a6a", pattern: "vertical_stripes", patternColor2: "#0a0a0a", patternAlpha: 0.92 },
-  { name: "Brentford", flag: "\u{1F41D}", primary: "#e30613", highlight: "#e86060", pattern: "vertical_stripes", patternColor2: "#FFFFFF", patternAlpha: 0.92 },
-  { name: "Brighton", flag: "\u{1F54A}\uFE0F", primary: "#0057B8", highlight: "#4090d0", pattern: "vertical_stripes", patternColor2: "#FFFFFF", patternAlpha: 0.92 },
-  { name: "Burnley", flag: "\u270B", primary: "#6C1D45", highlight: "#9a4a6a" },
-  { name: "Chelsea", flag: "\u{1F535}", primary: "#034694", highlight: "#5a7fc0" },
-  { name: "Crystal Palace", flag: "\u{1F985}", primary: "#0055A5", highlight: "#4090d0", pattern: "vertical_stripes", patternColor2: "#E8112D", patternAlpha: 0.92 },
-  { name: "Everton", flag: "\u{1F36C}", primary: "#003399", highlight: "#5a72c0" },
-  { name: "Fulham", flag: "\u{1F3E0}", primary: "#c8c0b8", highlight: "#f5f2ef" },
-  { name: "Leeds United", flag: "\u{1F33C}", primary: "#c8c0b8", highlight: "#f5f2ef" },
-  { name: "Liverpool", flag: "\u{1F426}\u200D\u{1F525}", primary: "#C8102E", highlight: "#e06a7a" },
-  { name: "Man City", flag: "\u{1F30A}", primary: "#6CABDD", highlight: "#a0d0f0" },
-  { name: "Man United", flag: "\u{1F479}", primary: "#DA291C", highlight: "#e86a6a" },
-  { name: "Newcastle", flag: "\u{1F426}\u200D\u2B1B", primary: "#1a1a1a", highlight: "#444444", pattern: "vertical_stripes", patternColor2: "#FFFFFF", patternAlpha: 0.92 },
-  { name: "Nott'm Forest", flag: "\u{1F333}", primary: "#DD0000", highlight: "#e86060" },
-  { name: "Sunderland", flag: "\u{1F408}\u200D\u2B1B", primary: "#EB172B", highlight: "#e86060", pattern: "vertical_stripes", patternColor2: "#FFFFFF", patternAlpha: 0.92 },
-  { name: "Tottenham", flag: "\u{1F413}", primary: "#c8c0b8", highlight: "#f5f2ef" },
-  { name: "West Ham", flag: "\u2692\uFE0F", primary: "#7A263A", highlight: "#a05a6a" },
-  { name: "Wolves", flag: "\u{1F43A}", primary: "#F5A623", highlight: "#f7c45a" },
-];
 
 const COLORS = {
   bg: "#0a0e17",
@@ -122,6 +283,53 @@ const COLORS = {
   goalPost: "#c0c0c0",
   goalNet: "rgba(255,255,255,0.08)",
 };
+
+// Other names people might type.
+const SEARCH_ALSO = {
+  "USA": "united states america us", "United Kingdom": "uk great britain", "Ivory Coast": "cote d'ivoire côte",
+  "DR Congo": "democratic republic", "Republic of Ireland": "ireland eire", "Czechia": "czech republic",
+  "Turkey": "türkiye turkiye", "Eswatini": "swaziland", "Myanmar": "burma", "Cape Verde": "cabo verde",
+  "Netherlands": "holland", "South Korea": "korea", "North Korea": "korea", "Bosnia and Herzegovina": "bosnia",
+};
+
+// Tap to open a searchable list of every team.
+function CountryPicker({ value, onChange, teams, style }) {
+  const [open, setOpen] = useState(false);
+  const [q, setQ] = useState("");
+  const query = q.trim().toLowerCase();
+  const words = (c) => (c.name + " " + (SEARCH_ALSO[c.name] || "")).toLowerCase();
+  const list = !query ? teams : [
+    ...teams.filter(c => c.name.toLowerCase().startsWith(query)),
+    ...teams.filter(c => !c.name.toLowerCase().startsWith(query) && words(c).includes(query)),
+  ];
+  const pick = (c) => { onChange(c); setOpen(false); setQ(""); };
+  return (
+    <>
+      <button onClick={() => setOpen(true)} style={{ ...style, textAlign: "left", display: "flex", alignItems: "center", gap: 6, overflow: "hidden", whiteSpace: "nowrap" }}>
+        <span>{value.flag}</span><span style={{ overflow: "hidden", textOverflow: "ellipsis", flex: 1 }}>{value.name}</span><span style={{ opacity: 0.5, fontSize: 10 }}>▼</span>
+      </button>
+      {open && (
+        <div onClick={() => { setOpen(false); setQ(""); }} style={{ position: "fixed", inset: 0, background: "rgba(0,0,0,0.7)", zIndex: 1000, display: "flex", justifyContent: "center", alignItems: "flex-start", padding: "60px 12px 12px" }}>
+          <div onClick={e => e.stopPropagation()} style={{ background: COLORS.bg, border: `1px solid ${COLORS.groundLine}55`, borderRadius: 10, width: "100%", maxWidth: 360, maxHeight: "70vh", display: "flex", flexDirection: "column", overflow: "hidden" }}>
+            <input autoFocus value={q} onChange={e => setQ(e.target.value)} placeholder="Search countries..."
+              onKeyDown={e => { if (e.key === "Enter" && list[0]) pick(list[0]); if (e.key === "Escape") { setOpen(false); setQ(""); } }}
+              style={{ background: COLORS.ground, color: COLORS.text, border: "none", borderBottom: `1px solid ${COLORS.groundLine}55`, padding: "12px 14px", fontSize: 16, fontFamily: "Oswald, sans-serif", outline: "none" }} />
+            <div style={{ overflowY: "auto" }}>
+              {list.map(c => (
+                <button key={c.name} onClick={() => pick(c)} style={{ display: "flex", gap: 10, alignItems: "center", width: "100%", background: c.name === value.name ? COLORS.ground : "transparent", border: "none", borderBottom: "1px solid #ffffff0a", color: COLORS.text, padding: "10px 14px", fontSize: 15, fontFamily: "Oswald, sans-serif", cursor: "pointer", textAlign: "left" }}>
+                  <span style={{ fontSize: 20 }}>{c.flag}</span>{c.name}
+                </button>
+              ))}
+              {list.length === 0 && <div style={{ padding: 14, color: COLORS.dimText, fontSize: 14 }}>No matches</div>}
+            </div>
+          </div>
+        </div>
+      )}
+    </>
+  );
+}
+
+const FS_BAR = 76;   // height of the control bar under the field on a sideways phone
 
 function clamp(v, lo, hi) { return Math.max(lo, Math.min(hi, v)); }
 
@@ -142,261 +350,6 @@ export default function SlimeSoccer() {
   const [paused, setPaused] = useState(false);
   const [gameMode, setGameMode] = useState("1p"); // "1p", "2p", "sim"
   const gameModeRef = useRef("1p");
-  const [league, setLeague] = useState("worldcup"); // "worldcup" or "pl"
-  const getTeams = (lg) => lg === "pl" ? PL_TEAMS : COUNTRIES;
-
-  const WC_SAVE_KEY = "slime-soccer-wc-tournament";
-  const [tournament, setTournament] = useState(() => {
-    try {
-      const saved = localStorage.getItem(WC_SAVE_KEY);
-      if (saved) {
-        const parsed = JSON.parse(saved);
-        // Rehydrate team objects from COUNTRIES
-        const rehydrate = (name) => COUNTRIES.find(c => c.name === name);
-        if (parsed && parsed.groups) {
-          parsed.playerTeam = rehydrate(parsed.playerTeam?.name) || parsed.playerTeam;
-          parsed.groups.forEach(g => {
-            g.teams = g.teams.map(t => rehydrate(t?.name) || t);
-            g.matches.forEach(m => {
-              m.team1 = rehydrate(m.team1?.name) || m.team1;
-              m.team2 = rehydrate(m.team2?.name) || m.team2;
-            });
-          });
-          if (parsed.bracket) {
-            const rounds = ["r32", "r16", "qf", "sf", "final"];
-            rounds.forEach(r => {
-              if (parsed.bracket[r]) {
-                parsed.bracket[r] = parsed.bracket[r].map(m => {
-                  if (!m) return m;
-                  m.team1 = rehydrate(m.team1?.name) || m.team1;
-                  m.team2 = rehydrate(m.team2?.name) || m.team2;
-                  return m;
-                });
-              }
-            });
-          }
-          if (parsed.screen === "playing") parsed.screen = parsed.bracket ? "bracket" : "groups";
-          return parsed;
-        }
-      }
-    } catch {}
-    return null;
-  });
-  const [showTrophyMenu, setShowTrophyMenu] = useState(false);
-  const [showCabinet, setShowCabinet] = useState(false);
-  const CABINET_KEY = "slime-soccer-trophy-cabinet";
-  const [trophyCabinet, setTrophyCabinet] = useState(() => {
-    try { return JSON.parse(localStorage.getItem(CABINET_KEY)) || []; } catch { return []; }
-  });
-  const saveTrophy = (team) => {
-    const entry = { name: team.name, flag: team.flag, date: new Date().toISOString().split("T")[0] };
-    const updated = [...trophyCabinet, entry];
-    setTrophyCabinet(updated);
-    try { localStorage.setItem(CABINET_KEY, JSON.stringify(updated)); } catch {}
-  };
-  const [showTournamentUI, setShowTournamentUI] = useState(false);
-  const showTournamentUIRef = useRef(false);
-  const setShowTournamentUIWrapped = (v) => { showTournamentUIRef.current = v; setShowTournamentUI(v); };
-  const [resetConfirm, setResetConfirm] = useState(false);
-  const tournamentRef = useRef(tournament);
-  const updateTournament = (t) => {
-    tournamentRef.current = t;
-    setTournament(t);
-    try {
-      if (t) localStorage.setItem(WC_SAVE_KEY, JSON.stringify(t));
-      else localStorage.removeItem(WC_SAVE_KEY);
-    } catch {}
-  };
-
-  // Sim a match: returns [winnerScore, loserScore]
-  const simScore = () => {
-    const loser = Math.random() < 0.15 ? 0 : Math.random() < 0.3 ? Math.floor(Math.random() * 3) + 1 : Math.floor(Math.random() * 4) + 3;
-    return [7, Math.min(loser, 6)];
-  };
-
-  const calcStandings = (group) => {
-    const s = group.teams.map(t => ({ team: t, p: 0, w: 0, l: 0, gf: 0, ga: 0, gd: 0, pts: 0 }));
-    const map = {};
-    group.teams.forEach((t, i) => { map[t.name] = i; });
-    group.matches.filter(m => m.played).forEach(m => {
-      const i1 = map[m.team1.name], i2 = map[m.team2.name];
-      s[i1].p++; s[i2].p++;
-      s[i1].gf += m.score1; s[i1].ga += m.score2;
-      s[i2].gf += m.score2; s[i2].ga += m.score1;
-      if (m.score1 > m.score2) { s[i1].w++; s[i1].pts += 3; s[i2].l++; }
-      else { s[i2].w++; s[i2].pts += 3; s[i1].l++; }
-    });
-    s.forEach(x => { x.gd = x.gf - x.ga; });
-    s.sort((a, b) => b.pts - a.pts || b.gd - a.gd || b.gf - a.gf);
-    return s;
-  };
-
-  const initTournament = (playerTeam) => {
-    const find = (name) => COUNTRIES.find(c => c.name === name);
-    const pickFrom = (names, forced) => {
-      // If the player's team is in this playoff pool, force them in
-      const match = names.find(n => find(n)?.name === forced?.name);
-      if (match) return find(match);
-      const opts = names.map(find).filter(Boolean);
-      return opts[Math.floor(Math.random() * opts.length)];
-    };
-
-    const playoffPools = {
-      A4: ["Czechia", "Republic of Ireland", "Denmark", "North Macedonia"],
-      B2: ["Wales", "Bosnia and Herzegovina", "Italy", "Northern Ireland"],
-      D4: ["Slovakia", "Kosovo", "Turkey", "Romania"],
-      F3: ["Ukraine", "Sweden", "Poland", "Albania"],
-      I3: ["Bolivia", "Suriname", "Iraq"],
-      K2: ["New Caledonia", "Jamaica", "DR Congo"],
-    };
-
-    // Real 2026 World Cup groups with playoff spots resolved
-    const groupDefs = [
-      { name: "A", teams: [find("Mexico"), find("South Africa"), find("South Korea"), pickFrom(playoffPools.A4, playerTeam)] },
-      { name: "B", teams: [find("Canada"), pickFrom(playoffPools.B2, playerTeam), find("Qatar"), find("Switzerland")] },
-      { name: "C", teams: [find("Brazil"), find("Morocco"), find("Haiti"), find("Scotland")] },
-      { name: "D", teams: [find("USA"), find("Paraguay"), find("Australia"), pickFrom(playoffPools.D4, playerTeam)] },
-      { name: "E", teams: [find("Germany"), find("Curaçao"), find("Ivory Coast"), find("Ecuador")] },
-      { name: "F", teams: [find("Netherlands"), find("Japan"), pickFrom(playoffPools.F3, playerTeam), find("Tunisia")] },
-      { name: "G", teams: [find("Belgium"), find("Egypt"), find("Iran"), find("New Zealand")] },
-      { name: "H", teams: [find("Spain"), find("Cape Verde"), find("Saudi Arabia"), find("Uruguay")] },
-      { name: "I", teams: [find("France"), find("Senegal"), pickFrom(playoffPools.I3, playerTeam), find("Norway")] },
-      { name: "J", teams: [find("Argentina"), find("Algeria"), find("Austria"), find("Jordan")] },
-      { name: "K", teams: [find("Portugal"), pickFrom(playoffPools.K2, playerTeam), find("Uzbekistan"), find("Colombia")] },
-      { name: "L", teams: [find("England"), find("Croatia"), find("Ghana"), find("Panama")] },
-    ];
-
-    const groups = groupDefs.map(gd => {
-      const teams = gd.teams;
-      const matches = [
-        { team1: teams[0], team2: teams[1], score1: null, score2: null, played: false, matchday: 1 },
-        { team1: teams[2], team2: teams[3], score1: null, score2: null, played: false, matchday: 1 },
-        { team1: teams[0], team2: teams[2], score1: null, score2: null, played: false, matchday: 2 },
-        { team1: teams[1], team2: teams[3], score1: null, score2: null, played: false, matchday: 2 },
-        { team1: teams[0], team2: teams[3], score1: null, score2: null, played: false, matchday: 3 },
-        { team1: teams[1], team2: teams[2], score1: null, score2: null, played: false, matchday: 3 },
-      ];
-      return { name: gd.name, teams, matches };
-    });
-
-    let playerGroup = -1;
-    groups.forEach((g, i) => { if (g.teams.some(t => t.name === playerTeam.name)) playerGroup = i; });
-
-    const t = {
-      screen: "draw",
-      playerTeam,
-      groups,
-      playerGroup,
-      matchday: 1,
-      bracket: null,
-      playerBracketRound: null,
-      playerBracketIndex: null,
-      eliminated: false,
-      champion: false,
-    };
-    updateTournament(t);
-    setGameMode("1p");
-    setGameState("menu");
-    setShowTournamentUIWrapped(true);
-  };
-
-  // Get the 48 WC teams for team selection
-  const getWCTeams = () => {
-    const find = (name) => COUNTRIES.find(c => c.name === name);
-    const fixed = ["Mexico", "South Africa", "South Korea", "Canada", "Qatar", "Switzerland",
-      "Brazil", "Morocco", "Haiti", "Scotland", "USA", "Paraguay", "Australia",
-      "Germany", "Curaçao", "Ivory Coast", "Ecuador", "Netherlands", "Japan", "Tunisia",
-      "Belgium", "Egypt", "Iran", "New Zealand", "Spain", "Cape Verde", "Saudi Arabia", "Uruguay",
-      "France", "Senegal", "Norway", "Argentina", "Algeria", "Austria", "Jordan",
-      "Portugal", "Uzbekistan", "Colombia", "England", "Croatia", "Ghana", "Panama",
-      "Czechia", "Republic of Ireland", "Denmark", "North Macedonia",
-      "Wales", "Bosnia and Herzegovina", "Italy", "Northern Ireland",
-      "Slovakia", "Kosovo", "Turkey", "Romania",
-      "Ukraine", "Sweden", "Poland", "Albania",
-      "Bolivia", "Suriname", "Iraq",
-      "New Caledonia", "Jamaica", "DR Congo"];
-    return fixed.map(find).filter(Boolean);
-  };
-
-  const getPlayerMatch = (t) => {
-    if (!t) return null;
-    const g = t.groups[t.playerGroup];
-    return g.matches.find(m => m.matchday === t.matchday && !m.played &&
-      (m.team1.name === t.playerTeam.name || m.team2.name === t.playerTeam.name));
-  };
-
-  const simTournamentMatchday = (t) => {
-    const nt = JSON.parse(JSON.stringify(t));
-    // Sim all unplayed matches in current matchday across all groups
-    nt.groups.forEach(g => {
-      g.matches.filter(m => m.matchday === nt.matchday && !m.played).forEach(m => {
-        const [w, l] = simScore();
-        if (Math.random() < 0.5) { m.score1 = w; m.score2 = l; }
-        else { m.score1 = l; m.score2 = w; }
-        m.played = true;
-      });
-    });
-    return nt;
-  };
-
-  const getQualifiedTeams = (groups) => {
-    const standings = groups.map(g => calcStandings(g));
-    const winners = standings.map(s => ({ ...s[0], pos: 1 }));
-    const runnersUp = standings.map(s => ({ ...s[1], pos: 2 }));
-    const thirds = standings.map(s => ({ ...s[2], pos: 3 }));
-    thirds.sort((a, b) => b.pts - a.pts || b.gd - a.gd || b.gf - a.gf);
-    const bestThirds = thirds.slice(0, 8);
-    return [...winners, ...runnersUp, ...bestThirds];
-  };
-
-  const buildBracket = (qualified, playerTeam) => {
-    const shuffled = [...qualified].sort(() => Math.random() - 0.5);
-    const r32 = [];
-    let playerIdx = -1;
-    for (let i = 0; i < 16; i++) {
-      const m = { team1: shuffled[i * 2].team, team2: shuffled[i * 2 + 1].team, score1: null, score2: null, played: false };
-      if (m.team1.name === playerTeam.name || m.team2.name === playerTeam.name) playerIdx = i;
-      r32.push(m);
-    }
-    return { r32, r16: Array(8).fill(null), qf: Array(4).fill(null), sf: Array(2).fill(null), final: Array(1).fill(null), playerIdx, round: "r32" };
-  };
-
-  const advanceBracketRound = (bracket) => {
-    const rounds = ["r32", "r16", "qf", "sf", "final"];
-    const ri = rounds.indexOf(bracket.round);
-    const cur = bracket[bracket.round];
-    const nextRound = rounds[ri + 1];
-    if (!nextRound) return bracket;
-    const next = [];
-    for (let i = 0; i < cur.length; i += 2) {
-      const w1 = cur[i].score1 > cur[i].score2 ? cur[i].team1 : cur[i].team2;
-      const w2 = cur[i + 1].score1 > cur[i + 1].score2 ? cur[i + 1].team1 : cur[i + 1].team2;
-      next.push({ team1: w1, team2: w2, score1: null, score2: null, played: false });
-    }
-    bracket[nextRound] = next;
-    // Find player in next round
-    let pIdx = -1;
-    next.forEach((m, i) => {
-      if (m.team1.name === bracket._playerTeam || m.team2.name === bracket._playerTeam) pIdx = i;
-    });
-    bracket.playerIdx = pIdx;
-    bracket.round = nextRound;
-    return bracket;
-  };
-
-  const startTournamentMatch = (t, team1, team2) => {
-    // Ensure player is always P1
-    const isP1 = team1.name === t.playerTeam.name;
-    setP1Country(isP1 ? team1 : team2);
-    setP2Country(isP1 ? team2 : team1);
-    initGame();
-    countdownRef.current = 210;
-    setGameState("countdown");
-    pausedRef.current = false;
-    setPaused(false);
-    goalCelebRef.current = null;
-  };
-
   const scoreColor = (country) => {
     const hex = country.primary.replace("#", "");
     const r = parseInt(hex.substring(0, 2), 16);
@@ -424,6 +377,7 @@ export default function SlimeSoccer() {
   const countdownRef = useRef(0);
   const [canvasScale, setCanvasScale] = useState(1);
   const [isLandscape, setIsLandscape] = useState(false);
+  const [fsScale, setFsScale] = useState(1);            // canvas scale when a phone is sideways (full screen)
   const containerRef = useRef(null);
   const gameStateRef = useRef(gameState);
   const [initialCountries] = useState(() => {
@@ -627,76 +581,7 @@ export default function SlimeSoccer() {
       setTimeout(() => {
         goalCelebRef.current = null;
         setWinner(scorer);
-        const t = tournamentRef.current;
-        if (t && t.screen === "playing") {
-          const finalScores = { p1: game.scores.p1, p2: game.scores.p2 };
-          // Skip gameover screen - process tournament result directly
-          const nt = JSON.parse(JSON.stringify(t));
-            if (!nt.bracket) {
-              // Group stage: record result
-              const g = nt.groups[nt.playerGroup];
-              const pm = g.matches.find(m => m.matchday === nt.matchday && !m.played &&
-                (m.team1.name === nt.playerTeam.name || m.team2.name === nt.playerTeam.name));
-              if (pm) {
-                const playerIsT1 = pm.team1.name === nt.playerTeam.name;
-                pm.score1 = playerIsT1 ? finalScores.p1 : finalScores.p2;
-                pm.score2 = playerIsT1 ? finalScores.p2 : finalScores.p1;
-                pm.played = true;
-              }
-              // Sim remaining matches this matchday
-              nt.groups.forEach(gr => {
-                gr.matches.filter(m => m.matchday === nt.matchday && !m.played).forEach(m => {
-                  const [w, l] = simScore();
-                  if (Math.random() < 0.5) { m.score1 = w; m.score2 = l; }
-                  else { m.score1 = l; m.score2 = w; }
-                  m.played = true;
-                });
-              });
-              nt.screen = "groupResult";
-              if (nt.matchday >= 3) {
-                // Check if all group matches done
-                const allDone = nt.groups.every(g => g.matches.every(m => m.played));
-                if (allDone) nt.screen = "qualify";
-              }
-              updateTournament(nt);
-            } else {
-              // Knockout: record result
-              const round = nt.bracket.round;
-              const m = nt.bracket[round][nt.bracket.playerIdx];
-              const playerIsT1 = m.team1.name === nt.playerTeam.name;
-              m.score1 = playerIsT1 ? finalScores.p1 : finalScores.p2;
-              m.score2 = playerIsT1 ? finalScores.p2 : finalScores.p1;
-              m.played = true;
-              const playerWon = (playerIsT1 && m.score1 > m.score2) || (!playerIsT1 && m.score2 > m.score1);
-              // Sim other knockout matches
-              nt.bracket[round].forEach((km, ki) => {
-                if (!km.played) {
-                  const [w, l] = simScore();
-                  if (Math.random() < 0.5) { km.score1 = w; km.score2 = l; }
-                  else { km.score1 = l; km.score2 = w; }
-                  km.played = true;
-                }
-              });
-              if (!playerWon) {
-                nt.screen = "eliminated";
-                nt.eliminated = true;
-              } else if (round === "final") {
-                nt.screen = "champion";
-                nt.champion = true;
-                saveTrophy(nt.playerTeam);
-              } else {
-                nt.bracket._playerTeam = nt.playerTeam.name;
-                const newBracket = advanceBracketRound(nt.bracket);
-                nt.bracket = newBracket;
-                nt.screen = "bracket";
-              }
-              updateTournament(nt);
-            }
-            setGameState("menu");
-            setShowTournamentUIWrapped(true);
-        } else {
-          setGameState("gameover");
-        }
+        setGameState("gameover");
       }, 1500);
       setGameState("scored");
       return;
@@ -1362,21 +1247,15 @@ export default function SlimeSoccer() {
     ctx.fillText(c1.flag, G.WIDTH / 2 - 120, 46);
     ctx.fillText(c2.flag, G.WIDTH / 2 + 120, 46);
 
-    ctx.font = "11px Oswald, sans-serif";
     ctx.fillStyle = COLORS.dimText;
-    ctx.fillText(c1.name.toUpperCase(), G.WIDTH / 2 - 55, 64);
-    ctx.fillText(c2.name.toUpperCase(), G.WIDTH / 2 + 55, 64);
-
-    // Tournament round label
-    const t = tournamentRef.current;
-    if (t && t.screen === "playing") {
-      ctx.font = "bold 10px Oswald, sans-serif";
-      ctx.fillStyle = COLORS.score + "88";
-      const roundText = t.bracket
-        ? ({ r32: "ROUND OF 32", r16: "ROUND OF 16", qf: "QUARTERFINAL", sf: "SEMIFINAL", final: "FINAL" })[t.bracket.round] || ""
-        : `GROUP ${t.groups[t.playerGroup].name} - MATCHDAY ${t.matchday}`;
-      ctx.fillText(roundText, G.WIDTH / 2, 78);
-    }
+    // Long names (e.g. Northern Mariana Islands) shrink to fit under their score
+    [[c1, G.WIDTH / 2 - 55], [c2, G.WIDTH / 2 + 55]].forEach(([c, x]) => {
+      const label = c.name.toUpperCase();
+      let size = 11;
+      ctx.font = `${size}px Oswald, sans-serif`;
+      while (size > 7 && ctx.measureText(label).width > 100) { size -= 0.5; ctx.font = `${size}px Oswald, sans-serif`; }
+      ctx.fillText(label, x, 64);
+    });
 
     // Goal celebration overlay
     const celeb = goalCelebRef.current;
@@ -1485,6 +1364,7 @@ export default function SlimeSoccer() {
   // Movement keys
   useEffect(() => {
     const down = (e) => {
+      if (e.target && e.target.tagName === "INPUT") return;   // typing in the team search
       const key = e.key.toLowerCase();
       keysRef.current[key] = true;
       if (key === "a") lastDirRef.current = "left";
@@ -1513,8 +1393,8 @@ export default function SlimeSoccer() {
   gameModeRef.current = gameMode;
   useEffect(() => {
     const down = (e) => {
+      if (e.target && e.target.tagName === "INPUT") return;   // typing in the team search
       if ((gameStateRef.current === "menu" || gameStateRef.current === "gameover") && (e.key === " " || e.key === "Enter")) {
-        if (tournamentRef.current && showTournamentUIRef.current && tournamentRef.current.screen !== "playing") return;
         pausedRef.current = false; setPaused(false); goalCelebRef.current = null;
         initGame(); countdownRef.current = 210; setGameState("countdown");
       }
@@ -1534,6 +1414,7 @@ export default function SlimeSoccer() {
   useEffect(() => {
     const resize = () => {
       setIsLandscape(window.innerWidth > window.innerHeight);
+      setFsScale(Math.min(window.innerWidth / G.WIDTH, (window.innerHeight - FS_BAR) / G.HEIGHT));
       if (containerRef.current) {
         const maxW = (containerRef.current.offsetWidth - 16) / G.WIDTH;
         const maxH = (window.innerHeight - 180) / G.HEIGHT;
@@ -1558,9 +1439,6 @@ export default function SlimeSoccer() {
       ctx.textAlign = "center";
       ctx.fillStyle = COLORS.score;
       ctx.fillText("SLIME ⚽ SOCCER", G.WIDTH / 2, 130);
-      ctx.font = "18px Oswald, sans-serif";
-      ctx.fillStyle = "#d4a84399";
-      ctx.fillText(league === "pl" ? "PREMIER LEAGUE EDITION" : "SLIME CUP EDITION", G.WIDTH / 2, 158);
       ctx.font = "18px Oswald, sans-serif";
       ctx.fillStyle = COLORS.text;
       ctx.fillText("First to 7 wins!", G.WIDTH / 2, 195);
@@ -1622,12 +1500,11 @@ export default function SlimeSoccer() {
 
       ctx.font = "bold 18px Oswald, sans-serif";
       ctx.fillStyle = COLORS.score;
-      if (!tournamentRef.current) ctx.fillText("PRESS SPACE TO PLAY AGAIN", G.WIDTH / 2, 310);
+      ctx.fillText("PRESS SPACE TO PLAY AGAIN", G.WIDTH / 2, 310);
     }
-  }, [gameState, draw, initGame, winner, isMobile, p1Country, p2Country, gameMode, stats, league]);
+  }, [gameState, draw, initGame, winner, isMobile, p1Country, p2Country, gameMode, stats]);
 
   const startGame = () => {
-    if (tournament && showTournamentUI && tournament.screen !== "playing") return;
     if (gameState === "menu" || gameState === "gameover") {
       pausedRef.current = false;
       setPaused(false);
@@ -1644,7 +1521,7 @@ export default function SlimeSoccer() {
     }
   };
 
-  const teams = getTeams(league);
+  const teams = COUNTRIES;
 
   const selectStyle = {
     background: COLORS.ground,
@@ -1666,6 +1543,18 @@ export default function SlimeSoccer() {
     cursor: "pointer", display: "flex", alignItems: "center",
     justifyContent: "center", touchAction: "none",
   };
+
+  const startOrPrompt = () => startGame();
+
+  // Sideways phone during a match: the field fills the screen and the buttons sit on top of it.
+  const fullScreen = isMobile && isLandscape && ["countdown", "playing", "scored", "gameover"].includes(gameState);
+  const ghost = { ...{
+    width: 72, height: 72, borderRadius: 36,
+    border: "2px solid rgba(255,255,255,0.25)", background: "rgba(255,255,255,0.08)",
+    color: "rgba(255,255,255,0.85)", fontSize: 24, fontFamily: "Oswald, sans-serif",
+    display: "flex", alignItems: "center", justifyContent: "center", touchAction: "none",
+    userSelect: "none", WebkitUserSelect: "none", pointerEvents: "auto",
+  } };
 
   const controlsRef = useRef(null);
   const controlsRef2 = useRef(null);
@@ -1723,121 +1612,26 @@ export default function SlimeSoccer() {
     const cleanup1 = setupTouch(controlsRef.current, recalcP1);
     const cleanup2 = setupTouch(controlsRef2.current, recalcP2);
     return () => { cleanup1(); cleanup2(); };
-  }, [recalcP1, recalcP2, gameState, gameMode]);
+  }, [recalcP1, recalcP2, gameState, gameMode, fullScreen]);
 
   return (
     <div style={{ minHeight: "100vh", background: COLORS.bg, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", fontFamily: "Oswald, sans-serif", padding: isMobile && isLandscape ? "4px 8px" : "16px 8px", paddingTop: isMobile && isLandscape ? 4 : 60 }}>
       <Helmet>
-        <title>Slime Soccer – Slime Cup Edition | Trivial Sports</title>
-        <meta name="description" content="Play classic slime soccer with 65 nations. Pick your country, score goals, and compete in this retro arcade game." />
-        <meta property="og:title" content="Slime Soccer – Slime Cup Edition | Trivial Sports" />
-        <meta property="og:description" content="Play classic slime soccer with 65 nations. Pick your country, score goals, and compete in this retro arcade game." />
+        <title>Slime Soccer | Trivial Sports</title>
+        <meta name="description" content="Play classic slime soccer as any of 249 countries and territories. Pick your flag, score goals and beat the CPU or a friend." />
+        <meta property="og:title" content="Slime Soccer | Trivial Sports" />
+        <meta property="og:description" content="Play classic slime soccer as any of 249 countries and territories. Pick your flag, score goals and beat the CPU or a friend." />
         <meta property="og:url" content="https://trivialsports.com/games/slime-soccer" />
         <meta property="og:type" content="website" />
         <meta property="og:image" content="https://trivialsports.com/slime-soccer-og.png" />
         <meta name="twitter:card" content="summary_large_image" />
         <link rel="canonical" href="https://trivialsports.com/games/slime-soccer" />
       </Helmet>
-      <style>{`@keyframes trophy-pulse { 0%, 100% { transform: scale(1); opacity: 0.7; } 50% { transform: scale(1.25); opacity: 1; } }`}</style>
       <link href="https://fonts.googleapis.com/css2?family=Oswald:wght@400;500;700&display=swap" rel="stylesheet" />
       {!(isMobile && isLandscape) && (
       <div style={{ textAlign: "center", marginBottom: 8, position: "relative", width: "100%", maxWidth: G.WIDTH + 16 }}>
-        {league === "worldcup" && gameMode === "1p" && (gameState === "menu" || gameState === "gameover") && !showTournamentUI && !showCabinet && (
-          <div style={{ position: "absolute", left: 0, top: 0, zIndex: 10 }}>
-            <button onClick={() => setShowTrophyMenu(p => !p)} style={{ background: "none", border: "none", cursor: "pointer", fontSize: 28, animation: "trophy-pulse 2s ease-in-out infinite", padding: 4 }} title="World Cup Menu">
-              {"🏆"}
-            </button>
-            {showTrophyMenu && (<>
-              <div onClick={() => setShowTrophyMenu(false)} style={{ position: "fixed", top: 0, left: 0, right: 0, bottom: 0, zIndex: 8 }}></div>
-              <div style={{ position: "absolute", top: 40, left: 0, background: COLORS.ground, border: `1px solid ${COLORS.score}44`, borderRadius: 8, padding: 6, display: "flex", flexDirection: "column", gap: 4, minWidth: 200, boxShadow: "0 4px 16px rgba(0,0,0,0.5)", zIndex: 9 }}>
-                {tournament && tournament.screen !== "select" && tournament.screen !== "draw" ? (<>
-                  <button onClick={() => { setShowTrophyMenu(false); setShowTournamentUIWrapped(true); }} style={{ padding: "10px 14px", fontSize: 14, fontWeight: 700, fontFamily: "Oswald, sans-serif", background: "none", border: "none", borderRadius: 6, color: COLORS.score, cursor: "pointer", textAlign: "left", letterSpacing: 1, whiteSpace: "nowrap" }}>
-                    {"▶"} RESUME WORLD CUP
-                  </button>
-                  <div style={{ padding: "0 14px 6px", fontSize: 11, color: COLORS.dimText, textAlign: "left" }}>
-                    {tournament.playerTeam?.flag} {tournament.playerTeam?.name} - {tournament.bracket ? ({ r32: "Round of 32", r16: "Round of 16", qf: "Quarterfinals", sf: "Semifinals", final: "Final" })[tournament.bracket.round] : `Group Stage, MD${tournament.matchday}`}
-                  </div>
-                </>) : (
-                  <button onClick={() => { setShowTrophyMenu(false); setShowTournamentUIWrapped(true); updateTournament({ screen: "select", playerTeam: null }); }} style={{ padding: "10px 14px", fontSize: 14, fontWeight: 700, fontFamily: "Oswald, sans-serif", background: "none", border: "none", borderRadius: 6, color: COLORS.score, cursor: "pointer", textAlign: "left", letterSpacing: 1, whiteSpace: "nowrap" }}>
-                    PLAY 2026 WORLD CUP
-                  </button>
-                )}
-                <div style={{ height: 1, background: `${COLORS.groundLine}33`, margin: "2px 8px" }}></div>
-                <button onClick={() => { setShowTrophyMenu(false); setShowCabinet(true); }} style={{ padding: "10px 14px", fontSize: 14, fontWeight: 700, fontFamily: "Oswald, sans-serif", background: "none", border: "none", borderRadius: 6, color: COLORS.text, cursor: "pointer", textAlign: "left", letterSpacing: 1, whiteSpace: "nowrap" }}>
-                  TROPHY CABINET {trophyCabinet.length > 0 ? `(${trophyCabinet.length})` : ""}
-                </button>
-              </div>
-            </>)}
-          </div>
-        )}
         <div style={{ fontSize: 11, letterSpacing: 4, color: COLORS.dimText, textTransform: "uppercase", marginBottom: 2 }}>TrivialSports.com</div>
         <h1 style={{ fontSize: 26, fontWeight: 700, color: COLORS.score, margin: 0, lineHeight: 1 }}>SLIME ⚽ SOCCER</h1>
-        <div style={{ fontSize: 12, color: "#d4a84377", letterSpacing: 3, marginTop: 2 }}>{league === "pl" ? "PREMIER LEAGUE EDITION" : "SLIME CUP EDITION"}</div>
-      </div>
-      )}
-
-      {/* Trophy Cabinet */}
-      {showCabinet && (
-        <div style={{ position: "fixed", top: 0, left: 0, right: 0, bottom: 0, zIndex: 999, background: COLORS.bg, overflow: "auto", paddingTop: 20, paddingLeft: 10, paddingRight: 10, paddingBottom: 40, fontFamily: "Oswald, sans-serif" }}>
-          <div style={{ maxWidth: 600, margin: "0 auto", textAlign: "center" }}>
-            <button onClick={() => setShowCabinet(false)} style={{ background: "none", border: "none", color: COLORS.dimText, fontFamily: "Oswald, sans-serif", fontSize: 14, cursor: "pointer", letterSpacing: 2, padding: "4px 8px", marginBottom: 8, display: "block", textAlign: "left" }}>
-              {"← BACK TO MENU"}
-            </button>
-            <div style={{ padding: "30px 0 40px" }}>
-              <div style={{ fontSize: isMobile ? 20 : 26, fontWeight: 700, color: COLORS.score }}>TROPHY CABINET</div>
-              <div style={{ height: 30 }}></div>
-              <div style={{ fontSize: 14, color: COLORS.dimText }}>Your World Cup victories</div>
-            </div>
-            {trophyCabinet.length === 0 ? (
-              <div style={{ padding: "40px 20px", color: COLORS.dimText, fontSize: 16 }}>
-                No trophies yet. Win the 2026 World Cup to add your first!
-              </div>
-            ) : (
-              <div style={{ display: "grid", gridTemplateColumns: `repeat(${isMobile ? 3 : 4}, 1fr)`, gap: 12 }}>
-                {[...trophyCabinet].reverse().map((t, i) => (
-                  <div key={i} style={{ background: COLORS.ground, border: `1px solid ${COLORS.score}33`, borderRadius: 10, padding: "16px 8px", display: "flex", flexDirection: "column", alignItems: "center", gap: 6 }}>
-                    <div style={{ fontSize: 32 }}>{"🏆"}</div>
-                    <div style={{ fontSize: 28 }}>{t.flag}</div>
-                    <div style={{ fontSize: 11, color: COLORS.text, fontWeight: 700, lineHeight: 1.2 }}>{t.name}</div>
-                    <div style={{ fontSize: 10, color: COLORS.dimText }}>{t.date}</div>
-                  </div>
-                ))}
-              </div>
-            )}
-          </div>
-        </div>
-      )}
-
-      {/* League selector */}
-      {!(isMobile && isLandscape) && (
-      <div style={{ display: "flex", gap: 0, marginBottom: 8, borderRadius: 8, overflow: "hidden", border: "1px solid rgba(212,168,67,0.27)" }}>
-        {[
-          { key: "worldcup", label: "WORLD CUP", color: "#d4a843" },
-          { key: "pl", label: "PREMIER LEAGUE", color: "#9b59b6" },
-        ].map(lg => {
-          const active = league === lg.key;
-          return (
-            <button key={lg.key} onClick={() => {
-              if (league !== lg.key) {
-                setLeague(lg.key);
-                const t = lg.key === "pl" ? PL_TEAMS : COUNTRIES;
-                const i = Math.floor(Math.random() * t.length);
-                let j; do { j = Math.floor(Math.random() * t.length); } while (j === i);
-                setP1Country(t[i]);
-                setP2Country(t[j]);
-                initGame();
-                setGameState("menu");
-              }
-            }} style={{
-              background: active ? lg.color + "22" : "transparent",
-              border: "none", borderRight: "1px solid rgba(212,168,67,0.2)",
-              padding: "7px 18px", cursor: "pointer",
-              color: active ? lg.color : COLORS.dimText,
-              fontFamily: "Oswald, sans-serif", fontSize: 11, fontWeight: 700,
-              letterSpacing: 2, transition: "all 0.15s ease", outline: "none",
-            }}>{lg.label}</button>
-          );
-        })}
       </div>
       )}
 
@@ -1849,18 +1643,7 @@ export default function SlimeSoccer() {
       }}>
         <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
           <span style={{ color: COLORS.dimText, fontSize: 12, letterSpacing: 1 }}>YOU</span>
-          <select
-            value={p1Country.name}
-            onChange={(e) => {
-              const c = teams.find(c => c.name === e.target.value);
-              if (c) setP1Country(c);
-            }}
-            style={{ ...selectStyle, borderColor: p1Country.primary + "88" }}
-          >
-            {teams.map(c => (
-              <option key={c.name} value={c.name}>{c.flag} {c.name}</option>
-            ))}
-          </select>
+          <CountryPicker value={p1Country} onChange={setP1Country} teams={teams} style={{ ...selectStyle, borderColor: p1Country.primary + "88" }} />
         </div>
         <button
           onClick={() => {
@@ -1883,18 +1666,7 @@ export default function SlimeSoccer() {
           <span>RANDOM</span>
         </button>
         <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-          <select
-            value={p2Country.name}
-            onChange={(e) => {
-              const c = teams.find(c => c.name === e.target.value);
-              if (c) setP2Country(c);
-            }}
-            style={{ ...selectStyle, borderColor: p2Country.primary + "88" }}
-          >
-            {teams.map(c => (
-              <option key={c.name} value={c.name}>{c.flag} {c.name}</option>
-            ))}
-          </select>
+          <CountryPicker value={p2Country} onChange={setP2Country} teams={teams} style={{ ...selectStyle, borderColor: p2Country.primary + "88" }} />
           <span style={{ color: COLORS.dimText, fontSize: 12, letterSpacing: 1 }}>{gameMode === "2p" ? "P2" : "CPU"}</span>
         </div>
       </div>
@@ -1909,33 +1681,11 @@ export default function SlimeSoccer() {
         <div style={{ display: "flex", flexDirection: "column", gap: 8, flex: 1 }}>
           <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
             <span style={{ color: COLORS.dimText, fontSize: 11, letterSpacing: 1, width: 30, textAlign: "right" }}>YOU</span>
-            <select
-              value={p1Country.name}
-              onChange={(e) => {
-                const c = teams.find(c => c.name === e.target.value);
-                if (c) setP1Country(c);
-              }}
-              style={{ ...selectStyle, borderColor: p1Country.primary + "88", flex: 1, minWidth: 0 }}
-            >
-              {teams.map(c => (
-                <option key={c.name} value={c.name}>{c.flag} {c.name}</option>
-              ))}
-            </select>
+            <CountryPicker value={p1Country} onChange={setP1Country} teams={teams} style={{ ...selectStyle, borderColor: p1Country.primary + "88", flex: 1, minWidth: 0 }} />
           </div>
           <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
             <span style={{ color: COLORS.dimText, fontSize: 11, letterSpacing: 1, width: 30, textAlign: "right" }}>CPU</span>
-            <select
-              value={p2Country.name}
-              onChange={(e) => {
-                const c = teams.find(c => c.name === e.target.value);
-                if (c) setP2Country(c);
-              }}
-              style={{ ...selectStyle, borderColor: p2Country.primary + "88", flex: 1, minWidth: 0 }}
-            >
-              {teams.map(c => (
-                <option key={c.name} value={c.name}>{c.flag} {c.name}</option>
-              ))}
-            </select>
+            <CountryPicker value={p2Country} onChange={setP2Country} teams={teams} style={{ ...selectStyle, borderColor: p2Country.primary + "88", flex: 1, minWidth: 0 }} />
           </div>
         </div>
         <button
@@ -1983,376 +1733,34 @@ export default function SlimeSoccer() {
       </div>
 
       <div ref={containerRef} style={{ width: "100%", maxWidth: G.WIDTH + 16, display: "flex", flexDirection: "column", alignItems: "center" }}>
-        <div style={{ border: `2px solid ${COLORS.groundLine}33`, borderRadius: 8, overflow: "hidden", boxShadow: "0 0 40px rgba(212,168,67,0.1)", lineHeight: 0 }}>
+        <div style={fullScreen
+          ? { position: "fixed", inset: 0, zIndex: 2000, background: COLORS.bg, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", lineHeight: 0 }
+          : { border: `2px solid ${COLORS.groundLine}33`, borderRadius: 8, overflow: "hidden", boxShadow: "0 0 40px rgba(212,168,67,0.1)", lineHeight: 0 }}>
 
-      {/* Tournament UI overlay */}
-      {tournament && showTournamentUI && tournament.screen !== "playing" && gameState !== "countdown" && gameState !== "playing" && gameState !== "scored" && (
-        <div style={{ position: "fixed", top: 0, left: 0, right: 0, bottom: 0, zIndex: 999, background: COLORS.bg, overflow: "auto", paddingTop: 20, paddingLeft: 10, paddingRight: 10, paddingBottom: 40, fontFamily: "Oswald, sans-serif" }}>
-          <div style={{ maxWidth: 800, margin: "0 auto", textAlign: "center" }}>
-          {/* Exit/back button */}
-          <button onClick={() => {
-            if (tournament.screen === "select" || tournament.screen === "draw") {
-              updateTournament(null);
-            }
-            setShowTournamentUIWrapped(false);
-            setShowTrophyMenu(false);
-          }} style={{ background: "none", border: "none", color: COLORS.dimText, fontFamily: "Oswald, sans-serif", fontSize: 14, cursor: "pointer", letterSpacing: 2, padding: "4px 8px", marginBottom: 8, display: "block", textAlign: "left" }}>
-            {"← BACK TO MENU"}
-          </button>
+          <canvas ref={canvasRef} width={G.WIDTH} height={G.HEIGHT}
+            style={{ width: G.WIDTH * (fullScreen ? fsScale : canvasScale), height: G.HEIGHT * (fullScreen ? fsScale : canvasScale), display: "block" }}
+            onClick={isMobile ? startOrPrompt : startGame} />
 
-          {/* TEAM SELECTION */}
-          {tournament.screen === "select" && (
-            <div style={{ maxWidth: 700, width: "100%", textAlign: "center", margin: "0 auto" }}>
-              <div style={{ padding: "30px 0 40px" }}>
-                <div style={{ fontSize: isMobile ? 20 : 26, fontWeight: 700, color: COLORS.score }}>{"🏆"} 2026 WORLD CUP {"🏆"}</div>
-                <div style={{ height: 30 }}></div>
-                <div style={{ fontSize: 14, color: COLORS.dimText }}>Choose your team for the tournament</div>
+          {fullScreen && (
+            /* Control bar under the field: move left, pause/menu in the middle, jump right */
+            <div ref={controlsRef} style={{ height: FS_BAR, width: "100%", display: "flex", alignItems: "center", justifyContent: "space-between", padding: "0 16px", boxSizing: "border-box", touchAction: "none", userSelect: "none", WebkitUserSelect: "none" }}>
+              <div style={{ display: "flex", gap: 12, visibility: gameState === "gameover" || gameMode === "sim" ? "hidden" : "visible" }}>
+                <div data-action="left" style={{ ...ghost, width: 64, height: 60, borderRadius: 12 }}>◀</div>
+                <div data-action="right" style={{ ...ghost, width: 64, height: 60, borderRadius: 12 }}>▶</div>
               </div>
-              <div style={{ display: "grid", gridTemplateColumns: `repeat(${isMobile ? 3 : 5}, 1fr)`, gap: 8 }}>
-                {getWCTeams().sort((a, b) => a.name.localeCompare(b.name)).map(c => (
-                  <button key={c.name} onClick={() => initTournament(c)} style={{
-                    background: tournament.playerTeam?.name === c.name ? COLORS.score + "33" : COLORS.ground,
-                    border: `1px solid ${tournament.playerTeam?.name === c.name ? COLORS.score : COLORS.groundLine}55`,
-                    borderRadius: 6, padding: isMobile ? "8px 6px" : "8px 10px", cursor: "pointer",
-                    color: tournament.playerTeam?.name === c.name ? COLORS.score : COLORS.text, fontFamily: "Oswald, sans-serif", fontSize: isMobile ? 12 : 14,
-                    display: "flex", alignItems: "center", gap: 4, overflow: "hidden", whiteSpace: "nowrap",
-                  }}><span style={{ fontSize: isMobile ? 14 : 18, flexShrink: 0 }}>{c.flag}</span><span style={{ overflow: "hidden", textOverflow: "ellipsis" }}>{c.name}</span></button>
-                ))}
-              </div>
-            </div>
-          )}
-
-          {/* GROUP DRAW */}
-          {tournament.screen === "draw" && (
-            <div style={{ maxWidth: 800, width: "100%", textAlign: "center" }}>
-              <div style={{ padding: "30px 0 40px" }}>
-                <div style={{ fontSize: isMobile ? 20 : 26, fontWeight: 700, color: COLORS.score }}>{"🏆"} 2026 WORLD CUP GROUPS {"🏆"}</div>
-                <div style={{ height: 30 }}></div>
-                <div style={{ fontSize: 14, color: COLORS.dimText }}>48 teams in 12 groups</div>
-              </div>
-              <div style={{ display: "grid", gridTemplateColumns: `repeat(auto-fill, minmax(${isMobile ? 140 : 180}px, 1fr))`, gap: isMobile ? 8 : 12 }}>
-                {tournament.groups.map((g, gi) => {
-                  const isPlayerGroup = gi === tournament.playerGroup;
-                  return (
-                    <div key={gi} style={{ background: isPlayerGroup ? COLORS.score + "15" : COLORS.ground, border: `1px solid ${isPlayerGroup ? COLORS.score + "55" : COLORS.groundLine + "33"}`, borderRadius: 8, padding: "10px 12px" }}>
-                      <div style={{ fontWeight: 700, fontSize: 14, color: isPlayerGroup ? COLORS.score : COLORS.dimText, marginBottom: 8 }}>GROUP {g.name}</div>
-                      {g.teams.map(t => (
-                        <div key={t.name} style={{ fontSize: 14, color: t.name === tournament.playerTeam.name ? COLORS.score : COLORS.text, padding: "3px 0", fontWeight: t.name === tournament.playerTeam.name ? 700 : 400, lineHeight: 1.4 }}>
-                          {t.flag} {t.name}
-                        </div>
-                      ))}
-                    </div>
-                  );
-                })}
-              </div>
-              <button onClick={() => updateTournament({ ...tournament, screen: "groups" })} style={{ marginTop: 20, padding: "12px 40px", fontSize: 18, fontWeight: 700, fontFamily: "Oswald, sans-serif", background: COLORS.score + "22", border: `1px solid ${COLORS.score}55`, borderRadius: 8, color: COLORS.score, cursor: "pointer", letterSpacing: 2 }}>BEGIN GROUP STAGE</button>
-            </div>
-          )}
-
-          {/* GROUP STAGE */}
-          {(tournament.screen === "groups" || tournament.screen === "groupResult") && (
-            <div style={{ maxWidth: 800, width: "100%", textAlign: "center" }}>
-              <div style={{ padding: "30px 0 40px" }}>
-                <div style={{ fontSize: isMobile ? 20 : 24, fontWeight: 700, color: COLORS.score }}>
-                  {tournament.screen === "groupResult" ? `MATCHDAY ${tournament.matchday} RESULTS` : `MATCHDAY ${tournament.matchday} OF 3`}
-                </div>
-                <div style={{ height: 30 }}></div>
-                <div style={{ fontSize: isMobile ? 12 : 14, color: COLORS.dimText }}>
-                  {tournament.playerTeam.flag} {tournament.playerTeam.name} - Group {tournament.groups[tournament.playerGroup].name}
-                </div>
-              </div>
-
-              {/* Player's group table */}
-              {(() => {
-                const g = tournament.groups[tournament.playerGroup];
-                const st = calcStandings(g);
-                const playerMatch = g.matches.find(m => m.matchday === tournament.matchday &&
-                  (m.team1.name === tournament.playerTeam.name || m.team2.name === tournament.playerTeam.name));
-                const cellPad = isMobile ? "8px 6px" : "12px 14px";
-                const hdrPad = isMobile ? "6px 6px" : "10px 14px";
-                const tblFont = isMobile ? 13 : 15;
-                return (
-                  <div style={{ marginBottom: 24 }}>
-                    <table style={{ width: "100%", borderCollapse: "separate", borderSpacing: "0 4px", fontSize: tblFont, color: COLORS.text, marginBottom: 20 }}>
-                      <thead><tr>
-                        <th style={{ textAlign: "left", padding: hdrPad, color: COLORS.dimText, borderBottom: `1px solid ${COLORS.groundLine}44` }}>Team</th>
-                        <th style={{ padding: hdrPad, color: COLORS.dimText, borderBottom: `1px solid ${COLORS.groundLine}44` }}>P</th>
-                        <th style={{ padding: hdrPad, color: COLORS.dimText, borderBottom: `1px solid ${COLORS.groundLine}44` }}>W</th>
-                        <th style={{ padding: hdrPad, color: COLORS.dimText, borderBottom: `1px solid ${COLORS.groundLine}44` }}>L</th>
-                        <th style={{ padding: hdrPad, color: COLORS.dimText, borderBottom: `1px solid ${COLORS.groundLine}44` }}>GF</th>
-                        <th style={{ padding: hdrPad, color: COLORS.dimText, borderBottom: `1px solid ${COLORS.groundLine}44` }}>GA</th>
-                        <th style={{ padding: hdrPad, color: COLORS.dimText, borderBottom: `1px solid ${COLORS.groundLine}44` }}>GD</th>
-                        <th style={{ padding: hdrPad, color: COLORS.score, borderBottom: `1px solid ${COLORS.groundLine}44` }}>PTS</th>
-                      </tr></thead>
-                      <tbody>{st.map((r, ri) => (
-                        <tr key={r.team.name} style={{ background: ri < 2 ? COLORS.score + "0a" : "transparent" }}>
-                          <td style={{ textAlign: "left", padding: cellPad, fontWeight: r.team.name === tournament.playerTeam.name ? 700 : 400, color: r.team.name === tournament.playerTeam.name ? COLORS.score : COLORS.text, whiteSpace: "nowrap" }}>{r.team.flag} {r.team.name}</td>
-                          <td style={{ padding: cellPad, textAlign: "center" }}>{r.p}</td>
-                          <td style={{ padding: cellPad, textAlign: "center" }}>{r.w}</td>
-                          <td style={{ padding: cellPad, textAlign: "center" }}>{r.l}</td>
-                          <td style={{ padding: cellPad, textAlign: "center" }}>{r.gf}</td>
-                          <td style={{ padding: cellPad, textAlign: "center" }}>{r.ga}</td>
-                          <td style={{ padding: cellPad, textAlign: "center", color: r.gd > 0 ? "#6aff6a" : r.gd < 0 ? "#ff6a6a" : COLORS.dimText }}>{r.gd > 0 ? "+" : ""}{r.gd}</td>
-                          <td style={{ padding: cellPad, textAlign: "center", fontWeight: 700, color: COLORS.score }}>{r.pts}</td>
-                        </tr>
-                      ))}</tbody>
-                    </table>
-
-                    {/* Matchday results */}
-                    <div style={{ fontSize: isMobile ? 14 : 16, color: COLORS.dimText, marginBottom: 14, marginTop: 24 }}>MATCHDAY {tournament.matchday} FIXTURES</div>
-                    {g.matches.filter(m => m.matchday === tournament.matchday).map((m, mi) => (
-                      <div key={mi} style={{ display: "flex", justifyContent: "center", alignItems: "center", gap: isMobile ? 6 : 12, padding: isMobile ? "8px 0" : "10px 0", fontSize: isMobile ? 14 : 16, color: COLORS.text }}>
-                        <span style={{ minWidth: isMobile ? 80 : 120, textAlign: "right", fontWeight: m.team1.name === tournament.playerTeam.name ? 700 : 400, color: m.team1.name === tournament.playerTeam.name ? COLORS.score : COLORS.text }}>{m.team1.flag} {m.team1.name}</span>
-                        <span style={{ color: COLORS.dimText, minWidth: isMobile ? 40 : 56, textAlign: "center", fontWeight: 700, fontSize: isMobile ? 16 : 18 }}>{m.played ? `${m.score1} - ${m.score2}` : "vs"}</span>
-                        <span style={{ minWidth: isMobile ? 80 : 120, textAlign: "left", fontWeight: m.team2.name === tournament.playerTeam.name ? 700 : 400, color: m.team2.name === tournament.playerTeam.name ? COLORS.score : COLORS.text }}>{m.team2.flag} {m.team2.name}</span>
-                      </div>
-                    ))}
-                  </div>
-                );
-              })()}
-
-              {/* Action buttons */}
-              {tournament.screen === "groups" && (() => {
-                const pm = getPlayerMatch(tournament);
-                if (!pm) return null;
-                const opp = pm.team1.name === tournament.playerTeam.name ? pm.team2 : pm.team1;
-                return (
-                  <button onClick={() => {
-                    updateTournament({ ...tournament, screen: "playing" });
-                    startTournamentMatch(tournament, pm.team1, pm.team2);
-                  }} style={{ marginTop: 12, padding: "14px 40px", fontSize: 20, fontWeight: 700, fontFamily: "Oswald, sans-serif", background: COLORS.score + "22", border: `1px solid ${COLORS.score}55`, borderRadius: 8, color: COLORS.score, cursor: "pointer", letterSpacing: 2 }}>
-                    PLAY vs {opp.flag} {opp.name.toUpperCase()}
-                  </button>
-                );
-              })()}
-
-              {tournament.screen === "groupResult" && tournament.matchday < 3 && (
-                <button onClick={() => updateTournament({ ...tournament, screen: "groups", matchday: tournament.matchday + 1 })} style={{ marginTop: 16, padding: "12px 36px", fontSize: 18, fontWeight: 700, fontFamily: "Oswald, sans-serif", background: COLORS.score + "22", border: `1px solid ${COLORS.score}55`, borderRadius: 8, color: COLORS.score, cursor: "pointer", letterSpacing: 2 }}>
-                  NEXT MATCHDAY
-                </button>
-              )}
-
-              {/* Other groups (collapsed) */}
-              <div style={{ marginTop: 20, fontSize: 13, color: COLORS.dimText, marginBottom: 8 }}>OTHER GROUPS</div>
-              <div style={{ display: "grid", gridTemplateColumns: `repeat(auto-fill, minmax(${isMobile ? 140 : 180}px, 1fr))`, gap: isMobile ? 8 : 10 }}>
-                {tournament.groups.filter((_, i) => i !== tournament.playerGroup).map((g, gi) => {
-                  const st = calcStandings(g);
-                  return (
-                    <div key={gi} style={{ background: COLORS.ground, borderRadius: 6, padding: "8px 10px", fontSize: 13 }}>
-                      <div style={{ fontWeight: 700, color: COLORS.dimText, marginBottom: 6 }}>GROUP {g.name}</div>
-                      {st.map(r => (
-                        <div key={r.team.name} style={{ display: "flex", justifyContent: "space-between", padding: "2px 4px", color: COLORS.text, lineHeight: 1.4 }}>
-                          <span>{r.team.flag} {r.team.name}</span>
-                          <span style={{ color: COLORS.score, fontWeight: 700 }}>{r.pts}</span>
-                        </div>
-                      ))}
-                    </div>
-                  );
-                })}
-              </div>
-            </div>
-          )}
-
-          {/* QUALIFICATION RESULTS */}
-          {tournament.screen === "qualify" && (() => {
-            const qualified = getQualifiedTeams(tournament.groups);
-            const playerIn = qualified.some(q => q.team.name === tournament.playerTeam.name);
-            return (
-              <div style={{ maxWidth: 800, width: "100%", textAlign: "center" }}>
-                <div style={{ padding: "30px 0 40px" }}>
-                  <div style={{ fontSize: isMobile ? 22 : 28, fontWeight: 700, color: COLORS.score }}>GROUP STAGE COMPLETE</div>
-                  <div style={{ height: 30 }}></div>
-                  <div style={{ fontSize: 18, color: playerIn ? "#6aff6a" : "#ff6a6a", fontWeight: 700 }}>
-                    {playerIn ? `${tournament.playerTeam.flag} ${tournament.playerTeam.name.toUpperCase()} QUALIFIED!` : `${tournament.playerTeam.flag} ${tournament.playerTeam.name.toUpperCase()} ELIMINATED`}
-                  </div>
-                </div>
-                {playerIn ? (
-                  <button onClick={() => {
-                    const bracket = buildBracket(qualified, tournament.playerTeam);
-                    bracket._playerTeam = tournament.playerTeam.name;
-                    updateTournament({ ...tournament, bracket, screen: "bracket" });
-                  }} style={{ padding: "14px 40px", fontSize: 20, fontWeight: 700, fontFamily: "Oswald, sans-serif", background: COLORS.score + "22", border: `1px solid ${COLORS.score}55`, borderRadius: 8, color: COLORS.score, cursor: "pointer", letterSpacing: 2 }}>
-                    VIEW KNOCKOUT BRACKET
-                  </button>
-                ) : (
-                  <button onClick={() => { updateTournament(null); setShowTournamentUIWrapped(false); }} style={{ padding: "12px 36px", fontSize: 16, fontWeight: 700, fontFamily: "Oswald, sans-serif", background: COLORS.ground, border: `1px solid ${COLORS.groundLine}55`, borderRadius: 8, color: COLORS.text, cursor: "pointer" }}>
-                    BACK TO MENU
-                  </button>
+              <div style={{ display: "flex", gap: 10 }}>
+                {gameState !== "gameover" && (
+                  <button data-action="pause" onClick={() => { pausedRef.current = !pausedRef.current; setPaused(pausedRef.current); }}
+                    style={{ ...ghost, width: 44, height: 44, borderRadius: 22, fontSize: 14 }}>{paused ? "▶" : "⏸"}</button>
                 )}
+                <button onClick={() => { pausedRef.current = false; setPaused(false); setGameState("menu"); }}
+                  style={{ ...ghost, width: "auto", height: 44, borderRadius: 22, padding: "0 16px", fontSize: 12, letterSpacing: 1.5 }}>MENU</button>
               </div>
-            );
-          })()}
-
-          {/* KNOCKOUT BRACKET */}
-          {tournament.screen === "bracket" && tournament.bracket && (() => {
-            const b = tournament.bracket;
-            const roundLabels = { r32: "ROUND OF 32", r16: "ROUND OF 16", qf: "QUARTER-FINALS", sf: "SEMI-FINALS", final: "FINAL" };
-            const curMatches = b[b.round] || [];
-            const pm = b.playerIdx >= 0 ? curMatches[b.playerIdx] : null;
-            const opp = pm ? (pm.team1.name === tournament.playerTeam.name ? pm.team2 : pm.team1) : null;
-            return (
-              <div style={{ maxWidth: 800, width: "100%", textAlign: "center" }}>
-                <div style={{ padding: "30px 0 40px" }}>
-                  <div style={{ fontSize: isMobile ? 22 : 28, fontWeight: 700, color: COLORS.score }}>{roundLabels[b.round]}</div>
-                  <div style={{ height: 30 }}></div>
-                  <div style={{ fontSize: 13, color: COLORS.dimText }}>
-                    {curMatches.length} matches this round
-                  </div>
-                </div>
-                <div style={{ display: "flex", flexDirection: "column", gap: 6, alignItems: "center", marginBottom: 16 }}>
-                  {curMatches.map((m, mi) => {
-                    if (!m) return null;
-                    const isPlayerMatch = mi === b.playerIdx;
-                    const w = m.played ? (m.score1 > m.score2 ? m.team1.name : m.team2.name) : null;
-                    return (
-                      <div key={mi} style={{ display: "flex", alignItems: "center", gap: 8, padding: "6px 12px", borderRadius: 6, fontSize: 14, background: isPlayerMatch ? COLORS.score + "15" : COLORS.ground, border: `1px solid ${isPlayerMatch ? COLORS.score + "44" : COLORS.groundLine + "22"}`, minWidth: 280 }}>
-                        <span style={{ flex: 1, textAlign: "right", fontWeight: w === m.team1.name ? 700 : 400, color: m.team1.name === tournament.playerTeam.name ? COLORS.score : w && w !== m.team1.name ? COLORS.dimText : COLORS.text }}>{m.team1.flag} {m.team1.name}</span>
-                        <span style={{ color: COLORS.dimText, fontWeight: 700, minWidth: 44, textAlign: "center" }}>{m.played ? `${m.score1}-${m.score2}` : "vs"}</span>
-                        <span style={{ flex: 1, textAlign: "left", fontWeight: w === m.team2.name ? 700 : 400, color: m.team2.name === tournament.playerTeam.name ? COLORS.score : w && w !== m.team2.name ? COLORS.dimText : COLORS.text }}>{m.team2.flag} {m.team2.name}</span>
-                      </div>
-                    );
-                  })}
-                </div>
-                {pm && !pm.played && opp && (
-                  <button onClick={() => {
-                    updateTournament({ ...tournament, screen: "playing" });
-                    startTournamentMatch(tournament, pm.team1, pm.team2);
-                  }} style={{ padding: "14px 40px", fontSize: 20, fontWeight: 700, fontFamily: "Oswald, sans-serif", background: COLORS.score + "22", border: `1px solid ${COLORS.score}55`, borderRadius: 8, color: COLORS.score, cursor: "pointer", letterSpacing: 2 }}>
-                    PLAY vs {opp.flag} {opp.name.toUpperCase()}
-                  </button>
-                )}
-              </div>
-            );
-          })()}
-
-          {/* ELIMINATED */}
-          {tournament.screen === "eliminated" && (
-            <div style={{ textAlign: "center" }}>
-              <div style={{ padding: "30px 0 20px" }}>
-                <div style={{ fontSize: 48 }}>{tournament.playerTeam.flag}</div>
-              </div>
-              <div style={{ fontSize: isMobile ? 22 : 28, fontWeight: 700, color: "#ff6a6a" }}>ELIMINATED</div>
-              <div style={{ height: 20 }}></div>
-              <div style={{ fontSize: 16, color: COLORS.dimText }}>{tournament.playerTeam.name} knocked out in the {({ r32: "Round of 32", r16: "Round of 16", qf: "Quarter-Finals", sf: "Semi-Finals", final: "Final" })[tournament.bracket?.round] || "Group Stage"}</div>
-              <div style={{ height: 30 }}></div>
-              <button onClick={() => { updateTournament(null); setShowTournamentUIWrapped(false); }} style={{ padding: "12px 36px", fontSize: 16, fontWeight: 700, fontFamily: "Oswald, sans-serif", background: COLORS.ground, border: `1px solid ${COLORS.groundLine}55`, borderRadius: 8, color: COLORS.text, cursor: "pointer" }}>
-                BACK TO MENU
-              </button>
+              <div data-action="jump" style={{ ...ghost, width: 120, height: 60, borderRadius: 12, fontSize: 18, letterSpacing: 1, visibility: gameState === "gameover" || gameMode === "sim" ? "hidden" : "visible" }}>JUMP</div>
             </div>
           )}
-
-          {/* CHAMPION */}
-          {tournament.screen === "champion" && (() => {
-            const confettiColors = ["#d4a843", "#f5d77a", "#ffffff", "#e8c252", "#ffd700", tournament.playerTeam.primary, tournament.playerTeam.highlight || tournament.playerTeam.primary];
-            return (
-            <div style={{ textAlign: "center", display: "flex", flexDirection: "column", alignItems: "center", minHeight: "85vh", justifyContent: "center", position: "relative", overflow: "hidden" }}>
-              <style>{`
-                @keyframes confetti-fall { 0% { transform: translateY(-10vh) rotate(0deg); opacity: 1; } 100% { transform: translateY(95vh) rotate(720deg); opacity: 0.6; } }
-                @keyframes trophy-entrance { 0% { transform: scale(0) rotate(-30deg); opacity: 0; } 50% { transform: scale(1.3) rotate(5deg); opacity: 1; } 70% { transform: scale(0.95) rotate(-2deg); } 100% { transform: scale(1) rotate(0deg); opacity: 1; } }
-                @keyframes glow-pulse { 0%, 100% { text-shadow: 0 0 20px #d4a84366, 0 0 40px #d4a84322; } 50% { text-shadow: 0 0 40px #d4a843aa, 0 0 80px #d4a84355, 0 0 120px #d4a84322; } }
-                @keyframes flag-pop { 0% { transform: scale(0); opacity: 0; } 60% { transform: scale(1.2); opacity: 1; } 100% { transform: scale(1); } }
-                @keyframes text-rise { 0% { transform: translateY(30px); opacity: 0; } 100% { transform: translateY(0); opacity: 1; } }
-                @keyframes star-burst { 0% { transform: scale(0) rotate(0deg); opacity: 0; } 50% { transform: scale(1.2) rotate(180deg); opacity: 1; } 100% { transform: scale(1) rotate(360deg); opacity: 0.7; } }
-                @keyframes shimmer { 0% { background-position: -200% center; } 100% { background-position: 200% center; } }
-              `}</style>
-
-              {/* Confetti */}
-              {Array.from({ length: 40 }).map((_, i) => (
-                <div key={i} style={{
-                  position: "absolute", top: -10, left: `${Math.random() * 100}%`,
-                  width: Math.random() * 8 + 4, height: Math.random() * 12 + 6,
-                  background: confettiColors[i % confettiColors.length],
-                  borderRadius: Math.random() > 0.5 ? "50%" : "2px",
-                  animation: `confetti-fall ${3 + Math.random() * 4}s linear ${Math.random() * 2}s infinite`,
-                  opacity: 0.8, zIndex: 0,
-                }}></div>
-              ))}
-
-              {/* Sparkle stars */}
-              {Array.from({ length: 8 }).map((_, i) => (
-                <div key={`star-${i}`} style={{
-                  position: "absolute",
-                  top: `${15 + Math.random() * 60}%`, left: `${10 + Math.random() * 80}%`,
-                  fontSize: Math.random() * 16 + 12, zIndex: 0,
-                  animation: `star-burst 2s ease-out ${0.5 + i * 0.3}s both`,
-                }}>{"✦"}</div>
-              ))}
-
-              {/* Flag */}
-              <div style={{ fontSize: isMobile ? 56 : 80, animation: "flag-pop 0.8s cubic-bezier(0.34, 1.56, 0.64, 1) 0.4s both", zIndex: 1 }}>
-                {tournament.playerTeam.flag}
-              </div>
-
-              <div style={{ height: 80 }}></div>
-
-              {/* Trophy */}
-              <div style={{ fontSize: isMobile ? 80 : 110, animation: "trophy-entrance 1.5s cubic-bezier(0.34, 1.56, 0.64, 1) 0.8s both, glow-pulse 3s ease-in-out 2.3s infinite", zIndex: 1, position: "relative" }}>
-                {"🏆"}
-              </div>
-
-              <div style={{ height: 50 }}></div>
-
-              {/* Title with shimmer */}
-              <div style={{
-                fontSize: isMobile ? 28 : 42, fontWeight: 700, zIndex: 1,
-                background: "linear-gradient(90deg, #d4a843 0%, #f5d77a 25%, #ffffff 50%, #f5d77a 75%, #d4a843 100%)",
-                backgroundSize: "200% auto",
-                WebkitBackgroundClip: "text", WebkitTextFillColor: "transparent",
-                backgroundClip: "text",
-                animation: "text-rise 0.8s ease-out 1.2s both, shimmer 3s linear 2s infinite",
-              }}>WORLD CHAMPIONS!</div>
-
-              <div style={{ height: 30 }}></div>
-
-              {/* Subtitle */}
-              <div style={{ fontSize: isMobile ? 16 : 20, color: COLORS.text, zIndex: 1, animation: "text-rise 0.8s ease-out 1.6s both" }}>
-                {tournament.playerTeam.name} wins the Slime Cup!
-              </div>
-
-              <div style={{ height: 50 }}></div>
-
-              {/* Buttons */}
-              <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 12, zIndex: 1, animation: "text-rise 0.8s ease-out 2s both" }}>
-                <button onClick={() => { setShowCabinet(true); setShowTournamentUIWrapped(false); updateTournament(null); }} style={{ padding: "12px 36px", fontSize: 16, fontWeight: 700, fontFamily: "Oswald, sans-serif", background: COLORS.score + "22", border: `1px solid ${COLORS.score}55`, borderRadius: 8, color: COLORS.score, cursor: "pointer" }}>
-                  TROPHY CABINET
-                </button>
-                <button onClick={() => { updateTournament(null); setShowTournamentUIWrapped(false); }} style={{ padding: "10px 30px", fontSize: 14, fontWeight: 700, fontFamily: "Oswald, sans-serif", background: "none", border: `1px solid ${COLORS.groundLine}55`, borderRadius: 8, color: COLORS.dimText, cursor: "pointer" }}>
-                  BACK TO MENU
-                </button>
-              </div>
-            </div>
-            );
-          })()}
-
-          {/* Reset tournament */}
-          {tournament.screen !== "select" && tournament.screen !== "draw" && tournament.screen !== "eliminated" && tournament.screen !== "champion" && (
-            <div style={{ marginTop: 40, textAlign: "center" }}>
-              {!resetConfirm ? (
-                <button onClick={() => setResetConfirm(true)} style={{ padding: "8px 24px", fontSize: 12, fontFamily: "Oswald, sans-serif", background: "none", border: `1px solid ${COLORS.groundLine}33`, borderRadius: 6, color: COLORS.dimText, cursor: "pointer", letterSpacing: 1, opacity: 0.6 }}>
-                  RESET TOURNAMENT
-                </button>
-              ) : (
-                <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 10 }}>
-                  <div style={{ fontSize: 13, color: "#ff6a6a", fontWeight: 700 }}>Reset all tournament progress?</div>
-                  <div style={{ display: "flex", gap: 12 }}>
-                    <button onClick={() => { updateTournament(null); setShowTournamentUIWrapped(false); setResetConfirm(false); }} style={{ padding: "8px 20px", fontSize: 13, fontFamily: "Oswald, sans-serif", background: "#ff6a6a22", border: "1px solid #ff6a6a55", borderRadius: 6, color: "#ff6a6a", cursor: "pointer", fontWeight: 700 }}>
-                      YES, RESET
-                    </button>
-                    <button onClick={() => setResetConfirm(false)} style={{ padding: "8px 20px", fontSize: 13, fontFamily: "Oswald, sans-serif", background: "none", border: `1px solid ${COLORS.groundLine}55`, borderRadius: 6, color: COLORS.dimText, cursor: "pointer" }}>
-                      CANCEL
-                    </button>
-                  </div>
-                </div>
-              )}
-            </div>
-          )}
-          </div>
         </div>
-      )}
-
-          <canvas ref={canvasRef} width={G.WIDTH} height={G.HEIGHT} style={{ width: G.WIDTH * canvasScale, height: G.HEIGHT * canvasScale, display: "block" }} onClick={startGame} />
-        </div>
-        {isMobile && (gameState === "playing" || gameState === "scored" || gameState === "countdown") && gameMode === "1p" && (
+        {isMobile && !fullScreen && (gameState === "playing" || gameState === "scored" || gameState === "countdown") && gameMode === "1p" && (
           <div ref={controlsRef} style={{ display: "flex", justifyContent: "space-between", alignItems: "center", padding: isLandscape ? "4px 8px" : "12px 8px", maxWidth: G.WIDTH, width: "100%", userSelect: "none", WebkitUserSelect: "none", touchAction: "none" }}>
             <div style={{ display: "flex", gap: 12 }}>
               <button data-action="left" style={mbtn}>◀</button>
@@ -2366,7 +1774,7 @@ export default function SlimeSoccer() {
             <button data-action="jump" style={{...mbtn,width:100,fontSize:22}}>JUMP</button>
           </div>
         )}
-        {isMobile && (gameState === "playing" || gameState === "scored" || gameState === "countdown") && gameMode === "2p" && (
+        {isMobile && !fullScreen && (gameState === "playing" || gameState === "scored" || gameState === "countdown") && gameMode === "2p" && (
           <div style={{ width: "100%", maxWidth: G.WIDTH, padding: isLandscape ? "4px 8px" : "8px 8px", userSelect: "none", WebkitUserSelect: "none" }}>
             {/* P1 controls */}
             <div ref={controlsRef} style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 6, touchAction: "none" }}>
@@ -2394,8 +1802,8 @@ export default function SlimeSoccer() {
             </div>
           </div>
         )}
-        {isMobile && (gameState === "menu" || gameState === "gameover") && !(tournament && showTournamentUI) && (<>
-          <button onClick={startGame} style={{ marginTop: 16, padding: "14px 40px", fontSize: 20, fontWeight: 700, fontFamily: "Oswald, sans-serif", background: COLORS.score, color: COLORS.bg, border: "none", borderRadius: 8, cursor: "pointer", letterSpacing: 2 }}>
+        {isMobile && (gameState === "menu" || gameState === "gameover") && (<>
+          <button onClick={startOrPrompt} style={{ marginTop: 16, padding: "14px 40px", fontSize: 20, fontWeight: 700, fontFamily: "Oswald, sans-serif", background: COLORS.score, color: COLORS.bg, border: "none", borderRadius: 8, cursor: "pointer", letterSpacing: 2 }}>
             {gameState === "menu" ? "START GAME" : "PLAY AGAIN"}
           </button>
 

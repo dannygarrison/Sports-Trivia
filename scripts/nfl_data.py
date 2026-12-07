@@ -290,6 +290,11 @@ HOF_COLLEGES = {"Charlie Joiner": "Grambling State", "Dave Casper": "Notre Dame"
                 "Jack Lambert": "Kent State", "Mel Blount": "Southern", "Mike Haynes": "Arizona State",
                 "Ozzie Newsome": "Alabama", "Ted Hendricks": "Miami (FL)", "Tony Dorsett": "Pittsburgh",
                 "Ken Riley": "Florida A&M"}   # Wikidata matched an artist of the same name
+# Schools the NFL data leaves out for players who transferred (it lists only the last school).
+EXTRA_SCHOOLS = {"Gardner Minshew": ["East Carolina", "Northwest Mississippi CC", "Troy"]}
+for o in out:
+    for c in EXTRA_SCHOOLS.get(o["name"], []):
+        if c not in o["colleges"]: o["colleges"].append(c)
 for o in out:
     fix = HOF_COLLEGES.get(o["name"])
     if fix and o["last"] >= 1980 and not [c for c in o["colleges"] if "School of" not in c]:
@@ -343,7 +348,11 @@ CN = json.load(open(os.path.join(ROOT, "scripts", "college_display_names.json"))
 # keep the first spelling. Grad schools and residential colleges from Wikidata are dropped or folded in.
 SCHOOL_FIX = {"Pierson College": "Yale", "Yale College": "Yale", "Central Missouri State": "Central Missouri",
               "Missouri Western State": "Missouri Western", "NW Oklahoma St.": "Northwestern Oklahoma State",
-              "Mesa State College": "Colorado Mesa", "Mount Union College": "Mount Union"}
+              "Mesa State College": "Colorado Mesa", "Mount Union College": "Mount Union",
+              # NFL data says "Valley Forge Christian College"; these players went to the military junior college
+              "Valley Forge Christian College": "Valley Forge Military College",
+              "Valley Forge Military Academy and College": "Valley Forge Military College",
+              "Northwest Mississippi Community College": "Northwest Mississippi CC"}
 NOT_SCHOOL = re.compile(r"law|school of business|business school|alliant international|globe institute", re.I)
 def _school_key(c):
     k = re.sub(r"\(.*?\)|,.*$", "", c.lower()).replace(" st.", " state").replace(" col.", " college")
@@ -379,16 +388,17 @@ def js_module(path, var, items, keys):
 # Uses Pro Football Reference honours in draft_picks.csv (drafts since 1980), matched by player ID,
 # or by name and rookie year when the ID is missing. Rules:
 #   offensive linemen: 1st-round picks drafted after 2010 with 3+ Pro Bowls, nobody else
+#   only small schools (outside the power conferences): also needs a Pro Bowl, All-Pro, 1st-round pick or big career stats
 #   drafted (or, if undrafted, debuted) before 2000: Hall of Fame only
 #   retired offensive linemen: Hall of Fame only
-#   retired defenders: Hall of Fame or 3+ Pro Bowls
+#   retired defenders: Hall of Fame, 2+ first-team All-Pros, or 6+ Pro Bowls
 #   anyone else: Hall of Fame; current All-Pros; kickers/punters only via All-Pro
-#   anyone except kickers/punters: 2+ Pro Bowls (current players: 1; retired with 1 need half the stats below)
+#   anyone except kickers/punters: 2+ Pro Bowls (current players: 1; retired with 1 need 3/4 of the stats below)
 #   current:  started 3+ seasons (4+ for offensive linemen), or a 1st-round pick in the last 3 drafts
 #   current:  QBs with 32+ games; RB/WR/TE/FB with 48+ games
 #   retired:  QB 12,000+ passing yards; RB/FB 6,000+ scrimmage yards; WR 6,000+ / TE 4,000+ receiving yards
 #             (undrafted, so nothing on file: the UNDRAFTED_STARS list)
-# Players whose careers ended before 1980 aren't covered (no honours data for them).
+# Careers that ended before 1990 are left out.
 def _nk(s): return re.sub(r"[^a-z]", "", re.sub(r" (jr|sr|ii|iii|iv)\.?$", "", str(s).lower()))
 _by_id = {o["id"]: o for o in out}
 _by_name = defaultdict(list)
@@ -426,18 +436,44 @@ EXTRA_HOF_IDS = {i for _, i in _best.values()}
 
 # Retired undrafted players worth asking about (drafted players are judged by honours and stats instead).
 UNDRAFTED_STARS = {"Tony Romo", "Antonio Gates", "Wes Welker", "Adam Thielen", "Danny Amendola", "Cole Beasley",
-                   "Miles Austin", "LeGarrette Blount", "Josh Cribbs", "Vonta Leach", "John Kuhn", "Lance Moore",
-                   "Arian Foster", "Victor Cruz", "Doug Baldwin", "James Harrison", "Malcolm Butler"}
+                   "Miles Austin", "LeGarrette Blount", "Arian Foster", "Victor Cruz", "Doug Baldwin", "James Harrison", "Malcolm Butler",
+                   "Austin Ekeler"}
+
+# Power-conference schools (2026 SEC, Big Ten, Big 12, ACC) plus Notre Dame and the two Pac-12 holdovers.
+# A player from anywhere else has to be a real star to make Alma Maters.
+MAJOR = {"Alabama", "Arkansas", "Auburn", "Florida", "Georgia", "Kentucky", "LSU", "Ole Miss", "Mississippi State",
+         "Missouri", "Oklahoma", "South Carolina", "Tennessee", "Texas", "Texas A&M", "Vanderbilt",
+         "Illinois", "Indiana", "Iowa", "Maryland", "Michigan", "Michigan State", "Minnesota", "Nebraska",
+         "Northwestern", "Ohio State", "Oregon", "Penn State", "Purdue", "Rutgers", "UCLA", "USC", "Washington", "Wisconsin",
+         "Arizona", "Arizona State", "Baylor", "BYU", "Cincinnati", "Colorado", "Houston", "Iowa State", "Kansas",
+         "Kansas State", "Oklahoma State", "TCU", "Texas Tech", "UCF", "Utah", "West Virginia",
+         "Boston College", "California", "Clemson", "Duke", "Florida State", "Georgia Tech", "Louisville", "Miami (FL)",
+         "North Carolina", "NC State", "Pittsburgh", "SMU", "Stanford", "Syracuse", "Virginia", "Virginia Tech", "Wake Forest",
+         "Notre Dame", "Oregon State", "Washington State"}
+
+def small_school_only(o):
+    return not any(SCHOOL_FIX.get(CN.get(c, c), CN.get(c, c)) in MAJOR for c in o["colleges"])
+
+def big_name(h, p):
+    """Enough of a name that a small-school background is fair game: honours, a 1st-round pick, or big career numbers."""
+    if not h: return False
+    if h["hof"] or h["pb"] >= 1 or h["ap"] >= 1 or h["rd"] == 1: return True
+    if p == "QB": return h["pass"] >= 12000
+    if p in {"RB", "HB", "FB"}: return h["rush"] + h["rec"] >= 6000
+    if p == "WR": return h["rec"] >= 6000
+    if p == "TE": return h["rec"] >= 4000
+    return False
 
 def relevant(o):
     h, cur, p = HONORS.get(o["id"]), o["last"] >= latest, o["pos"] or ""
-    if not o["colleges"] or o["last"] < 1980: return False
+    if not o["colleges"] or o["last"] < 1990: return False   # careers that ended before 1990 are out
     if p in OLINE:   # offensive linemen: a very select list
         return bool(h and h["rd"] == 1 and h["yr"] > 2010 and h["pb"] >= 3)
     if o["id"] in EXTRA_HOF_IDS: return True
+    if small_school_only(o) and o["name"] not in UNDRAFTED_STARS and not big_name(h, p): return False
     if (h["yr"] if h else o["first"]) < 2000: return bool(h and h["hof"])   # pre-2000 draft: Hall of Famers only
     if h and not cur and p in OLINE: return h["hof"]
-    if h and not cur and p in DEF: return h["hof"] or h["pb"] >= 3
+    if h and not cur and p in DEF: return h["hof"] or h["ap"] >= 2 or h["pb"] >= 6
     if h:
         if h["hof"]: return True
         if p in KICK: return h["ap"] >= 1
@@ -451,9 +487,9 @@ def relevant(o):
         if p in SKILL: return g >= 48
         return False
     # Retired with 0-1 Pro Bowls: needs real production, not just a long career as a backup.
-    # One Pro Bowl halves the bar (keeps Percy Harvin, drops fullbacks and return men).
+    # One Pro Bowl lowers the bar by a quarter (drops fullbacks, return men and one-year wonders).
     if h:
-        k = 0.5 if h["pb"] >= 1 else 1
+        k = 0.75 if h["pb"] >= 1 else 1
         if p == "QB": return h["pass"] >= 12000 * k
         if p in {"RB", "HB", "FB"}: return h["rush"] + h["rec"] >= 6000 * k
         if p == "WR": return h["rec"] >= 6000 * k
