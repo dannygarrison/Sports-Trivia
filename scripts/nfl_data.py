@@ -385,7 +385,7 @@ def js_module(path, var, items, keys):
 #   retired offensive linemen: Hall of Fame only
 #   retired defenders: Hall of Fame, 2+ first-team All-Pros, or 6+ Pro Bowls
 #   anyone else: Hall of Fame; current All-Pros; kickers/punters only via All-Pro
-#   anyone except kickers/punters: 2+ Pro Bowls (current players: 1; retired with 1 need half the stats below)
+#   anyone except kickers/punters: 2+ Pro Bowls (current players: 1; retired with 1 need 3/4 of the stats below)
 #   current:  started 3+ seasons (4+ for offensive linemen), or a 1st-round pick in the last 3 drafts
 #   current:  QBs with 32+ games; RB/WR/TE/FB with 48+ games
 #   retired:  QB 12,000+ passing yards; RB/FB 6,000+ scrimmage yards; WR 6,000+ / TE 4,000+ receiving yards
@@ -453,9 +453,9 @@ def relevant(o):
         if p in SKILL: return g >= 48
         return False
     # Retired with 0-1 Pro Bowls: needs real production, not just a long career as a backup.
-    # One Pro Bowl halves the bar (keeps Percy Harvin, drops fullbacks and return men).
+    # One Pro Bowl lowers the bar by a quarter (drops fullbacks, return men and one-year wonders).
     if h:
-        k = 0.5 if h["pb"] >= 1 else 1
+        k = 0.75 if h["pb"] >= 1 else 1
         if p == "QB": return h["pass"] >= 12000 * k
         if p in {"RB", "HB", "FB"}: return h["rush"] + h["rec"] >= 6000 * k
         if p == "WR": return h["rec"] >= 6000 * k
