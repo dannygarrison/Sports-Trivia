@@ -378,8 +378,6 @@ export default function SlimeSoccer() {
   const [canvasScale, setCanvasScale] = useState(1);
   const [isLandscape, setIsLandscape] = useState(false);
   const [fsScale, setFsScale] = useState(1);            // canvas scale when a phone is sideways (full screen)
-  const [rotatePrompt, setRotatePrompt] = useState(false);
-  const rotateDismissedRef = useRef(false);
   const containerRef = useRef(null);
   const gameStateRef = useRef(gameState);
   const [initialCountries] = useState(() => {
@@ -1546,17 +1544,7 @@ export default function SlimeSoccer() {
     justifyContent: "center", touchAction: "none",
   };
 
-  // Phones: ask to turn sideways before a match (once per visit); start as soon as they do.
-  const startOrPrompt = () => {
-    if (isMobile && !isLandscape && !rotateDismissedRef.current && (gameState === "menu" || gameState === "gameover")) {
-      setRotatePrompt(true);
-      return;
-    }
-    startGame();
-  };
-  useEffect(() => {
-    if (rotatePrompt && isLandscape) { setRotatePrompt(false); startGame(); }
-  }, [rotatePrompt, isLandscape]);   // eslint-disable-line react-hooks/exhaustive-deps
+  const startOrPrompt = () => startGame();
 
   // Sideways phone during a match: the field fills the screen and the buttons sit on top of it.
   const fullScreen = isMobile && isLandscape && ["countdown", "playing", "scored", "gameover"].includes(gameState);
@@ -1639,18 +1627,6 @@ export default function SlimeSoccer() {
         <meta name="twitter:card" content="summary_large_image" />
         <link rel="canonical" href="https://trivialsports.com/games/slime-soccer" />
       </Helmet>
-      {rotatePrompt && (
-        <div style={{ position: "fixed", inset: 0, zIndex: 3000, background: "rgba(5,8,14,0.96)", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", padding: 24, textAlign: "center" }}>
-          <style>{`@keyframes ts-rotate { 0%, 20% { transform: rotate(0deg); } 50%, 80% { transform: rotate(-90deg); } 100% { transform: rotate(0deg); } }`}</style>
-          <div style={{ fontSize: 64, animation: "ts-rotate 2.4s ease-in-out infinite", marginBottom: 18 }}>📱</div>
-          <div style={{ fontSize: 24, fontWeight: 700, color: COLORS.score, letterSpacing: 1, marginBottom: 8 }}>TURN YOUR PHONE SIDEWAYS</div>
-          <div style={{ fontSize: 15, color: COLORS.text, opacity: 0.75, maxWidth: 280, lineHeight: 1.5, marginBottom: 28 }}>The field fills your screen. The match starts as soon as you rotate.</div>
-          <button onClick={() => { rotateDismissedRef.current = true; setRotatePrompt(false); startGame(); }}
-            style={{ background: "none", border: `1px solid ${COLORS.groundLine}66`, borderRadius: 8, color: COLORS.dimText, padding: "10px 20px", fontSize: 13, fontFamily: "Oswald, sans-serif", letterSpacing: 1.5, cursor: "pointer" }}>
-            PLAY UPRIGHT INSTEAD
-          </button>
-        </div>
-      )}
       <link href="https://fonts.googleapis.com/css2?family=Oswald:wght@400;500;700&display=swap" rel="stylesheet" />
       {!(isMobile && isLandscape) && (
       <div style={{ textAlign: "center", marginBottom: 8, position: "relative", width: "100%", maxWidth: G.WIDTH + 16 }}>
