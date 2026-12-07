@@ -387,7 +387,7 @@ def js_module(path, var, items, keys):
 #   current:  QBs with 32+ games; RB/WR/TE/FB with 48+ games
 #   retired:  QB 12,000+ passing yards; RB/FB 6,000+ scrimmage yards; WR 6,000+ / TE 4,000+ receiving yards
 #             (undrafted, so nothing on file: the UNDRAFTED_STARS list)
-# Players whose careers ended before 1980 aren't covered (no honours data for them).
+# Careers that ended before 1990 are left out.
 def _nk(s): return re.sub(r"[^a-z]", "", re.sub(r" (jr|sr|ii|iii|iv)\.?$", "", str(s).lower()))
 _by_id = {o["id"]: o for o in out}
 _by_name = defaultdict(list)
@@ -430,7 +430,7 @@ UNDRAFTED_STARS = {"Tony Romo", "Antonio Gates", "Wes Welker", "Adam Thielen", "
 
 def relevant(o):
     h, cur, p = HONORS.get(o["id"]), o["last"] >= latest, o["pos"] or ""
-    if not o["colleges"] or o["last"] < 1980: return False
+    if not o["colleges"] or o["last"] < 1990: return False   # careers that ended before 1990 are out
     if p in OLINE:   # offensive linemen: a very select list
         return bool(h and h["rd"] == 1 and h["yr"] > 2010 and h["pb"] >= 3)
     if o["id"] in EXTRA_HOF_IDS: return True
