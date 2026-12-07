@@ -294,6 +294,16 @@ const COLOR_TEAMS = [
   ["Gray", "#8a8f98", "#b8bcc2"],
 ].map(([name, primary, highlight]) => ({ name, flag: null, primary, highlight }));
 
+// Edge for a colour dot, in the team's own colour: a lighter tint for dark colours (so Black and
+// Navy stand out on the dark background), a darker shade for everything else (so White stays white).
+function ringColor(team) {
+  const h = team.primary.replace("#", "");
+  const [r, g, b] = [0, 2, 4].map(i => parseInt(h.slice(i, i + 2), 16));
+  if ((0.299 * r + 0.587 * g + 0.114 * b) / 255 < 0.35) return team.highlight;
+  const d = v => Math.round(v * 0.68).toString(16).padStart(2, "0");
+  return `#${d(r)}${d(g)}${d(b)}`;
+}
+
 // A team's mark: its flag emoji, or a colour dot for the plain-colour teams. Centred on (x, y).
 function drawMark(ctx, team, x, y, size) {
   if (team.flag) {
@@ -302,12 +312,12 @@ function drawMark(ctx, team, x, y, size) {
   }
   ctx.save(); ctx.beginPath(); ctx.arc(x, y, size * 0.36, 0, Math.PI * 2);
   ctx.fillStyle = team.primary; ctx.fill();
-  ctx.lineWidth = Math.max(2, size * 0.06); ctx.strokeStyle = "rgba(255,255,255,0.7)"; ctx.stroke(); ctx.restore();
+  ctx.lineWidth = Math.max(2, size * 0.06); ctx.strokeStyle = ringColor(team); ctx.stroke(); ctx.restore();
 }
 
 function Swatch({ team, size = 16 }) {
   return team.flag ? <span style={{ fontSize: size }}>{team.flag}</span>
-    : <span style={{ display: "inline-block", width: size * 0.8, height: size * 0.8, borderRadius: "50%", background: team.primary, border: "2px solid rgba(255,255,255,0.6)", flexShrink: 0 }} />;
+    : <span style={{ display: "inline-block", width: size * 0.8, height: size * 0.8, borderRadius: "50%", background: team.primary, border: `2px solid ${ringColor(team)}`, flexShrink: 0 }} />;
 }
 
 // Other names people might type.
