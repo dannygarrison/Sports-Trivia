@@ -285,6 +285,14 @@ for k, grp in st.groupby("pid"):
         "colleges": col.get(k, []),
         "numbers": sorted(numbers.get(k, []), key=lambda x: (x[2], x[0])),
     })
+# Hall of Famers both sources miss (no college on file, or only a grad school). Fills an empty list only.
+HOF_COLLEGES = {"Charlie Joiner": "Grambling State", "Dave Casper": "Notre Dame", "Harry Carson": "South Carolina State",
+                "Jack Lambert": "Kent State", "Mel Blount": "Southern", "Mike Haynes": "Arizona State",
+                "Ozzie Newsome": "Alabama", "Ted Hendricks": "Miami (FL)", "Tony Dorsett": "Pittsburgh"}
+for o in out:
+    fix = HOF_COLLEGES.get(o["name"])
+    if fix and o["last"] >= 1980 and not [c for c in o["colleges"] if "School of" not in c]:
+        o["colleges"] = [fix]
 # ---------- write the site file ----------
 TEAMS = ["ARI","ATL","BAL","BUF","CAR","CHI","CIN","CLE","DAL","DEN","DET","GB","HOU","IND","JAX","KC",
          "LAC","LAR","LV","MIA","MIN","NE","NO","NYG","NYJ","PHI","PIT","SEA","SF","TB","TEN","WAS"]
@@ -368,6 +376,7 @@ def js_module(path, var, items, keys):
 # ---------- who counts as "relevant" for Alma Maters ----------
 # Uses Pro Football Reference honours in draft_picks.csv (drafts since 1980), matched by player ID,
 # or by name and rookie year when the ID is missing. Rules:
+#   drafted (or, if undrafted, debuted) before 2000: Hall of Fame only
 #   retired offensive linemen: Hall of Fame only
 #   retired defenders: Hall of Fame or 3+ Pro Bowls
 #   anyone else: Hall of Fame or All-Pro
@@ -392,9 +401,28 @@ for r in draft.itertuples(index=False):
 SKILL, OLINE, KICK = {"RB", "HB", "WR", "TE", "FB"}, {"OT", "T", "G", "OG", "C", "OL"}, {"K", "P", "LS"}
 DEF = {"DE", "DT", "NT", "DL", "LB", "OLB", "ILB", "MLB", "CB", "DB", "S", "SS", "FS", "SAF"}
 
+# Hall of Famers the honours data can't see: drafted before 1980 (but still playing in 1980+)
+# or never drafted. Matched by name; with namesakes, the one with the most games wins.
+EXTRA_HOF = {"Joe Montana", "Walter Payton", "Dan Fouts", "Steve Largent", "Earl Campbell", "Tony Dorsett",
+             "John Riggins", "Franco Harris", "Terry Bradshaw", "Lynn Swann", "John Stallworth", "Ozzie Newsome",
+             "Kellen Winslow", "James Lofton", "Charlie Joiner", "Randy White", "Jack Lambert", "Jack Ham",
+             "Mel Blount", "Mike Haynes", "Ted Hendricks", "Dave Casper", "Ken Stabler", "Joe Greene",
+             "Mike Webster", "Jackie Slater", "Lee Roy Selmon", "Jack Youngblood", "Fred Dean", "Harry Carson",
+             "John Hannah", "Art Shell", "Gene Upshaw", "Ron Yary", "Dan Dierdorf", "Randy Gradishar",
+             "Cliff Branch", "Drew Pearson", "Ken Riley", "Joe DeLamielleure",
+             "Warren Moon", "Kurt Warner", "John Randle"}
+_best = {}
+for o in out:
+    if o["name"] in EXTRA_HOF and o["last"] >= 1980:
+        g = sum(t["games"] for t in o["teams"])
+        if g > _best.get(o["name"], (0, None))[0]: _best[o["name"]] = (g, o["id"])
+EXTRA_HOF_IDS = {i for _, i in _best.values()}
+
 def relevant(o):
     h, cur, p = HONORS.get(o["id"]), o["last"] >= latest, o["pos"] or ""
     if not o["colleges"] or o["last"] < 1980: return False
+    if o["id"] in EXTRA_HOF_IDS: return True
+    if (h["yr"] if h else o["first"]) < 2000: return bool(h and h["hof"])   # pre-2000 draft: Hall of Famers only
     if h and not cur and p in OLINE: return h["hof"]
     if h and not cur and p in DEF: return h["hof"] or h["pb"] >= 3
     if h:
