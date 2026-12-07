@@ -384,7 +384,9 @@ def js_module(path, var, items, keys):
 #   anyone else: Hall of Fame or All-Pro
 #   anyone except kickers/punters: 2+ Pro Bowls, or 1 Pro Bowl if they played in 2000 or later
 #   current:  started 3+ seasons (4+ for offensive linemen), or a 1st-round pick in the last 3 drafts
-#   QBs:      32+ games if current, 60+ if retired;  RB/WR/TE/FB: 48+ games if current, 130+ if retired
+#   current:  QBs with 32+ games; RB/WR/TE/FB with 48+ games
+#   retired:  QB 12,000+ passing yards; RB/FB 6,000+ scrimmage yards; WR 6,000+ / TE 4,000+ receiving yards
+#             (undrafted, so nothing on file: the UNDRAFTED_STARS list)
 # Players whose careers ended before 1980 aren't covered (no honours data for them).
 def _nk(s): return re.sub(r"[^a-z]", "", re.sub(r" (jr|sr|ii|iii|iv)\.?$", "", str(s).lower()))
 _by_id = {o["id"]: o for o in out}
@@ -399,7 +401,8 @@ for r in draft.itertuples(index=False):
     if o is None: continue
     num = lambda v: int(v) if pd.notna(v) else 0
     HONORS[o["id"]] = {"hof": bool(r.hof) if pd.notna(r.hof) else False, "ap": num(r.allpro), "pb": num(r.probowls),
-                       "st": num(r.seasons_started), "rd": num(r.round), "yr": int(r.season)}
+                       "st": num(r.seasons_started), "rd": num(r.round), "yr": int(r.season),
+                       "pass": num(r.pass_yards), "rush": num(r.rush_yards), "rec": num(r.rec_yards)}
 SKILL, OLINE, KICK = {"RB", "HB", "WR", "TE", "FB"}, {"OT", "T", "G", "OG", "C", "OL"}, {"K", "P", "LS"}
 DEF = {"DE", "DT", "NT", "DL", "LB", "OLB", "ILB", "MLB", "CB", "DB", "S", "SS", "FS", "SAF"}
 
@@ -420,6 +423,11 @@ for o in out:
         if g > _best.get(o["name"], (0, None))[0]: _best[o["name"]] = (g, o["id"])
 EXTRA_HOF_IDS = {i for _, i in _best.values()}
 
+# Retired undrafted players worth asking about (drafted players are judged by honours and stats instead).
+UNDRAFTED_STARS = {"Tony Romo", "Antonio Gates", "Wes Welker", "Adam Thielen", "Danny Amendola", "Cole Beasley",
+                   "Miles Austin", "LeGarrette Blount", "Josh Cribbs", "Vonta Leach", "John Kuhn", "Lance Moore",
+                   "Arian Foster", "Victor Cruz", "Doug Baldwin", "James Harrison", "Malcolm Butler"}
+
 def relevant(o):
     h, cur, p = HONORS.get(o["id"]), o["last"] >= latest, o["pos"] or ""
     if not o["colleges"] or o["last"] < 1980: return False
@@ -436,9 +444,19 @@ def relevant(o):
         if cur and h["st"] >= (4 if p in OLINE else 3): return True
         if cur and h["rd"] == 1 and h["yr"] >= latest - 2: return True
     g = sum(t["games"] for t in o["teams"])
-    if p == "QB": return g >= (32 if cur else 60)
-    if p in SKILL: return g >= (48 if cur else 130)
-    return False
+    if cur:
+        if p == "QB": return g >= 32
+        if p in SKILL: return g >= 48
+        return False
+    # Retired, no Pro Bowls: needs real production, not just a long career as a backup.
+    if h:
+        if p == "QB": return h["pass"] >= 12000
+        if p in {"RB", "HB", "FB"}: return h["rush"] + h["rec"] >= 6000
+        if p == "WR": return h["rec"] >= 6000
+        if p == "TE": return h["rec"] >= 4000
+        return False
+    # Undrafted (no honours or stats on file): a hand-picked list.
+    return o["name"] in UNDRAFTED_STARS
 
 everyone = merged(rows)
 active = merged([r for r in rows if r[3] >= latest])
