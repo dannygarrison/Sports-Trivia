@@ -108,6 +108,9 @@ function suggestSchools(text) {
   return scored.slice(0, 5).map(x => x[2]);
 }
 
+// Other players in the game from each school, used for the "notable alum" hint.
+const ALUMS_BY_SCHOOL = PLAYERS.reduce((m, p) => { p.colleges.forEach(c => (m[c] = m[c] || []).push(p.name)); return m; }, {});
+
 function shuffle(arr) {
   const a=[...arr];
   for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}
@@ -128,7 +131,7 @@ const SCHOOL_HINTS = {
   "BYU":                 { conference:"Big 12", colors:["Blue","White"], alums:["Steve Young","Marc Wilson","Todd Christensen"] },
   "Baylor":              { conference:"Big 12", colors:["Green","Gold"], alums:["Robert Griffin III","Corey Coleman"] },
   "Bethune-Cookman":     { conference:"SWAC", colors:["Maroon","Gold"], alums:["Rashean Mathis","Lavelle Hawkins"] },
-  "Boise State":         { conference:"Mountain West", colors:["Blue","Orange"], alums:["Quinton Spain"] },
+  "Boise State":         { conference:"Pac-12", colors:["Blue","Orange"], alums:["Quinton Spain"] },
   "Boston College":      { conference:"ACC", colors:["Maroon","Gold"], alums:["Doug Flutie","Matt Ryan","Luke Kuechly"] },
   "Buffalo":             { conference:"MAC", colors:["Blue","White"], alums:["Khalil Mack","Lee Smith"] },
   "California":          { conference:"ACC", colors:["Blue","Gold"], alums:["Aaron Rodgers","Marshawn Lynch"] },
@@ -139,9 +142,9 @@ const SCHOOL_HINTS = {
   "Cincinnati":          { conference:"Big 12", colors:["Red","Black"], alums:["Mick Tingelhoff","Ickey Woods"] },
   "Clemson":             { conference:"ACC", colors:["Orange","Purple"], alums:["Trevor Lawrence","DeAndre Hopkins","Sammy Watkins"] },
   "Coastal Carolina":    { conference:"Sun Belt", colors:["Teal","Bronze"], alums:["Jaycee Horn"] },
-  "Colorado State":      { conference:"Mountain West", colors:["Green","Gold"], alums:["Clark Haggans","Isaiah Oliver"] },
+  "Colorado State":      { conference:"Pac-12", colors:["Green","Gold"], alums:["Clark Haggans","Isaiah Oliver"] },
   "Connecticut":         { conference:"Independent", colors:["Navy","White"], alums:["Donald Brown"] },
-  "Delaware":            { conference:"CAA", colors:["Blue","Gold"], alums:["Joe Flacco","Rich Gannon"] },
+  "Delaware":            { conference:"Conference USA", colors:["Blue","Gold"], alums:["Joe Flacco","Rich Gannon"] },
   "Duke":                { conference:"ACC", colors:["Blue","White"], alums:["Ben Bennett","Conner Vernon"] },
   "East Carolina":       { conference:"American Athletic", colors:["Purple","Gold"], alums:["Chris Johnson","Mario Williams"] },
   "Eastern Illinois":    { conference:"OVC", colors:["Blue","Gray"], alums:["Tony Romo","Jimmy Garoppolo"] },
@@ -152,7 +155,7 @@ const SCHOOL_HINTS = {
   "Florida Atlantic":    { conference:"American Athletic", colors:["Red","Blue"], alums:["Daniel Thomas"] },
   "Florida International":{ conference:"Conference USA", colors:["Navy","Gold"], alums:["T.Y. Hilton","Jonathan Cyprien"] },
   "Florida State":       { conference:"ACC", colors:["Maroon","Gold"], alums:["Deion Sanders","Warrick Dunn","Derrick Brooks"] },
-  "Fresno State":        { conference:"Mountain West", colors:["Red","Blue"], alums:["David Carr","Derek Carr","Kevin Dyson"] },
+  "Fresno State":        { conference:"Pac-12", colors:["Red","Blue"], alums:["David Carr","Derek Carr","Kevin Dyson"] },
   "Garden City CC":      { conference:"NJCAA", colors:["Blue","Gold"], alums:[] },
   "Georgia":             { conference:"SEC", colors:["Red","Black"], alums:["Herschel Walker","Matthew Stafford","A.J. Green"] },
   "Georgia Tech":        { conference:"ACC", colors:["Gold","White"], alums:["Demaryius Thomas","Calvin Johnson"] },
@@ -174,7 +177,7 @@ const SCHOOL_HINTS = {
   "Louisville":          { conference:"ACC", colors:["Red","Black"], alums:["Johnny Unitas","Lamar Jackson"] },
   "Marshall":            { conference:"Sun Belt", colors:["Green","White"], alums:["Randy Moss","Chad Pennington","Byron Leftwich"] },
   "Maryland":            { conference:"Big Ten", colors:["Red","Gold","Black"], alums:["Stefon Diggs","D.J. Moore","Vernon Davis"] },
-  "Massachusetts":       { conference:"MAC (independent for football)", colors:["Maroon","White"], alums:["Victor Cruz"] },
+  "Massachusetts":       { conference:"MAC", colors:["Maroon","White"], alums:["Victor Cruz"] },
   "Memphis":             { conference:"American Athletic", colors:["Blue","Gray"], alums:["DeAngelo Williams","Isaac Bruce"] },
   "Miami (FL)":          { conference:"ACC", colors:["Orange","Green","White"], alums:["Warren Sapp","Ray Lewis","Ed Reed"] },
   "Miami (OH)":          { conference:"MAC", colors:["Red","White"], alums:["Ben Roethlisberger","Travis Prentice"] },
@@ -191,9 +194,9 @@ const SCHOOL_HINTS = {
   "Nevada":              { conference:"Mountain West", colors:["Navy","Silver"], alums:["Colin Kaepernick"] },
   "New Mexico":          { conference:"Mountain West", colors:["Red","Silver"], alums:["Bobby Anderson"] },
   "North Carolina":      { conference:"ACC", colors:["Light Blue","White"], alums:["Lawrence Taylor","Julius Peppers","Hakeem Nicks"] },
-  "North Dakota State":  { conference:"Missouri Valley (FCS)", colors:["Green","Yellow"], alums:["Carson Wentz","Trey Lance"] },
+  "North Dakota State":  { conference:"Mountain West", colors:["Green","Yellow"], alums:["Carson Wentz","Trey Lance"] },
   "Northern Colorado":   { conference:"Big Sky", colors:["Blue","Gold"], alums:["Austin Ekeler","Vincent Jackson"] },
-  "Northern Illinois":   { conference:"MAC", colors:["Red","Black"], alums:["Lerentee McCray"] },
+  "Northern Illinois":   { conference:"Mountain West", colors:["Red","Black"], alums:["Lerentee McCray"] },
   "Northwest Mississippi CC":{ conference:"NJCAA", colors:["Navy","Gold"], alums:[] },
   "Notre Dame":          { conference:"Independent", colors:["Gold","Blue"], alums:["Joe Montana","Jerome Bettis","Tim Brown"] },
   "Ohio State":          { conference:"Big Ten", colors:["Red","Gray"], alums:["Ezekiel Elliott","Joey Bosa","Cris Carter"] },
@@ -235,7 +238,7 @@ const SCHOOL_HINTS = {
   "UTEP":                { conference:"Mountain West", colors:["Orange","Blue","White"], alums:["Don Maynard"] },
   "UTSA":                { conference:"American Athletic", colors:["Orange","Blue","White"], alums:[] },
   "Utah":                { conference:"Big 12", colors:["Red","White"], alums:["Alex Smith","Steve Smith Sr."] },
-  "Utah State":          { conference:"Mountain West", colors:["Navy","White"], alums:["Jordan Love"] },
+  "Utah State":          { conference:"Pac-12", colors:["Navy","White"], alums:["Jordan Love"] },
   "VCU":                 { conference:"Atlantic 10 (no football)", colors:["Black","Gold"], alums:[] },
   "Virginia":            { conference:"ACC", colors:["Navy","Orange"], alums:["Chris Long","Thomas Jones"] },
   "Virginia Tech":       { conference:"ACC", colors:["Maroon","Orange"], alums:["Michael Vick","Bruce Smith","DeAngelo Hall"] },
@@ -329,30 +332,14 @@ export default function NFLCollegeTrivia() {
     const college = player.colleges[0];
     const info = SCHOOL_HINTS[college];
 
-    // Build available hint types for this school
+    // Two kinds of hint: the school's current conference, or another notable NFL player from there.
     const options = [];
-    if (info?.conference) {
-      options.push({ type: "conference", text: `Conference: ${info.conference}` });
-    }
-    if (info?.colors?.length) {
-      const colorStr = info.colors.join(" & ");
-      options.push({ type: "colors", text: `School colors: ${colorStr}` });
-    }
-    // Alum hint: pick one that is NOT the current player
-    const otherAlums = (info?.alums || []).filter(a => a !== player.name);
-    if (otherAlums.length > 0) {
-      const alum = otherAlums[Math.floor(Math.random() * otherAlums.length)];
-      options.push({ type: "alum", text: `Notable NFL alum: ${alum}` });
-    }
-
-    // Fall back to first-letter if no data available
-    if (options.length === 0) {
-      const firstLetter = college.charAt(0).toUpperCase();
-      setHintText(`School name starts with "${firstLetter}"`);
-    } else {
-      const pick = options[Math.floor(Math.random() * options.length)];
-      setHintText(pick.text);
-    }
+    if (info?.conference) options.push(`Current conference: ${info.conference}`);
+    const alums = [...new Set([...(info?.alums || []), ...(ALUMS_BY_SCHOOL[college] || [])])]
+      .filter(a => a !== player.name);
+    if (alums.length > 0) options.push(`Notable NFL alum: ${alums[Math.floor(Math.random() * alums.length)]}`);
+    setHintText(options.length ? options[Math.floor(Math.random() * options.length)]
+                               : "Small school: no other notable NFL alums on our list");
 
     setHintAvailable(false);
     setHintUsedThisStreak(true);
