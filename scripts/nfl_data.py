@@ -376,6 +376,7 @@ def js_module(path, var, items, keys):
 # ---------- who counts as "relevant" for Alma Maters ----------
 # Uses Pro Football Reference honours in draft_picks.csv (drafts since 1980), matched by player ID,
 # or by name and rookie year when the ID is missing. Rules:
+#   offensive linemen: 1st-round picks drafted after 2010 with 3+ Pro Bowls, nobody else
 #   drafted (or, if undrafted, debuted) before 2000: Hall of Fame only
 #   retired offensive linemen: Hall of Fame only
 #   retired defenders: Hall of Fame or 3+ Pro Bowls
@@ -407,9 +408,9 @@ EXTRA_HOF = {"Joe Montana", "Walter Payton", "Dan Fouts", "Steve Largent", "Earl
              "John Riggins", "Franco Harris", "Terry Bradshaw", "Lynn Swann", "John Stallworth", "Ozzie Newsome",
              "Kellen Winslow", "James Lofton", "Charlie Joiner", "Randy White", "Jack Lambert", "Jack Ham",
              "Mel Blount", "Mike Haynes", "Ted Hendricks", "Dave Casper", "Ken Stabler", "Joe Greene",
-             "Mike Webster", "Jackie Slater", "Lee Roy Selmon", "Jack Youngblood", "Fred Dean", "Harry Carson",
-             "John Hannah", "Art Shell", "Gene Upshaw", "Ron Yary", "Dan Dierdorf", "Randy Gradishar",
-             "Cliff Branch", "Drew Pearson", "Ken Riley", "Joe DeLamielleure",
+             "Lee Roy Selmon", "Jack Youngblood", "Fred Dean", "Harry Carson",
+             "Randy Gradishar",
+             "Cliff Branch", "Drew Pearson", "Ken Riley", 
              "Warren Moon", "Kurt Warner", "John Randle"}
 _best = {}
 for o in out:
@@ -421,6 +422,8 @@ EXTRA_HOF_IDS = {i for _, i in _best.values()}
 def relevant(o):
     h, cur, p = HONORS.get(o["id"]), o["last"] >= latest, o["pos"] or ""
     if not o["colleges"] or o["last"] < 1980: return False
+    if p in OLINE:   # offensive linemen: a very select list
+        return bool(h and h["rd"] == 1 and h["yr"] > 2010 and h["pb"] >= 3)
     if o["id"] in EXTRA_HOF_IDS: return True
     if (h["yr"] if h else o["first"]) < 2000: return bool(h and h["hof"])   # pre-2000 draft: Hall of Famers only
     if h and not cur and p in OLINE: return h["hof"]
