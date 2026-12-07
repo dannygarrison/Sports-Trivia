@@ -404,7 +404,7 @@ def js_module(path, var, items, keys):
 # Uses Pro Football Reference honours in draft_picks.csv (drafts since 1980), matched by player ID,
 # or by name and rookie year when the ID is missing. Rules:
 #   offensive linemen: 1st-round picks drafted after 2010 with 3+ Pro Bowls, nobody else
-#   only small schools (outside the power conferences): also needs a Pro Bowl, All-Pro, 1st-round pick or big career stats
+#   only small schools (outside the power conferences): Hall of Fame, 2+ All-Pros, or 3+ Pro Bowls (+ stats for skill players)
 #   drafted (or, if undrafted, debuted) before 2000: Hall of Fame only (defenders: Hall of Fame + 6 Pro Bowls)
 #   retired offensive linemen: Hall of Fame only
 #   retired defenders: Hall of Fame, 2+ first-team All-Pros, or 6+ Pro Bowls
@@ -480,13 +480,25 @@ def big_name(h, p):
     if p == "TE": return h["rec"] >= 4000
     return False
 
+def small_school_star(h, p):
+    """Small-school players have to be real stars: Hall of Fame, 2+ first-team All-Pros, or 3+ Pro Bowls
+    (and for QB/RB/WR/TE/FB, the full career-stats bar too, so return men and fullbacks don't sneak in)."""
+    if not h: return False
+    if h["hof"] or h["ap"] >= 2: return True
+    if h["pb"] < 3: return False
+    if p == "QB": return h["pass"] >= 12000
+    if p in {"RB", "HB", "FB"}: return h["rush"] + h["rec"] >= 6000
+    if p == "WR": return h["rec"] >= 6000
+    if p == "TE": return h["rec"] >= 4000
+    return True
+
 def relevant(o):
     h, cur, p = HONORS.get(o["id"]), o["last"] >= latest, o["pos"] or ""
     if not o["colleges"] or o["last"] < 1990: return False   # careers that ended before 1990 are out
     if p in OLINE:   # offensive linemen: a very select list
         return bool(h and h["rd"] == 1 and h["yr"] > 2010 and h["pb"] >= 3)
     if o["id"] in EXTRA_HOF_IDS: return True
-    if small_school_only(o) and o["name"] not in UNDRAFTED_STARS and not big_name(h, p): return False
+    if small_school_only(o) and o["name"] not in UNDRAFTED_STARS and not small_school_star(h, p): return False
     if (h["yr"] if h else o["first"]) < 2000:   # pre-2000 draft: Hall of Famers only (defenders also need 6+ Pro Bowls)
         return bool(h and h["hof"] and (p not in DEF or h["pb"] >= 6))
     if h and not cur and p in OLINE: return h["hof"]
