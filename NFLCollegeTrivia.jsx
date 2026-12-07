@@ -108,8 +108,9 @@ function suggestSchools(text) {
   return scored.slice(0, 5).map(x => x[2]);
 }
 
-// Other players in the game from each school, used for the "notable alum" hint.
-const ALUMS_BY_SCHOOL = PLAYERS.reduce((m, p) => { p.colleges.forEach(c => (m[c] = m[c] || []).push(p.name)); return m; }, {});
+// Other players in the game who were drafted out of each school (their first listed school), for the
+// "notable alum" hint. Transfers only count for the school they finished at.
+const ALUMS_BY_SCHOOL = PLAYERS.reduce((m, p) => { const c = p.colleges[0]; if (c) (m[c] = m[c] || []).push(p.name); return m; }, {});
 
 function shuffle(arr) {
   const a=[...arr];
