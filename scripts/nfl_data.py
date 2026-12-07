@@ -288,12 +288,13 @@ for k, grp in st.groupby("pid"):
 # ---------- write the site file ----------
 TEAMS = ["ARI","ATL","BAL","BUF","CAR","CHI","CIN","CLE","DAL","DEN","DET","GB","HOU","IND","JAX","KC",
          "LAC","LAR","LV","MIA","MIN","NE","NO","NYG","NYJ","PHI","PIT","SEA","SF","TB","TEN","WAS"]
-rows = []
+rows, row_ids = [], []
 for o in sorted(out, key=lambda o: (o["name"], o["first"])):
     st = [[TEAMS.index(t["t"]), t["from"], t["to"], t["games"]] for t in o["teams"] if t["t"] in TEAMS]
     if not st: continue  # only played for teams that no longer exist
     nb = [[TEAMS.index(fr), n, a, b] for fr, n, a, b in o["numbers"] if fr in TEAMS]
     rows.append([o["name"], o["pos"] or "", o["first"], o["last"], st, o["colleges"], nb])
+    row_ids.append(o["id"])
 
 # sanity checks: never publish a broken table
 if len(rows) < 25000: sys.exit(f"Only {len(rows)} players built; refusing to publish.")
@@ -329,16 +330,33 @@ POS = {"SAF": "S", "FS": "S", "SS": "S", "OLB": "LB", "ILB": "LB", "MLB": "LB", 
        "C": "OL", "T": "OL", "OG": "OL", "HB": "RB", "DB": "CB"}
 CN = json.load(open(os.path.join(ROOT, "scripts", "college_display_names.json")))
 
-def merged(rs):
+# Same school, different spelling ("Kutztown" / "Kutztown (PA)", "Long Beach St." / "Long Beach State"):
+# keep the first spelling. Grad schools and residential colleges from Wikidata are dropped or folded in.
+SCHOOL_FIX = {"Pierson College": "Yale", "Yale College": "Yale", "Central Missouri State": "Central Missouri",
+              "Missouri Western State": "Missouri Western", "NW Oklahoma St.": "Northwestern Oklahoma State",
+              "Mesa State College": "Colorado Mesa", "Mount Union College": "Mount Union"}
+NOT_SCHOOL = re.compile(r"law|school of business|business school|alliant international|globe institute", re.I)
+def _school_key(c):
+    k = re.sub(r"\(.*?\)|,.*$", "", c.lower()).replace(" st.", " state").replace(" col.", " college")
+    k = re.sub(r"\b(the|college|university|univ|of|jc|cc|junior|community|coll)\b", "", k)
+    return re.sub(r"[^a-z]", "", k)
+
+def add_schools(have, schools):
+    keys = {_school_key(c) for c in have}
+    for c in schools:
+        c = CN.get(c, c); c = SCHOOL_FIX.get(c, c)
+        if NOT_SCHOOL.search(c) or _school_key(c) in keys: continue
+        have.append(c); keys.add(_school_key(c))
+
+def merged(rs, by_id=False):
+    """One entry per name (same-name players pooled), or one per player when by_id is set."""
     by = {}
-    for r in rs:
-        e = by.setdefault(r[0], {"name": r[0], "teams": [], "colleges": [], "pos": r[1], "games": 0})
+    for n, r in enumerate(rs):
+        e = by.setdefault(n if by_id else r[0], {"name": r[0], "teams": [], "colleges": [], "pos": r[1], "games": 0})
         for s_ in r[4]:
             t = FULL[TEAMS[s_[0]]]
             if t not in e["teams"]: e["teams"].append(t)
-        for c in r[5]:
-            c = CN.get(c, c)
-            if c not in e["colleges"]: e["colleges"].append(c)
+        add_schools(e["colleges"], r[5])
         e["games"] = max(e["games"], sum(s_[3] for s_ in r[4]))
     return list(by.values())
 
@@ -393,8 +411,11 @@ def relevant(o):
 everyone = merged(rows)
 active = merged([r for r in rows if r[3] >= latest])
 # NFL Alma Maters only asks about relevant players, current or retired (see relevant() above).
-alma_ok = {o["name"] for o in out if relevant(o)}
-alma = [dict(e, position=POS.get(e["pos"], e["pos"])) for e in everyone if e["colleges"] and e["name"] in alma_ok]
+# One entry per player, so a namesake's schools never leak in (the Bears' Adrian Peterson
+# from Georgia Southern; Steve Smith of Utah vs Steve Smith of USC).
+alma_ok = {o["id"] for o in out if relevant(o)}
+alma = [dict(e, position=POS.get(e["pos"], e["pos"]))
+        for e in merged([r for r, i in zip(rows, row_ids) if i in alma_ok], by_id=True) if e["colleges"]]
 js_module("nflChainPlayers.js", "PLAYERS", everyone, ["name", "teams", "colleges"])
 js_module("activeNflPlayers.js", "ACTIVE_PLAYERS", active, ["name", "teams", "colleges"])
 js_module("almaMatersPlayers.js", "PLAYERS", alma, ["name", "colleges", "position", "teams"])
