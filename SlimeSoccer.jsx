@@ -284,6 +284,32 @@ const COLORS = {
   goalNet: "rgba(255,255,255,0.08)",
 };
 
+// Plain colours, for anyone who'd rather play as a club than a country.
+const COLOR_TEAMS = [
+  ["Red", "#d62828", "#ec6a6a"], ["Blue", "#1f5fd6", "#6a95ea"], ["Sky Blue", "#6cb4ee", "#a9d4f6"],
+  ["Navy", "#1b2a5c", "#4a5d9a"], ["Green", "#1e8a3c", "#5cba76"], ["Lime", "#8fd13a", "#bfe88a"],
+  ["Yellow", "#f5d10f", "#fae37a"], ["Gold", "#c9a227", "#e0c56e"], ["Orange", "#f07c18", "#f6ac6a"],
+  ["Purple", "#6a2ea0", "#9d6cc9"], ["Claret", "#7a1f3d", "#b05a78"], ["Pink", "#f06aa6", "#f6a6ca"],
+  ["Teal", "#138a8a", "#5cbaba"], ["White", "#f2f2f2", "#ffffff"], ["Black", "#1a1a1a", "#5a5a5a"],
+  ["Gray", "#8a8f98", "#b8bcc2"],
+].map(([name, primary, highlight]) => ({ name, flag: null, primary, highlight }));
+
+// A team's mark: its flag emoji, or a colour dot for the plain-colour teams. Centred on (x, y).
+function drawMark(ctx, team, x, y, size) {
+  if (team.flag) {
+    ctx.save(); ctx.font = `${size}px sans-serif`; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+    ctx.fillText(team.flag, x, y); ctx.restore(); return;
+  }
+  ctx.save(); ctx.beginPath(); ctx.arc(x, y, size * 0.36, 0, Math.PI * 2);
+  ctx.fillStyle = team.primary; ctx.fill();
+  ctx.lineWidth = Math.max(2, size * 0.06); ctx.strokeStyle = "rgba(255,255,255,0.7)"; ctx.stroke(); ctx.restore();
+}
+
+function Swatch({ team, size = 16 }) {
+  return team.flag ? <span style={{ fontSize: size }}>{team.flag}</span>
+    : <span style={{ display: "inline-block", width: size * 0.8, height: size * 0.8, borderRadius: "50%", background: team.primary, border: "2px solid rgba(255,255,255,0.6)", flexShrink: 0 }} />;
+}
+
 // Other names people might type.
 const SEARCH_ALSO = {
   "USA": "united states america us", "United Kingdom": "uk great britain", "Ivory Coast": "cote d'ivoire côte",
@@ -293,9 +319,11 @@ const SEARCH_ALSO = {
 };
 
 // Tap to open a searchable list of every team.
-function CountryPicker({ value, onChange, teams, style }) {
+function CountryPicker({ value, onChange, teams: countries, style }) {
   const [open, setOpen] = useState(false);
   const [q, setQ] = useState("");
+  const [tab, setTab] = useState(value.flag ? "countries" : "colors");
+  const teams = tab === "colors" ? COLOR_TEAMS : countries;
   const query = q.trim().toLowerCase();
   const words = (c) => (c.name + " " + (SEARCH_ALSO[c.name] || "")).toLowerCase();
   const list = !query ? teams : [
@@ -306,18 +334,23 @@ function CountryPicker({ value, onChange, teams, style }) {
   return (
     <>
       <button onClick={() => setOpen(true)} style={{ ...style, textAlign: "left", display: "flex", alignItems: "center", gap: 6, overflow: "hidden", whiteSpace: "nowrap" }}>
-        <span>{value.flag}</span><span style={{ overflow: "hidden", textOverflow: "ellipsis", flex: 1 }}>{value.name}</span><span style={{ opacity: 0.5, fontSize: 10 }}>▼</span>
+        <Swatch team={value} size={14} /><span style={{ overflow: "hidden", textOverflow: "ellipsis", flex: 1 }}>{value.name}</span><span style={{ opacity: 0.5, fontSize: 10 }}>▼</span>
       </button>
       {open && (
         <div onClick={() => { setOpen(false); setQ(""); }} style={{ position: "fixed", inset: 0, background: "rgba(0,0,0,0.7)", zIndex: 1000, display: "flex", justifyContent: "center", alignItems: "flex-start", padding: "60px 12px 12px" }}>
           <div onClick={e => e.stopPropagation()} style={{ background: COLORS.bg, border: `1px solid ${COLORS.groundLine}55`, borderRadius: 10, width: "100%", maxWidth: 360, maxHeight: "70vh", display: "flex", flexDirection: "column", overflow: "hidden" }}>
-            <input autoFocus value={q} onChange={e => setQ(e.target.value)} placeholder="Search countries..."
+            <div style={{ display: "flex", borderBottom: `1px solid ${COLORS.groundLine}55` }}>
+              {[["countries", "COUNTRIES"], ["colors", "COLORS"]].map(([k, label]) => (
+                <button key={k} onClick={() => { setTab(k); setQ(""); }} style={{ flex: 1, background: tab === k ? COLORS.ground : "transparent", border: "none", color: tab === k ? COLORS.score : COLORS.dimText, padding: "10px 0", fontSize: 13, fontWeight: 700, letterSpacing: 2, fontFamily: "Oswald, sans-serif", cursor: "pointer" }}>{label}</button>
+              ))}
+            </div>
+            <input autoFocus value={q} onChange={e => setQ(e.target.value)} placeholder={tab === "colors" ? "Search colors..." : "Search countries..."}
               onKeyDown={e => { if (e.key === "Enter" && list[0]) pick(list[0]); if (e.key === "Escape") { setOpen(false); setQ(""); } }}
               style={{ background: COLORS.ground, color: COLORS.text, border: "none", borderBottom: `1px solid ${COLORS.groundLine}55`, padding: "12px 14px", fontSize: 16, fontFamily: "Oswald, sans-serif", outline: "none" }} />
             <div style={{ overflowY: "auto" }}>
               {list.map(c => (
                 <button key={c.name} onClick={() => pick(c)} style={{ display: "flex", gap: 10, alignItems: "center", width: "100%", background: c.name === value.name ? COLORS.ground : "transparent", border: "none", borderBottom: "1px solid #ffffff0a", color: COLORS.text, padding: "10px 14px", fontSize: 15, fontFamily: "Oswald, sans-serif", cursor: "pointer", textAlign: "left" }}>
-                  <span style={{ fontSize: 20 }}>{c.flag}</span>{c.name}
+                  <Swatch team={c} size={20} />{c.name}
                 </button>
               ))}
               {list.length === 0 && <div style={{ padding: 14, color: COLORS.dimText, fontSize: 14 }}>No matches</div>}
@@ -1154,7 +1187,7 @@ export default function SlimeSoccer() {
       ctx.shadowBlur = 4;
       ctx.shadowOffsetX = 1;
       ctx.shadowOffsetY = 1;
-      ctx.fillText(country.flag, 0, 0);
+      if (country.flag) ctx.fillText(country.flag, 0, 0);
       ctx.shadowColor = "transparent";
       ctx.restore();
 
@@ -1244,11 +1277,8 @@ export default function SlimeSoccer() {
 
     // Flag + country labels
     // flags as tall as the score digits
-    ctx.font = "40px sans-serif";
-    ctx.textBaseline = "middle";
-    ctx.fillText(c1.flag, G.WIDTH / 2 - 125, 32);
-    ctx.fillText(c2.flag, G.WIDTH / 2 + 125, 32);
-    ctx.textBaseline = "alphabetic";
+    drawMark(ctx, c1, G.WIDTH / 2 - 125, 32, 40);
+    drawMark(ctx, c2, G.WIDTH / 2 + 125, 32, 40);
 
     ctx.fillStyle = COLORS.dimText;
     // Long names (e.g. Northern Mariana Islands) shrink to fit under their score
@@ -1287,7 +1317,7 @@ export default function SlimeSoccer() {
       // Country name + flag
       ctx.font = "bold 22px Oswald, sans-serif";
       ctx.fillStyle = scoreColor(celeb.country);
-      ctx.fillText(`${celeb.country.flag}  ${celeb.country.name.toUpperCase()}`, 0, 18);
+      ctx.fillText(`${celeb.country.flag ? celeb.country.flag + "  " : ""}${celeb.country.name.toUpperCase()}`, 0, 18);
 
       ctx.restore();
     }
@@ -1446,8 +1476,10 @@ export default function SlimeSoccer() {
       ctx.fillStyle = COLORS.text;
       ctx.fillText("First to 7 wins!", G.WIDTH / 2, 195);
       // Matchup display
-      ctx.font = "28px sans-serif";
-      ctx.fillText(`${c1.flag}  vs  ${c2.flag}`, G.WIDTH / 2, 245);
+      drawMark(ctx, c1, G.WIDTH / 2 - 42, 236, 28);
+      drawMark(ctx, c2, G.WIDTH / 2 + 42, 236, 28);
+      ctx.font = "18px Oswald, sans-serif";
+      ctx.fillText("vs", G.WIDTH / 2, 243);
       ctx.font = "16px Oswald, sans-serif";
       ctx.fillStyle = COLORS.dimText;
       ctx.fillText(`${c1.name}  vs  ${c2.name}`, G.WIDTH / 2, 272);
@@ -1482,9 +1514,8 @@ export default function SlimeSoccer() {
       ctx.fillStyle = "rgba(10, 14, 23, 0.88)";
       ctx.fillRect(0, 0, G.WIDTH, G.HEIGHT);
       const wc = winner === "p1" ? c1 : c2;
-      ctx.font = "36px sans-serif";
       ctx.textAlign = "center";
-      ctx.fillText(wc.flag, G.WIDTH / 2, 140);
+      drawMark(ctx, wc, G.WIDTH / 2, 128, 36);
       ctx.font = "bold 42px Oswald, sans-serif";
       ctx.fillStyle = wc.primary;
       ctx.fillText(`${wc.name.toUpperCase()} WINS!`, G.WIDTH / 2, 190);
@@ -1620,14 +1651,24 @@ export default function SlimeSoccer() {
   return (
     <div style={{ minHeight: "100vh", background: COLORS.bg, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", fontFamily: "Oswald, sans-serif", padding: isMobile && isLandscape ? "4px 8px" : "16px 8px", paddingTop: isMobile && isLandscape ? 4 : 60 }}>
       <Helmet>
-        <title>Slime Soccer | Trivial Sports</title>
-        <meta name="description" content="Play classic slime soccer as any of 249 countries and territories. Pick your flag, score goals and beat the CPU or a friend." />
-        <meta property="og:title" content="Slime Soccer | Trivial Sports" />
-        <meta property="og:description" content="Play classic slime soccer as any of 249 countries and territories. Pick your flag, score goals and beat the CPU or a friend." />
+        <title>Slime Soccer – Play Free Online | Trivial Sports</title>
+        <meta name="description" content="Play Slime Soccer free in your browser, on phone or desktop. Pick any of 249 countries or a club color and take on the CPU or a friend. No download, no sign-up." />
+        <meta property="og:title" content="Slime Soccer – Play Free Online | Trivial Sports" />
+        <meta property="og:description" content="Play Slime Soccer free in your browser, on phone or desktop. Pick any of 249 countries or a club color and take on the CPU or a friend. No download, no sign-up." />
         <meta property="og:url" content="https://trivialsports.com/games/slime-soccer" />
         <meta property="og:type" content="website" />
         <meta property="og:image" content="https://trivialsports.com/slime-soccer-og.png" />
         <meta name="twitter:card" content="summary_large_image" />
+        <link rel="canonical" href="https://trivialsports.com/games/slime-soccer" />
+        <script type="application/ld+json">{JSON.stringify({
+          "@context": "https://schema.org", "@type": "VideoGame", name: "Slime Soccer",
+          url: "https://trivialsports.com/games/slime-soccer", image: "https://trivialsports.com/slime-soccer-og.png",
+          description: "Free browser remake of the classic Slime Soccer game. Play as any of 249 countries or a plain color against the CPU or a friend.",
+          genre: ["Sports", "Arcade"], gamePlatform: ["Web browser", "Mobile", "Desktop"], playMode: ["SinglePlayer", "MultiPlayer"],
+          applicationCategory: "Game", operatingSystem: "Any", isAccessibleForFree: true,
+          offers: { "@type": "Offer", price: "0", priceCurrency: "USD" },
+          publisher: { "@type": "Organization", name: "Trivial Sports", url: "https://trivialsports.com" },
+        })}</script>
         <link rel="canonical" href="https://trivialsports.com/games/slime-soccer" />
       </Helmet>
       <link href="https://fonts.googleapis.com/css2?family=Oswald:wght@400;500;700&display=swap" rel="stylesheet" />
@@ -1854,6 +1895,20 @@ export default function SlimeSoccer() {
           >RESET</button>
         </div>
       )}
+
+      <section style={{ maxWidth: 640, margin: "28px auto 0", padding: "0 12px", color: COLORS.dimText, fontSize: 14, lineHeight: 1.7, fontFamily: "Oswald, sans-serif", letterSpacing: 0.3 }}>
+        <h2 style={{ fontSize: 16, letterSpacing: 2, color: COLORS.text, margin: "0 0 6px" }}>PLAY SLIME SOCCER ONLINE</h2>
+        <p style={{ margin: "0 0 10px" }}>
+          A free remake of the classic Slime Soccer browser game. Two half-circle slimes, one ball, first to 7 goals wins.
+          Play as any of 249 countries and territories, or pick a plain color to play out your own club matchups.
+          It runs in your browser on phone or desktop, with no download or sign-up.
+        </p>
+        <p style={{ margin: 0 }}>
+          <strong style={{ color: COLORS.text }}>How to play:</strong> on a computer, move with A/D or the arrow keys and jump with W or ↑.
+          In 2 Player mode, player 1 uses A/D/W and player 2 uses the arrow keys. On a phone, use the buttons under the field.
+          Simulate lets you sit back and watch two CPU teams play each other.
+        </p>
+      </section>
     </div>
   );
 }
