@@ -314,7 +314,7 @@ print(f"{len(rows)} players written to {OUT_FILE}")
 
 # ---------- game lists (generated JS modules the games import; rebuilt every week) ----------
 # NFL Chain: every player (PLAYERS) and active players for hard mode (ACTIVE_PLAYERS).
-# NFL Alma Maters: active players with a college and at least 16 games (about a full season).
+# NFL Alma Maters: relevant current and retired players (rules below) who have a college.
 # Same-name players are merged (generous: either one's teams/schools count). College names use the
 # spellings these games already understand (scripts/college_display_names.json).
 FULL = {"ARI": "Arizona Cardinals", "ATL": "Atlanta Falcons", "BAL": "Baltimore Ravens", "BUF": "Buffalo Bills",
@@ -347,9 +347,49 @@ def js_module(path, var, items, keys):
     with open(os.path.join(ROOT, path), "w") as f:
         f.write(f"// Generated every week by scripts/nfl_data.py from nflverse data. Don't edit by hand.\nexport const {var} = [\n{body}\n]\n")
 
+# ---------- who counts as "relevant" for Alma Maters ----------
+# Uses Pro Football Reference honours in draft_picks.csv (drafts since 1980), matched by player ID,
+# or by name and rookie year when the ID is missing. Rules:
+#   anyone:   Hall of Fame or All-Pro
+#   anyone except kickers/punters: 2+ Pro Bowls, or 1 Pro Bowl if they played in 2000 or later
+#   current:  started 3+ seasons (4+ for offensive linemen), or a 1st-round pick in the last 3 drafts
+#   QBs:      32+ games if current, 60+ if retired;  RB/WR/TE/FB: 48+ games if current, 130+ if retired
+# Players whose careers ended before 1980 aren't covered (no honours data for them).
+def _nk(s): return re.sub(r"[^a-z]", "", re.sub(r" (jr|sr|ii|iii|iv)\.?$", "", str(s).lower()))
+_by_id = {o["id"]: o for o in out}
+_by_name = defaultdict(list)
+for o in out: _by_name[_nk(o["name"])].append(o)
+HONORS = {}
+for r in draft.itertuples(index=False):
+    o = _by_id.get(r.gsis_id) if isinstance(r.gsis_id, str) else None
+    if o is None:
+        c = [x for x in _by_name.get(_nk(r.pfr_player_name), []) if r.season <= x["first"] <= r.season + 3]
+        o = c[0] if len(c) == 1 else None
+    if o is None: continue
+    num = lambda v: int(v) if pd.notna(v) else 0
+    HONORS[o["id"]] = {"hof": bool(r.hof) if pd.notna(r.hof) else False, "ap": num(r.allpro), "pb": num(r.probowls),
+                       "st": num(r.seasons_started), "rd": num(r.round), "yr": int(r.season)}
+SKILL, OLINE, KICK = {"RB", "HB", "WR", "TE", "FB"}, {"OT", "T", "G", "OG", "C", "OL"}, {"K", "P", "LS"}
+
+def relevant(o):
+    h, cur, p = HONORS.get(o["id"]), o["last"] >= latest, o["pos"] or ""
+    if not o["colleges"] or o["last"] < 1980: return False
+    if h:
+        if h["hof"] or h["ap"] >= 1: return True
+        if p in KICK: return False
+        if h["pb"] >= 2 or (h["pb"] >= 1 and o["last"] >= 2000): return True
+        if cur and h["st"] >= (4 if p in OLINE else 3): return True
+        if cur and h["rd"] == 1 and h["yr"] >= latest - 2: return True
+    g = sum(t["games"] for t in o["teams"])
+    if p == "QB": return g >= (32 if cur else 60)
+    if p in SKILL: return g >= (48 if cur else 130)
+    return False
+
 everyone = merged(rows)
 active = merged([r for r in rows if r[3] >= latest])
-alma = [dict(e, position=POS.get(e["pos"], e["pos"])) for e in active if e["colleges"] and e["games"] >= 16]
+# NFL Alma Maters only asks about relevant players, current or retired (see relevant() above).
+alma_ok = {o["name"] for o in out if relevant(o)}
+alma = [dict(e, position=POS.get(e["pos"], e["pos"])) for e in everyone if e["colleges"] and e["name"] in alma_ok]
 js_module("nflChainPlayers.js", "PLAYERS", everyone, ["name", "teams", "colleges"])
 js_module("activeNflPlayers.js", "ACTIVE_PLAYERS", active, ["name", "teams", "colleges"])
 js_module("almaMatersPlayers.js", "PLAYERS", alma, ["name", "colleges", "position", "teams"])
