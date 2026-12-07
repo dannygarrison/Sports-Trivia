@@ -381,7 +381,7 @@ def js_module(path, var, items, keys):
 # Uses Pro Football Reference honours in draft_picks.csv (drafts since 1980), matched by player ID,
 # or by name and rookie year when the ID is missing. Rules:
 #   offensive linemen: 1st-round picks drafted after 2010 with 3+ Pro Bowls, nobody else
-#   drafted (or, if undrafted, debuted) before 2000: Hall of Fame only
+#   drafted (or, if undrafted, debuted) before 2000: Hall of Fame only (defenders: Hall of Fame + 6 Pro Bowls)
 #   retired offensive linemen: Hall of Fame only
 #   retired defenders: Hall of Fame, 2+ first-team All-Pros, or 6+ Pro Bowls
 #   anyone else: Hall of Fame; current All-Pros; kickers/punters only via All-Pro
@@ -437,7 +437,8 @@ def relevant(o):
     if p in OLINE:   # offensive linemen: a very select list
         return bool(h and h["rd"] == 1 and h["yr"] > 2010 and h["pb"] >= 3)
     if o["id"] in EXTRA_HOF_IDS: return True
-    if (h["yr"] if h else o["first"]) < 2000: return bool(h and h["hof"])   # pre-2000 draft: Hall of Famers only
+    if (h["yr"] if h else o["first"]) < 2000:   # pre-2000 draft: Hall of Famers only (defenders also need 6+ Pro Bowls)
+        return bool(h and h["hof"] and (p not in DEF or h["pb"] >= 6))
     if h and not cur and p in OLINE: return h["hof"]
     if h and not cur and p in DEF: return h["hof"] or h["ap"] >= 2 or h["pb"] >= 6
     if h:
