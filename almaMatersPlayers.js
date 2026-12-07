@@ -713,6 +713,7 @@ export const PLAYERS = [
 {"name":"Greg Zuerlein","colleges":["Missouri Western","Omaha"],"position":"K","teams":["Los Angeles Rams","Dallas Cowboys","New York Jets"]},
 {"name":"Grey Zabel","colleges":["North Dakota State"],"position":"OL","teams":["Seattle Seahawks"]},
 {"name":"Grover Stewart","colleges":["Albany State"],"position":"DT","teams":["Indianapolis Colts"]},
+{"name":"Guido Merkens","colleges":["Sam Houston State"],"position":"QB","teams":["Tennessee Titans","New Orleans Saints","Philadelphia Eagles"]},
 {"name":"Gus Frerotte","colleges":["Tulsa"],"position":"QB","teams":["Washington Commanders","Detroit Lions","Denver Broncos","Cincinnati Bengals","Minnesota Vikings","Miami Dolphins","Los Angeles Rams"]},
 {"name":"Guy Benjamin","colleges":["Stanford"],"position":"QB","teams":["Miami Dolphins","New Orleans Saints","San Francisco 49ers"]},
 {"name":"Haloti Ngata","colleges":["Oregon"],"position":"DT","teams":["Baltimore Ravens","Detroit Lions","Philadelphia Eagles"]},
