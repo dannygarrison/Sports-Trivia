@@ -380,7 +380,7 @@ def js_module(path, var, items, keys):
 #   offensive linemen: 1st-round picks drafted after 2010 with 3+ Pro Bowls, nobody else
 #   drafted (or, if undrafted, debuted) before 2000: Hall of Fame only
 #   retired offensive linemen: Hall of Fame only
-#   retired defenders: Hall of Fame or 3+ Pro Bowls
+#   retired defenders: Hall of Fame, 2+ first-team All-Pros, or 6+ Pro Bowls
 #   anyone else: Hall of Fame; current All-Pros; kickers/punters only via All-Pro
 #   anyone except kickers/punters: 2+ Pro Bowls (current players: 1; retired with 1 need half the stats below)
 #   current:  started 3+ seasons (4+ for offensive linemen), or a 1st-round pick in the last 3 drafts
@@ -436,7 +436,7 @@ def relevant(o):
     if o["id"] in EXTRA_HOF_IDS: return True
     if (h["yr"] if h else o["first"]) < 2000: return bool(h and h["hof"])   # pre-2000 draft: Hall of Famers only
     if h and not cur and p in OLINE: return h["hof"]
-    if h and not cur and p in DEF: return h["hof"] or h["pb"] >= 3
+    if h and not cur and p in DEF: return h["hof"] or h["ap"] >= 2 or h["pb"] >= 6
     if h:
         if h["hof"]: return True
         if p in KICK: return h["ap"] >= 1
