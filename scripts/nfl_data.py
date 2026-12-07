@@ -364,6 +364,7 @@ def merged(rs, by_id=False):
         for s_ in r[4]:
             t = FULL[TEAMS[s_[0]]]
             if t not in e["teams"]: e["teams"].append(t)
+        e.setdefault("stints", []).extend(r[4])
         add_schools(e["colleges"], r[5])
         e["games"] = max(e["games"], sum(s_[3] for s_ in r[4]))
     return list(by.values())
@@ -441,11 +442,38 @@ def relevant(o):
 
 everyone = merged(rows)
 active = merged([r for r in rows if r[3] >= latest])
+# Team names as they were at the time, for showing a player's teams with years.
+ERAS = {"LV": [(0, "Oakland Raiders"), (1982, "Los Angeles Raiders"), (1995, "Oakland Raiders"), (2020, "Las Vegas Raiders")],
+        "LAR": [(0, "Los Angeles Rams"), (1995, "St. Louis Rams"), (2016, "Los Angeles Rams")],
+        "LAC": [(0, "San Diego Chargers"), (2017, "Los Angeles Chargers")],
+        "TEN": [(0, "Houston Oilers"), (1997, "Tennessee Oilers"), (1999, "Tennessee Titans")],
+        "IND": [(0, "Baltimore Colts"), (1984, "Indianapolis Colts")],
+        "ARI": [(0, "St. Louis Cardinals"), (1988, "Phoenix Cardinals"), (1994, "Arizona Cardinals")],
+        "WAS": [(0, "Washington Redskins"), (2020, "Washington Football Team"), (2022, "Washington Commanders")],
+        "NE": [(0, "Boston Patriots"), (1971, "New England Patriots")]}
+
+def years(a, b):
+    if a == b: return str(a)
+    return f"{a}\u2013{str(b)[2:] if a // 100 == b // 100 else b}"
+
+def teams_with_years(stints):
+    """[[team, from, to, games], ...] -> ["Minnesota Vikings (2007–16)", ...], split where a franchise moved or was renamed."""
+    parts = []
+    for t, a, b, _ in stints:
+        code = TEAMS[t]
+        eras = ERAS.get(code, [(0, FULL[code])])
+        for i, (start, name) in enumerate(eras):
+            end = eras[i + 1][0] - 1 if i + 1 < len(eras) else 9999
+            lo, hi = max(a, start), min(b, end)
+            if lo <= hi: parts.append((lo, hi, name))
+    parts.sort()
+    return [f"{n} ({years(a, b)})" for a, b, n in parts]
+
 # NFL Alma Maters only asks about relevant players, current or retired (see relevant() above).
 # One entry per player, so a namesake's schools never leak in (the Bears' Adrian Peterson
 # from Georgia Southern; Steve Smith of Utah vs Steve Smith of USC).
 alma_ok = {o["id"] for o in out if relevant(o)}
-alma = [dict(e, position=POS.get(e["pos"], e["pos"]))
+alma = [dict(e, position=POS.get(e["pos"], e["pos"]), teams=teams_with_years(e["stints"]))
         for e in merged([r for r, i in zip(rows, row_ids) if i in alma_ok], by_id=True) if e["colleges"]]
 js_module("nflChainPlayers.js", "PLAYERS", everyone, ["name", "teams", "colleges"])
 js_module("activeNflPlayers.js", "ACTIVE_PLAYERS", active, ["name", "teams", "colleges"])
