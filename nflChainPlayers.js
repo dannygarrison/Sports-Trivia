@@ -15176,7 +15176,7 @@ export const PLAYERS = [
 {"name":"Ken Reese","teams":["Detroit Lions"],"colleges":[]},
 {"name":"Ken Reeves","teams":["Philadelphia Eagles","Cleveland Browns"],"colleges":[]},
 {"name":"Ken Rice","teams":["Buffalo Bills","Las Vegas Raiders","Miami Dolphins"],"colleges":["Auburn"]},
-{"name":"Ken Riley","teams":["Cincinnati Bengals"],"colleges":["Grand Central School of Art"]},
+{"name":"Ken Riley","teams":["Cincinnati Bengals"],"colleges":["Florida A&M"]},
 {"name":"Ken Rose","teams":["New York Jets","Cleveland Browns","Philadelphia Eagles"],"colleges":["UNLV"]},
 {"name":"Ken Roskie","teams":["San Francisco 49ers","Detroit Lions","Green Bay Packers"],"colleges":["South Carolina"]},
 {"name":"Ken Ruettgers","teams":["Green Bay Packers"],"colleges":["USC"]},

@@ -288,7 +288,8 @@ for k, grp in st.groupby("pid"):
 # Hall of Famers both sources miss (no college on file, or only a grad school). Fills an empty list only.
 HOF_COLLEGES = {"Charlie Joiner": "Grambling State", "Dave Casper": "Notre Dame", "Harry Carson": "South Carolina State",
                 "Jack Lambert": "Kent State", "Mel Blount": "Southern", "Mike Haynes": "Arizona State",
-                "Ozzie Newsome": "Alabama", "Ted Hendricks": "Miami (FL)", "Tony Dorsett": "Pittsburgh"}
+                "Ozzie Newsome": "Alabama", "Ted Hendricks": "Miami (FL)", "Tony Dorsett": "Pittsburgh",
+                "Ken Riley": "Florida A&M"}   # Wikidata matched an artist of the same name
 # Schools the NFL data leaves out for players who transferred (it lists only the last school).
 EXTRA_SCHOOLS = {"Gardner Minshew": ["East Carolina", "Northwest Mississippi CC", "Troy"]}
 for o in out:
