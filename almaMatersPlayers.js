@@ -486,6 +486,7 @@ export const PLAYERS = [
 {"name":"Jermaine Gresham","colleges":["Oklahoma"],"position":"TE","teams":["Cincinnati Bengals (2010–14)","Arizona Cardinals (2015–18)"]},
 {"name":"Jermaine Johnson II","colleges":["Florida State"],"position":"DE","teams":["New York Jets (2022–25)","Tennessee Titans (2026)"]},
 {"name":"Jerome Bettis","colleges":["Notre Dame"],"position":"RB","teams":["Los Angeles Rams (1993–94)","St. Louis Rams (1995)","Pittsburgh Steelers (1996–2005)"]},
+{"name":"Jerome Ford","colleges":["Cincinnati","Alabama"],"position":"RB","teams":["Cleveland Browns (2022–25)","Arizona Cardinals (2026)"]},
 {"name":"Jerricho Cotchery","colleges":["NC State"],"position":"WR","teams":["New York Jets (2004–10)","Pittsburgh Steelers (2011–13)","Carolina Panthers (2014–15)"]},
 {"name":"Jerry Jeudy","colleges":["Alabama"],"position":"WR","teams":["Denver Broncos (2020–23)","Cleveland Browns (2024–26)"]},
 {"name":"Jerry Rice","colleges":["Mississippi Valley State"],"position":"WR","teams":["San Francisco 49ers (1985–2000)","Oakland Raiders (2001–04)","Seattle Seahawks (2004)"]},
