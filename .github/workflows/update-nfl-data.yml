@@ -1,4 +1,5 @@
-# Rebuilds public/data/nfl-players.json and the Chain / Alma Maters player lists from nflverse every Tuesday morning (after Monday Night Football).
+# Rebuilds public/data/nfl-players.json and the Chain / Alma Maters player lists from nflverse every Tuesday morning (after Monday Night Football),
+# and public/data/nba-players.json (NBA Grid) from ESPN box scores via sportsdataverse.
 # Commits only when the data changed; Netlify redeploys on the commit.
 # If the build fails its sanity checks, nothing is committed and GitHub emails the repo owner.
 name: Update NFL data
@@ -10,6 +11,7 @@ on:
   push:                      # rebuild whenever the data script itself changes
     paths:
       - scripts/nfl_data.py
+      - scripts/nba_data.py
 
 permissions:
   contents: write
@@ -25,6 +27,7 @@ jobs:
           python-version: "3.12"
       - run: pip install pandas
       - run: python scripts/nfl_data.py
+      - run: python scripts/nba_data.py
       - name: Commit if changed
         run: |
           if git add -N data public/data nflChainPlayers.js activeNflPlayers.js almaMatersPlayers.js 2>/dev/null; git diff --quiet -- public/data data nflChainPlayers.js activeNflPlayers.js almaMatersPlayers.js; then
