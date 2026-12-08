@@ -8,6 +8,7 @@ import useAdSense from "./useAdSense"
 const NFLCollegeTrivia = lazy(() => import("./NFLCollegeTrivia.jsx"))
 const NFLChain = lazy(() => import("./NFLChain.jsx"))
 const NFLGrid = lazy(() => import("./NFLGrid.jsx"))
+const NBAGrid = lazy(() => import("./NBAGrid.jsx"))
 const SlimeSoccer = lazy(() => import("./SlimeSoccer.jsx"))
 const PrivacyPolicy = lazy(() => import("./PrivacyPolicy.jsx"))
 
@@ -47,6 +48,7 @@ export default function App() {
           <Route path="/games/nfl-college-trivia" element={<NFLCollegeTrivia />} />
           <Route path="/games/nfl-chain" element={<NFLChain />} />
           <Route path="/games/nfl-grid" element={<NFLGrid />} />
+          <Route path="/games/nba-grid" element={<NBAGrid />} />
           <Route path="/games/slime-soccer" element={<SlimeSoccer />} />
           <Route path="/privacy" element={<PrivacyPolicy />} />
         </Routes>
