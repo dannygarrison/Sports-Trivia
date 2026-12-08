@@ -404,7 +404,7 @@ def js_module(path, var, items, keys):
 # Uses Pro Football Reference honours in draft_picks.csv (drafts since 1980), matched by player ID,
 # or by name and rookie year when the ID is missing. Rules:
 #   offensive linemen: 1st-round picks drafted after 2010 with 3+ Pro Bowls, nobody else
-#   only small schools (outside the power conferences): Hall of Fame, 2+ All-Pros, or 3+ Pro Bowls (+ stats for skill players)
+#   only small schools (outside the power conferences): Hall of Fame, 2+ All-Pros, or 4+ Pro Bowls (+ stats for skill players)
 #   drafted (or, if undrafted, debuted) before 2000: Hall of Fame only (defenders: Hall of Fame + 6 Pro Bowls)
 #   retired offensive linemen: Hall of Fame only
 #   retired defenders: Hall of Fame, 2+ first-team All-Pros, or 6+ Pro Bowls
@@ -481,11 +481,11 @@ def big_name(h, p):
     return False
 
 def small_school_star(h, p):
-    """Small-school players have to be real stars: Hall of Fame, 2+ first-team All-Pros, or 3+ Pro Bowls
+    """Small-school players have to be real stars: Hall of Fame, 2+ first-team All-Pros, or 4+ Pro Bowls
     (and for QB/RB/WR/TE/FB, the full career-stats bar too, so return men and fullbacks don't sneak in)."""
     if not h: return False
     if h["hof"] or h["ap"] >= 2: return True
-    if h["pb"] < 3: return False
+    if h["pb"] < 4: return False
     if p == "QB": return h["pass"] >= 12000
     if p in {"RB", "HB", "FB"}: return h["rush"] + h["rec"] >= 6000
     if p == "WR": return h["rec"] >= 6000
