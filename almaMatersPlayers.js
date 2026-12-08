@@ -477,7 +477,7 @@ export const PLAYERS = [
 {"name":"Mark Ingram","colleges":["Alabama"],"position":"RB","teams":["New Orleans Saints (2012–18)","Baltimore Ravens (2019–20)","Houston Texans (2021)","New Orleans Saints (2021–22)"]},
 {"name":"Mark Sanchez","colleges":["USC"],"position":"QB","teams":["New York Jets (2009–12)","Philadelphia Eagles (2014–15)","Dallas Cowboys (2016)","Washington Redskins (2018)"]},
 {"name":"Marlon Humphrey","colleges":["Alabama"],"position":"CB","teams":["Baltimore Ravens (2017–26)"]},
-{"name":"Marquez Valdes-Scantling","colleges":["South Florida","NC State"],"position":"WR","teams":["Green Bay Packers (2018–21)","Kansas City Chiefs (2022–23)","Buffalo Bills (2024)","New Orleans Saints (2024)","Pittsburgh Steelers (2025)","San Francisco 49ers (2025)","Los Angeles Chargers (2026)"]},
+{"name":"Marquez Valdes-Scantling","colleges":["South Florida","NC State"],"position":"WR","teams":["Green Bay Packers (2018–21)","Kansas City Chiefs (2022–23)","Buffalo Bills (2024)","New Orleans Saints (2024)","Pittsburgh Steelers (2025)","San Francisco 49ers (2025)","Dallas Cowboys (2026)","Los Angeles Chargers (2026)"]},
 {"name":"Marquise Brown","colleges":["Oklahoma","College of the Canyons"],"position":"WR","teams":["Baltimore Ravens (2019–21)","Arizona Cardinals (2022–23)","Kansas City Chiefs (2024–25)","Philadelphia Eagles (2026)"]},
 {"name":"Marshall Faulk","colleges":["San Diego State"],"position":"RB","teams":["Indianapolis Colts (1994–98)","St. Louis Rams (1999–2005)"]},
 {"name":"Marshawn Lynch","colleges":["California"],"position":"RB","teams":["Buffalo Bills (2007–10)","Seattle Seahawks (2010–15)","Oakland Raiders (2017–18)","Seattle Seahawks (2019)"]},
