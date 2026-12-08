@@ -1,0 +1,11 @@
+# One-off check, runs only on the wikidata-nba-check branch. Delete with the branch.
+name: Wikidata NBA check
+on:
+  push:
+    branches: [wikidata-nba-check]
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 scripts/wikidata_nba_check.py
