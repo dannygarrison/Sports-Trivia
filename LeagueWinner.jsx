@@ -560,7 +560,7 @@ function Shell({ children, onHof }) {
           <h1>League Winner</h1>
           {onHof && <button className="ff-hofbtn" onClick={onHof}><span>🏆</span>Hall of Fame</button>}
         </div>
-        <p className="ff-sub">Draft your team from random rolls. Pick their best seasons from memory. Win it all.</p>
+        <p className="ff-sub">Draft your team. Pick the years. Know ball. Win it all.</p>
         {children}
       </div>
     </div>
