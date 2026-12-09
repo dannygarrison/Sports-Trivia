@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react"
+import { useState, useEffect, useRef } from "react"
 import { Helmet } from "react-helmet-async"
 import { usePlayCount } from "./usePlayCount.jsx"
 
@@ -7,7 +7,7 @@ import { usePlayCount } from "./usePlayCount.jsx"
 // top starters, used for the opponent.
 const GOLD = "#c8a050"
 const SLOTS = [
-  ["QB", ["QB"]], ["RB", ["RB"]], ["RB", ["RB"]], ["WR", ["WR"]], ["WR", ["WR"]],
+  ["QB", ["QB"]], ["RB", ["RB"]], ["RB", ["RB"]], ["WR", ["WR"]], ["WR", ["WR"]], ["TE", ["TE"]],
   ["FLEX", ["RB", "WR", "TE"]], ["K", ["K"]], ["DST", ["DST"]],
 ]
 const ROLL_POS = ["QB", "RB", "WR", "TE", "K", "DST"]
@@ -39,6 +39,7 @@ export default function LeagueWinner() {
   const [mode, setMode] = useState("daily")
   const [game, setGame] = useState(null)
   const [copied, setCopied] = useState(false)
+  const shareFile = useRef(null), cardRef = useRef(null)
   const trackPlay = usePlayCount("fantasy-17-0")
 
   useEffect(() => {
@@ -52,12 +53,23 @@ export default function LeagueWinner() {
 
   useEffect(() => { if (data) start(mode) }, [data])   // eslint-disable-line react-hooks/exhaustive-deps
 
+  // Build the picture as soon as the season ends, so tapping Share can open the share sheet straight away
+  // (phones only allow it right after a tap).
+  useEffect(() => {
+    shareFile.current = null
+    if (game?.phase !== "done") return
+    let live = true
+    drawCard(cardRef.current()).then(f => { if (live) shareFile.current = f })
+    return () => { live = false }
+  }, [game?.phase, game?.seed])   // eslint-disable-line react-hooks/exhaustive-deps
+
+
   function start(m) {
     const seed = m === "daily" ? todayKey() : Math.floor(Math.random() * 1e9)
     const rand = rng(seed)
-    const g = { mode: m, seed, rand, slots: Array(8).fill(null), years: Array(8).fill(""), roll: [], rerolls: 1, phase: "draft", weeks: [], shown: 0 }
+    const g = { mode: m, seed, rand, slots: Array(SLOTS.length).fill(null), years: Array(SLOTS.length).fill(""), roll: [], rerolls: 1, phase: "draft", weeks: [], shown: 0 }
     g.roll = makeRoll(g)
-    const saved = m === "daily" ? store.get("ff170-" + seed) : null
+    const saved = m === "daily" ? store.get("lw-" + seed) : null
     setMode(m)
     setGame(saved ? { ...g, ...saved, rand, phase: "done", shown: saved.weeks.length } : g)
   }
@@ -93,8 +105,8 @@ export default function LeagueWinner() {
   function opponent(rand, w) {
     const season = String(data.seasons[Math.floor(rand() * data.seasons.length)])
     const pl = data.pools[season], avg = L => L.reduce((a, i) => a + weekPts(i, season, w), 0) / L.length
-    return avg(pl.QB.slice(0, 12)) + 2 * avg(pl.RB.slice(0, 24)) + 2 * avg(pl.WR.slice(0, 24))
-      + avg([...pl.RB.slice(24), ...pl.WR.slice(24), ...pl.TE]) + avg(pl.K) + avg(pl.DST)
+    return avg(pl.QB.slice(0, 12)) + 2 * avg(pl.RB.slice(0, 24)) + 2 * avg(pl.WR.slice(0, 24)) + avg(pl.TE.slice(0, 12))
+      + avg([...pl.RB.slice(24), ...pl.WR.slice(24)]) + avg(pl.K) + avg(pl.DST)
   }
 
   // 8+ wins, or 7 wins and more total points than the (league-average) opponents scored
@@ -123,7 +135,7 @@ export default function LeagueWinner() {
     if (!game || game.phase !== "sim") return
     if (game.shown >= game.weeks.length) {
       const done = { ...game, phase: "done" }
-      if (game.mode === "daily") store.set("ff170-" + game.seed, { slots: game.slots, years: game.years, weeks: game.weeks })
+      if (game.mode === "daily") store.set("lw-" + game.seed, { slots: game.slots, years: game.years, weeks: game.weeks })
       setGame(done); return
     }
     const t = setTimeout(() => setGame(g => ({ ...g, shown: g.shown + 1 })), 140)
@@ -151,15 +163,30 @@ export default function LeagueWinner() {
   const seasonTotal = (i, s) => P[i][3][s][1].reduce((a, v) => a + v, 0)
   const bestSeason = i => Object.keys(P[i][3]).reduce((b, s) => (seasonTotal(i, s) > seasonTotal(i, b) ? s : b))
 
-  function share() {
-    const sq = ws => ws.map(([a, b]) => (a >= b ? "🟩" : "🟥")).join("")
-    const po = game.weeks.slice(REG)
-    const text = `Trivial Sports League Winner${game.mode === "daily" ? " · " + todayLabel() : ""}\n`
-      + `${wins}-${losses} ${sq(game.weeks.slice(0, REG))}\n`
-      + (po.length ? `Playoffs ${sq(po)}${champion ? " 🏆" : ""}\n` : "Missed the playoffs\n")
-      + "https://trivialsports.com/games/league-winner"
-    if (navigator.share) navigator.share({ text }).catch(() => {})
-    else navigator.clipboard?.writeText(text).then(() => { setCopied(true); setTimeout(() => setCopied(false), 2000) })
+  const shareText = `${wins}-${losses}, ${outcome.replace(/ ?🏆/g, "").toLowerCase()}. Can you win the league? https://trivialsports.com/games/league-winner`
+  const cardInfo = () => ({
+    title: game.mode === "daily" ? "Daily · " + todayLabel() : "Practice",
+    record: `${wins}-${losses}`, outcome: outcome.replace(/ ?🏆/g, ""), champion,
+    weeks: game.weeks.map(([a, b]) => a >= b),
+    lineup: SLOTS.map(([label], k) => {
+      const i = game.slots[k], y = game.years[k]
+      return { pos: label, name: P[i][0], season: `${y} · ${P[i][3][y][0]}`, pts: Math.round(seasonTotal(i, y)) }
+    }),
+  })
+
+  cardRef.current = cardInfo
+
+  async function share() {
+    const file = shareFile.current || await drawCard(cardInfo())
+    if (navigator.canShare?.({ files: [file] })) {
+      navigator.share({ files: [file], text: shareText }).catch(() => {})
+      return
+    }
+    const a = document.createElement("a")      // computers: download the picture and copy the link
+    a.href = URL.createObjectURL(file); a.download = file.name; a.click()
+    setTimeout(() => URL.revokeObjectURL(a.href), 5000)
+    navigator.clipboard?.writeText(shareText).catch(() => {})
+    setCopied(true); setTimeout(() => setCopied(false), 2500)
   }
 
   return (
@@ -171,7 +198,7 @@ export default function LeagueWinner() {
       </div>
 
       {game.phase === "draft" && <>
-        <p className="ff-step">Pick one player for your lineup. <span>{8 - game.slots.filter(x => x !== null).length} to go</span></p>
+        <p className="ff-step">Pick one player for your lineup. <span>{SLOTS.length - game.slots.filter(x => x !== null).length} to go</span></p>
         <div className="ff-roll">
           {game.roll.map(i => (
             <button key={i} className="ff-card" onClick={() => draft(i)}>
@@ -239,7 +266,7 @@ export default function LeagueWinner() {
 
       {game.phase === "done" && <>
         <div className="ff-actions">
-          <button className="ff-btn" onClick={share}>{copied ? "Copied!" : "Share"}</button>
+          <button className="ff-btn" onClick={share}>{copied ? "Image saved" : "Share"}</button>
           <button className="ff-btn ghost" onClick={() => start("practice")}>{game.mode === "daily" ? "Play practice" : "Play again"}</button>
         </div>
         <h2 className="ff-h2">Best seasons you could have picked</h2>
@@ -267,12 +294,79 @@ export default function LeagueWinner() {
   )
 }
 
+// The share picture: 1080x1350 (fits Instagram, iMessage and X without cropping).
+const POS_COLOR = { QB: "#c0392b", RB: "#16a085", WR: "#2980b9", TE: "#d35400", FLEX: "#7f8c8d", K: "#8e44ad", DST: "#2c3e50" }
+async function drawCard(c) {
+  try { await Promise.all([document.fonts.load('700 40px Oswald'), document.fonts.load('500 40px Oswald')]) } catch { /* fall back to system fonts */ }
+  const W = 1080, H = 1350, cv = document.createElement("canvas")
+  cv.width = W; cv.height = H
+  const x = cv.getContext("2d")
+  const osw = (wt, px) => `${wt} ${px}px Oswald, "Arial Narrow", sans-serif`
+  const sans = (wt, px) => `${wt} ${px}px Inter, system-ui, -apple-system, sans-serif`
+  const box = (bx, by, bw, bh, r, fill) => { x.beginPath(); x.roundRect(bx, by, bw, bh, r); x.fillStyle = fill; x.fill() }
+  const fit = (t, max) => { if (x.measureText(t).width <= max) return t; while (t.length > 1 && x.measureText(t + "…").width > max) t = t.slice(0, -1); return t + "…" }
+
+  const g = x.createLinearGradient(0, 0, 0, H); g.addColorStop(0, "#0d0d1f"); g.addColorStop(1, "#07070f")
+  x.fillStyle = g; x.fillRect(0, 0, W, H)
+  x.textAlign = "center"; x.textBaseline = "alphabetic"
+
+  x.fillStyle = GOLD; x.font = osw(700, 54); x.letterSpacing = "6px"; x.fillText("LEAGUE WINNER", W / 2, 118)
+  x.fillStyle = "#8a8aaa"; x.font = osw(500, 30); x.letterSpacing = "3px"; x.fillText(c.title.toUpperCase(), W / 2, 166)
+
+  x.letterSpacing = "0px"; x.fillStyle = "#fff"; x.font = osw(700, 190); x.fillText(c.record, W / 2, 370)
+  x.fillStyle = c.champion ? GOLD : "#a0a0bc"; x.font = osw(700, 46); x.letterSpacing = "3px"
+  x.fillText((c.champion ? "🏆 " : "") + c.outcome.toUpperCase(), W / 2, 448)
+  x.letterSpacing = "0px"
+
+  // 14 regular-season squares, then the 3 playoff weeks (grey if not reached)
+  const sq = 46, gap = 8, split = 32, total = 17 * sq + 16 * gap + split
+  let sx = (W - total) / 2
+  const top = 500
+  for (let w = 0; w < 17; w++) {
+    if (w === REG) sx += split
+    const played = w < c.weeks.length
+    box(sx, top, sq, sq, 9, !played ? "#ffffff12" : c.weeks[w] ? "#2ecc71" : "#e74c3c")
+    sx += sq + gap
+  }
+  x.fillStyle = "#6a6a80"; x.font = osw(500, 22); x.letterSpacing = "2px"
+  const regW = 14 * sq + 13 * gap, left = (W - total) / 2
+  x.fillText("REGULAR SEASON", left + regW / 2, top + sq + 36)
+  x.fillText("PLAYOFFS", left + regW + split + (3 * sq + 2 * gap) / 2, top + sq + 36)
+  x.letterSpacing = "0px"
+
+  // Lineup
+  const lx = 70, lw = W - 140, ly = 622, rh = 70
+  box(lx, ly, lw, rh * c.lineup.length, 22, "#ffffff08")
+  c.lineup.forEach((p, k) => {
+    const y = ly + k * rh
+    if (k) { x.fillStyle = "#ffffff10"; x.fillRect(lx + 20, y, lw - 40, 2) }
+    box(lx + 22, y + 15, 96, 40, 10, POS_COLOR[p.pos] || "#555")
+    x.textAlign = "center"; x.fillStyle = "#fff"; x.font = osw(700, 24); x.letterSpacing = "2px"
+    x.fillText(p.pos, lx + 70, y + 44); x.letterSpacing = "0px"
+    x.textAlign = "right"; x.fillStyle = "#fff"; x.font = osw(700, 34)
+    x.fillText(String(p.pts), lx + lw - 26, y + 47)
+    const ptsW = x.measureText("000").width
+    x.fillStyle = "#8a8aaa"; x.font = sans(500, 26)
+    x.fillText(p.season, lx + lw - 46 - ptsW, y + 45)
+    const seasonW = x.measureText(p.season).width
+    x.textAlign = "left"; x.fillStyle = "#e8e8f0"; x.font = sans(600, 32)
+    x.fillText(fit(p.name, lw - 170 - seasonW - ptsW - 50), lx + 140, y + 46)
+  })
+
+  x.textAlign = "center"; x.fillStyle = GOLD; x.font = osw(500, 34); x.letterSpacing = "2px"
+  x.fillText("TRIVIALSPORTS.COM", W / 2, H - 50)
+
+  const blob = await new Promise(res => cv.toBlob(res, "image/png"))
+  return new File([blob], "league-winner.png", { type: "image/png" })
+}
+
 function Shell({ children }) {
   return (
     <div className="ff">
       <Helmet>
         <title>League Winner – Fantasy Football Game – Trivial Sports</title>
         <meta name="description" content="Draft a fantasy football lineup from random rolls, pick each player's season from memory, then see if your team can win the league. New lineup every day." />
+        <link href="https://fonts.googleapis.com/css2?family=Oswald:wght@500;700&display=swap" rel="stylesheet" />
       </Helmet>
       <style>{css}</style>
       <div className="ff-wrap">
