@@ -659,7 +659,10 @@ const css = `
 .ff-hofbtn{flex:none;position:relative;width:84px;height:72px;background:none;border:0;padding:0;cursor:pointer}
 .ff-hofbtn svg{position:absolute;top:0;left:0;width:84px;height:39px;overflow:visible}
 .ff-hofbtn text{font:700 13px Oswald,sans-serif;letter-spacing:1.5px;fill:${GOLD}}
-.ff-hofbtn span{position:absolute;left:0;right:0;bottom:2px;text-align:center;font-size:34px;line-height:1}
+.ff-hofbtn span{position:absolute;left:0;right:0;bottom:2px;text-align:center;font-size:34px;line-height:1;transform-origin:50% 80%;animation:hof-pulse 2.6s ease-in-out infinite}
+@keyframes hof-pulse{0%,100%{transform:scale(1);filter:drop-shadow(0 0 0 transparent)}50%{transform:scale(1.1);filter:drop-shadow(0 0 8px ${GOLD}cc)}}
+.ff-hofbtn:hover span,.ff-hofbtn:focus-visible span{animation-duration:1.2s}
+@media (prefers-reduced-motion:reduce){.ff-hofbtn span{animation:none;filter:drop-shadow(0 0 6px ${GOLD}99)}}
 .ff-back{background:none;border:0;color:${GOLD};font:700 13px Oswald,sans-serif;letter-spacing:1px;text-transform:uppercase;padding:6px 0;cursor:pointer;min-height:40px}
 .hof-title{font:700 28px Oswald,sans-serif;letter-spacing:1px;text-transform:uppercase;color:${GOLD};margin:6px 0 4px}
 .hof-rules{color:#c8c8d8;font-size:14px;line-height:1.55;margin:0 0 8px}
