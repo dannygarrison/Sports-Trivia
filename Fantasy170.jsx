@@ -14,6 +14,11 @@ const ROLL_POS = ["QB", "RB", "WR", "TE", "K", "DST"]
 // A week a player didn't score (bye, injury) uses a waiver pickup instead of a zero.
 const WAIVER = { QB: 14, RB: 8, WR: 8, TE: 6, K: 7, DST: 6 }
 const WEEKS = 17
+// Weeks 1-14 are the regular season. 8-6 or better makes the playoffs (top half of a 12-team league):
+// week 15 quarterfinal, 16 semifinal, 17 championship. Lose and you're out. Playoff opponents are stronger.
+const REG = 14, PLAYOFF_WINS = 8
+const ROUNDS = ["Quarterfinal", "Semifinal", "Championship"]
+const PLAYOFF_BOOST = [1.05, 1.1, 1.15]
 
 // Seeded random numbers, so the daily game is the same for everyone.
 function rng(seed) {
@@ -53,7 +58,7 @@ export default function Fantasy170() {
     g.roll = makeRoll(g)
     const saved = m === "daily" ? store.get("ff170-" + seed) : null
     setMode(m)
-    setGame(saved ? { ...g, ...saved, rand, phase: "done", shown: WEEKS } : g)
+    setGame(saved ? { ...g, ...saved, rand, phase: "done", shown: saved.weeks.length } : g)
   }
 
   function openPositions(slots) {
@@ -96,15 +101,17 @@ export default function Fantasy170() {
     const weeks = []
     for (let w = 0; w < WEEKS; w++) {
       const me = game.slots.reduce((a, i, k) => a + weekPts(i, game.years[k], w), 0)
-      const opp = opponent(rand, w)
+      const opp = opponent(rand, w) * (w >= REG ? PLAYOFF_BOOST[w - REG] : 1)
       weeks.push([Math.round(me * 10) / 10, Math.round(opp * 10) / 10])
+      if (w === REG - 1 && weeks.filter(([a, b]) => a >= b).length < PLAYOFF_WINS) break      // missed the playoffs
+      if (w >= REG && me < opp) break                                                      // knocked out
     }
     setGame({ ...game, phase: "sim", weeks, shown: 0 })
   }
   // Reveal the season a week at a time
   useEffect(() => {
     if (!game || game.phase !== "sim") return
-    if (game.shown >= WEEKS) {
+    if (game.shown >= game.weeks.length) {
       const done = { ...game, phase: "done" }
       if (game.mode === "daily") store.set("ff170-" + game.seed, { slots: game.slots, years: game.years, weeks: game.weeks })
       setGame(done); return
@@ -119,14 +126,26 @@ export default function Fantasy170() {
   if (!data || !game) return <Shell><p className="ff-note">Loading players…</p></Shell>
 
   const P = data.players
-  const wins = game.weeks.slice(0, game.shown).filter(([a, b]) => a >= b).length
-  const losses = Math.min(game.shown, WEEKS) - wins
+  const shownReg = game.weeks.slice(0, Math.min(game.shown, REG))
+  const wins = shownReg.filter(([a, b]) => a >= b).length
+  const losses = shownReg.length - wins
+  const playoff = game.weeks.slice(REG, game.shown)
+  const finished = game.phase === "done"
+  const madePlayoffs = game.weeks.length > REG
+  const champion = game.weeks.length === WEEKS && game.weeks[WEEKS - 1][0] >= game.weeks[WEEKS - 1][1]
+  const outcome = !finished ? "" : champion ? (wins === REG ? "17-0. Perfect season. Champion! 🏆" : "League champion! 🏆")
+    : !madePlayoffs ? `Missed the playoffs (${PLAYOFF_WINS}-${REG - PLAYOFF_WINS} gets in)`
+    : `Lost in the ${ROUNDS[game.weeks.length - 1 - REG].toLowerCase()}`
   const seasonTotal = (i, s) => P[i][3][s][1].reduce((a, v) => a + v, 0)
   const bestSeason = i => Object.keys(P[i][3]).reduce((b, s) => (seasonTotal(i, s) > seasonTotal(i, b) ? s : b))
 
   function share() {
-    const line = game.weeks.map(([a, b]) => (a >= b ? "🟩" : "🟥")).join("")
-    const text = `Trivial Sports Fantasy 17-0${game.mode === "daily" ? " · " + todayLabel() : ""}\n${wins}-${losses} ${line}\nhttps://trivialsports.com/games/fantasy-17-0`
+    const sq = ws => ws.map(([a, b]) => (a >= b ? "🟩" : "🟥")).join("")
+    const po = game.weeks.slice(REG)
+    const text = `Trivial Sports Fantasy 17-0${game.mode === "daily" ? " · " + todayLabel() : ""}\n`
+      + `${wins}-${losses} ${sq(game.weeks.slice(0, REG))}\n`
+      + (po.length ? `Playoffs ${sq(po)}${champion ? " 🏆" : ""}\n` : "Missed the playoffs\n")
+      + "https://trivialsports.com/games/fantasy-17-0"
     if (navigator.share) navigator.share({ text }).catch(() => {})
     else navigator.clipboard?.writeText(text).then(() => { setCopied(true); setTimeout(() => setCopied(false), 2000) })
   }
@@ -183,14 +202,26 @@ export default function Fantasy170() {
       )}
 
       {(game.phase === "sim" || game.phase === "done") && <>
-        <div className="ff-record">{wins}-{losses}{game.phase === "done" && wins === WEEKS && <span> 🏆</span>}</div>
+        <div className="ff-record">{wins}-{losses}</div>
+        {outcome && <div className={"ff-outcome" + (champion ? " champ" : "")}>{outcome}</div>}
+        <h2 className="ff-h2">Regular season</h2>
         <div className="ff-weeks">
-          {game.weeks.slice(0, game.shown).map(([a, b], w) => (
+          {shownReg.map(([a, b], w) => (
             <div key={w} className={"ff-wk " + (a >= b ? "w" : "l")}>
               <span>Wk {w + 1}</span><b>{a.toFixed(1)}</b><span>{b.toFixed(1)}</span><i>{a >= b ? "W" : "L"}</i>
             </div>
           ))}
         </div>
+        {playoff.length > 0 && <>
+          <h2 className="ff-h2">Playoffs</h2>
+          <div className="ff-po">
+            {playoff.map(([a, b], k) => (
+              <div key={k} className={"ff-wk " + (a >= b ? "w" : "l")}>
+                <span>Wk {REG + k + 1}</span><span className="ff-round">{ROUNDS[k]}</span><b>{a.toFixed(1)}</b><span>{b.toFixed(1)}</span><i>{a >= b ? "W" : "L"}</i>
+              </div>
+            ))}
+          </div>
+        </>}
       </>}
 
       {game.phase === "done" && <>
@@ -214,8 +245,9 @@ export default function Fantasy170() {
       </>}
 
       <p className="ff-note">
-        PPR scoring, 1999–{data.through}. Your lineup plays 17 weeks against a league-average starting lineup;
-        a week a player didn't score (bye or injury) uses a waiver pickup. Daily mode is the same game for everyone, once a day.
+        PPR scoring, 1999–{data.through}. Weeks 1–14 are the regular season against a league-average starting lineup;
+        {" "}{PLAYOFF_WINS}-{REG - PLAYOFF_WINS} or better makes the playoffs (weeks 15–17, tougher opponents, lose and you're out).
+        A week a player didn't score (bye or injury) uses a waiver pickup. Daily mode is the same game for everyone, once a day.
       </p>
     </Shell>
   )
@@ -266,6 +298,10 @@ const css = `
 .ff-wk{display:grid;grid-template-columns:44px 1fr 1fr 18px;align-items:center;gap:4px;font-size:13px;padding:7px 9px;border-radius:8px;background:#0d0d1f}
 .ff-wk.w{box-shadow:inset 3px 0 0 #2ecc71}.ff-wk.l{box-shadow:inset 3px 0 0 #e74c3c}
 .ff-wk span{color:#8a8aaa}.ff-wk i{font-style:normal;font-weight:700}.ff-wk.w i{color:#2ecc71}.ff-wk.l i{color:#e74c3c}
+.ff-outcome{text-align:center;font:700 18px Oswald,sans-serif;letter-spacing:1px;text-transform:uppercase;color:#8a8aaa;margin-bottom:6px}
+.ff-outcome.champ{color:${GOLD}}
+.ff-po{display:grid;gap:6px}.ff-po .ff-wk{grid-template-columns:44px 1fr 56px 56px 18px}
+.ff-round{color:#fff!important;font-weight:600}
 .ff-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
 .ff-h2{font:700 18px Oswald,sans-serif;letter-spacing:1px;text-transform:uppercase;margin:20px 0 0}
 .ff-note{color:#6a6a80;font-size:12px;line-height:1.5;margin-top:16px}
