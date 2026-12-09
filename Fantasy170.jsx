@@ -16,9 +16,9 @@ const WAIVER = { QB: 14, RB: 8, WR: 8, TE: 6, K: 7, DST: 6 }
 const WEEKS = 17
 // Weeks 1-14 are the regular season. 8-6 or better makes the playoffs (top half of a 12-team league); 7-7 gets in
 // on the points-for tiebreaker if it outscored the league-average team over the season (about half the time):
-// week 15 quarterfinal, 16 semifinal, 17 championship. Lose and you're out. Playoff opponents are stronger.
+// week 15 first round, 16 semifinal, 17 championship. Lose and you're out. Playoff opponents are stronger.
 const REG = 14, PLAYOFF_WINS = 8
-const ROUNDS = ["Quarterfinal", "Semifinal", "Championship"]
+const ROUNDS = ["First Round", "Semifinal", "Championship"]
 const PLAYOFF_BOOST = [1.05, 1.1, 1.15]
 
 // Seeded random numbers, so the daily game is the same for everyone.
