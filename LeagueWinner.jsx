@@ -40,6 +40,7 @@ export default function LeagueWinner() {
   const [mode, setMode] = useState("daily")
   const [game, setGame] = useState(null)
   const [copied, setCopied] = useState(false)
+  const [openWeek, setOpenWeek] = useState(null)
   const shareFile = useRef(null), cardRef = useRef(null)
   const trackPlay = usePlayCount("fantasy-17-0")
 
@@ -72,6 +73,7 @@ export default function LeagueWinner() {
     g.roll = makeRoll(g)
     const saved = m === "daily" ? store.get("lw-" + seed) : null
     setMode(m)
+    setOpenWeek(null)
     setGame(saved ? { ...g, ...saved, rand, phase: "done", shown: saved.weeks.length } : g)
   }
 
@@ -176,6 +178,32 @@ export default function LeagueWinner() {
 
   cardRef.current = cardInfo
 
+  // Tap a finished week to see each player's points that week (top scorer green, lowest red).
+  const weekProps = w => !finished ? {} : {
+    role: "button", tabIndex: 0, "aria-expanded": openWeek === w,
+    onClick: () => setOpenWeek(openWeek === w ? null : w),
+    onKeyDown: e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); setOpenWeek(openWeek === w ? null : w) } },
+  }
+  const tapClass = w => (finished ? " tap" : "") + (openWeek === w ? " open" : "")
+  function WeekDetail({ w }) {
+    const rows = SLOTS.map(([label], k) => {
+      const i = game.slots[k], raw = P[i][3][game.years[k]][1][w]
+      return { label, name: P[i][0], pts: weekPts(i, game.years[k], w), waiver: raw === 0 }
+    })
+    const hi = Math.max(...rows.map(r => r.pts)), lo = Math.min(...rows.map(r => r.pts))
+    return (
+      <div className="ff-detail">
+        {rows.map((r, k) => (
+          <div key={k} className="ff-drow">
+            <span className={"ff-pos p-" + r.label}>{r.label}</span>
+            <span className="ff-dname">{r.name}{r.waiver && <em> · waiver</em>}</span>
+            <b className={r.pts === hi ? "hi" : r.pts === lo ? "lo" : ""}>{r.pts.toFixed(1)}</b>
+          </div>
+        ))}
+      </div>
+    )
+  }
+
   async function share() {
     const file = shareFile.current || await drawCard(cardInfo())
     if (navigator.canShare?.({ files: [file] })) {
@@ -245,21 +273,24 @@ export default function LeagueWinner() {
         {outcome && <div className={"ff-outcome" + (champion ? " champ" : "")}>{outcome}</div>}
         {finished && viaTiebreak && <div className="ff-tb">Snuck in at 7-7 on points ({Math.round(pf)} vs {Math.round(pa)} league avg)</div>}
         <h2 className="ff-h2">Regular season</h2>
+        {finished && <p className="ff-hint">Tap a week to see how each player did</p>}
         <div className="ff-weeks">
-          {shownReg.map(([a, b], w) => (
-            <div key={w} className={"ff-wk " + (a >= b ? "w" : "l")}>
+          {shownReg.map(([a, b], w) => [
+            <div key={w} {...weekProps(w)} className={"ff-wk " + (a >= b ? "w" : "l") + tapClass(w)}>
               <span>Wk {w + 1}</span><b>{a.toFixed(1)}</b><span>{b.toFixed(1)}</span><i>{a >= b ? "W" : "L"}</i>
-            </div>
-          ))}
+            </div>,
+            openWeek === w && <WeekDetail key={"d" + w} w={w} />,
+          ])}
         </div>
         {playoff.length > 0 && <>
           <h2 className="ff-h2">Playoffs</h2>
           <div className="ff-po">
-            {playoff.map(([a, b], k) => (
-              <div key={k} className={"ff-wk " + (a >= b ? "w" : "l")}>
+            {playoff.map(([a, b], k) => [
+              <div key={k} {...weekProps(REG + k)} className={"ff-wk " + (a >= b ? "w" : "l") + tapClass(REG + k)}>
                 <span>Wk {REG + k + 1}</span><span className="ff-round">{ROUNDS[k]}</span><b>{a.toFixed(1)}</b><span>{b.toFixed(1)}</span><i>{a >= b ? "W" : "L"}</i>
-              </div>
-            ))}
+              </div>,
+              openWeek === REG + k && <WeekDetail key={"d" + k} w={REG + k} />,
+            ])}
           </div>
         </>}
       </>}
@@ -467,7 +498,7 @@ const css = `
 .ff-year{flex:none;width:118px;background:#07070f;color:#fff;border:1px solid ${GOLD}66;border-radius:8px;padding:8px;font-size:15px;min-height:40px}
 .ff-pts{color:#8a8aaa;font-size:13px;white-space:nowrap}.ff-pts b{color:#fff;font-size:15px}
 .ff-record{font:700 64px/1 Oswald,sans-serif;text-align:center;margin:16px 0 8px;color:#fff}
-.ff-weeks{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:6px}
+.ff-weeks{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));grid-auto-flow:dense;gap:6px}
 .ff-wk{display:grid;grid-template-columns:44px 1fr 1fr 18px;align-items:center;gap:4px;font-size:13px;padding:7px 9px;border-radius:8px;background:#0d0d1f}
 .ff-wk.w{box-shadow:inset 3px 0 0 #2ecc71}.ff-wk.l{box-shadow:inset 3px 0 0 #e74c3c}
 .ff-wk span{color:#8a8aaa}.ff-wk i{font-style:normal;font-weight:700}.ff-wk.w i{color:#2ecc71}.ff-wk.l i{color:#e74c3c}
@@ -487,5 +518,11 @@ const css = `
 .lb-rank{color:#8a8aaa;font:700 14px Oswald,sans-serif}.lb-name{font:700 15px Oswald,sans-serif;letter-spacing:1px;text-transform:uppercase;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .lb-res{color:#8a8aaa;font-size:13px}.lb-pts{text-align:right;color:#8a8aaa}
 .lb-foot{color:#6a6a80;font-size:12px;margin:6px 0 0}
+.ff-hint{color:#8a8aaa;font-size:13px;margin:2px 0 8px}
+.ff-wk.tap{cursor:pointer;-webkit-tap-highlight-color:transparent}.ff-wk.tap:hover{background:#14142c}.ff-wk.open{background:#1a1a36;outline:1px solid ${GOLD}66}
+.ff-detail{grid-column:1/-1;background:#0d0d1f;border:1px solid ${GOLD}44;border-radius:10px;padding:4px 10px}
+.ff-drow{display:flex;align-items:center;gap:10px;padding:6px 0;border-bottom:1px solid #ffffff0d;font-size:14px}.ff-drow:last-child{border-bottom:0}
+.ff-dname{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.ff-dname em{color:#8a8aaa;font-size:12px}
+.ff-drow b{font-size:15px}.ff-drow b.hi{color:#2ecc71}.ff-drow b.lo{color:#e74c3c}
 .ff-note{color:#6a6a80;font-size:12px;line-height:1.5;margin-top:16px}
 `
