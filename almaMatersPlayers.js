@@ -549,6 +549,7 @@ export const PLAYERS = [
 {"name":"Osa Odighizuwa","colleges":["UCLA"],"position":"DT","teams":["Dallas Cowboys (2021–25)","San Francisco 49ers (2026)"]},
 {"name":"Owen Daniels","colleges":["Wisconsin"],"position":"TE","teams":["Houston Texans (2006–13)","Baltimore Ravens (2014)","Denver Broncos (2015)"]},
 {"name":"Ozzie Newsome","colleges":["Alabama"],"position":"TE","teams":["Cleveland Browns (1978–90)"]},
+{"name":"Pat Freiermuth","colleges":["Penn State"],"position":"TE","teams":["Pittsburgh Steelers (2021–26)"]},
 {"name":"Pat Surtain II","colleges":["Alabama"],"position":"CB","teams":["Denver Broncos (2021–26)"]},
 {"name":"Patrick Mahomes","colleges":["Texas Tech"],"position":"QB","teams":["Kansas City Chiefs (2017–26)"]},
 {"name":"Patrick McAfee","colleges":["West Virginia"],"position":"P","teams":["Indianapolis Colts (2009–16)"]},
