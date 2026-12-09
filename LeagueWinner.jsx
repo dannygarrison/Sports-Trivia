@@ -169,8 +169,7 @@ export default function LeagueWinner() {
     record: `${wins}-${losses}`, outcome: outcome.replace(/ ?🏆/g, ""), champion,
     weeks: game.weeks.map(([a, b]) => a >= b),
     lineup: SLOTS.map(([label], k) => {
-      const i = game.slots[k], y = game.years[k]
-      return { pos: label, name: P[i][0], season: `${y} · ${P[i][3][y][0]}`, pts: Math.round(seasonTotal(i, y)) }
+      return { pos: label, name: P[game.slots[k]][0] }   // names only: seasons and points would give away the answers
     }),
   })
 
@@ -343,14 +342,8 @@ async function drawCard(c) {
     box(lx + 22, y + 15, 96, 40, 10, POS_COLOR[p.pos] || "#555")
     x.textAlign = "center"; x.fillStyle = "#fff"; x.font = osw(700, 24); x.letterSpacing = "2px"
     x.fillText(p.pos, lx + 70, y + 44); x.letterSpacing = "0px"
-    x.textAlign = "right"; x.fillStyle = "#fff"; x.font = osw(700, 34)
-    x.fillText(String(p.pts), lx + lw - 26, y + 47)
-    const ptsW = x.measureText("000").width
-    x.fillStyle = "#8a8aaa"; x.font = sans(500, 26)
-    x.fillText(p.season, lx + lw - 46 - ptsW, y + 45)
-    const seasonW = x.measureText(p.season).width
-    x.textAlign = "left"; x.fillStyle = "#e8e8f0"; x.font = sans(600, 32)
-    x.fillText(fit(p.name, lw - 170 - seasonW - ptsW - 50), lx + 140, y + 46)
+    x.textAlign = "left"; x.fillStyle = "#e8e8f0"; x.font = sans(600, 34)
+    x.fillText(fit(p.name, lw - 190), lx + 140, y + 47)
   })
 
   x.textAlign = "center"; x.fillStyle = GOLD; x.font = osw(500, 34); x.letterSpacing = "2px"
