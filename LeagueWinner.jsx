@@ -518,8 +518,7 @@ function HallOfFame({ gameKey, entry }) {
   return (
     <div className="lb">
       <h2 className="hof-title">🏆 Hall of Fame</h2>
-      <p className="hof-rules">The perfect seasons: 14-0 in the regular season, then all three playoff wins for the title.
-        Daily games and Free Play both count. Games from the daily challenge get a <span className="hof-tag">Daily</span> tag.</p>
+      <p className="hof-rules">The perfect season: Go 14-0 in the regular season, then make it through three rounds in the playoffs to win the championship and cap off an undefeated season. Daily games and Free Play both count.</p>
       {entry && !posted && (
         <form className="lb-form hof-form" onSubmit={post}>
           <input className="lb-input" value={name} maxLength={12} placeholder="Your name" autoComplete="nickname"
