@@ -26,6 +26,17 @@ const GAMES = [
     plays: 0,
   },
   {
+    id: "fantasy-17-0",
+    path: "/games/fantasy-17-0",
+    title: "Fantasy 17-0",
+    sport: "NFL",
+    description: "Draft a fantasy lineup from random rolls, pick their seasons from memory and try to go undefeated.",
+    tag: "DAILY",
+    available: true,
+    dateAdded: 23,
+    plays: 0,
+  },
+  {
     id: "nfl-college-trivia",
     path: "/games/nfl-college-trivia",
     title: "NFL Alma Maters",
