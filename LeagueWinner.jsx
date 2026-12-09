@@ -625,7 +625,8 @@ const css = `
 .ff-year{flex:none;width:118px;background:#07070f;color:#fff;border:1px solid ${GOLD}66;border-radius:8px;padding:8px;font-size:15px;min-height:40px}
 .ff-pts{color:#8a8aaa;font-size:13px;white-space:nowrap}.ff-pts b{color:#fff;font-size:15px}
 .ff-record{font:700 64px/1 Oswald,sans-serif;text-align:center;margin:16px 0 8px;color:#fff}
-.ff-weeks{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));grid-auto-flow:dense;gap:6px}
+.ff-weeks{display:grid;grid-template-columns:1fr;gap:6px}
+.ff-weeks .ff-wk{grid-template-columns:44px 1fr 56px 56px 18px}.ff-weeks .ff-wk b{grid-column:3}
 .ff-wk{display:grid;grid-template-columns:44px 1fr 1fr 18px;align-items:center;gap:4px;font-size:13px;padding:7px 9px;border-radius:8px;background:#0d0d1f}
 .ff-wk.w{box-shadow:inset 3px 0 0 #2ecc71}.ff-wk.l{box-shadow:inset 3px 0 0 #e74c3c}
 .ff-wk span{color:#8a8aaa}.ff-wk i{font-style:normal;font-weight:700}.ff-wk.w i{color:#2ecc71}.ff-wk.l i{color:#e74c3c}
