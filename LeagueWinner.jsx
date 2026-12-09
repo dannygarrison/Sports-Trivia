@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef } from "react"
+import { useState, useEffect, useLayoutEffect, useRef } from "react"
 import { Helmet } from "react-helmet-async"
 import { usePlayCount } from "./usePlayCount.jsx"
 import { supabase } from "./supabase.jsx"
@@ -289,7 +289,7 @@ export default function LeagueWinner() {
       {(game.phase === "sim" || game.phase === "done") && <>
         <div className="ff-record">{wins}-{losses}</div>
         {outcome && <div className={"ff-outcome" + (champion ? " champ" : "")}>{outcome}</div>}
-        {finished && viaTiebreak && <div className="ff-tb">Snuck in at 7-7 on points ({Math.round(pf)} vs {Math.round(pa)} league avg)</div>}
+        {finished && viaTiebreak && <div className="ff-tb">Snuck in at 7-7 on points ({pf.toFixed(1)} vs {pa.toFixed(1)} league avg)</div>}
         <h2 className="ff-h2">Regular season</h2>
         {finished && <p className="ff-hint">Tap a week to see how each player did</p>}
         <div className="ff-weeks">
@@ -546,7 +546,29 @@ function HallOfFame({ gameKey, entry }) {
   )
 }
 
+// Title as big as the space beside the trophy allows (up to 64px); tagline shrunk to the same width.
+function useFitTitle(hasBtn) {
+  const head = useRef(null), title = useRef(null), sub = useRef(null), btn = useRef(null)
+  useLayoutEffect(() => {
+    const fit = () => {
+      const h = head.current, t = title.current, sb = sub.current
+      if (!h || !t || !sb) return
+      t.style.fontSize = "40px"
+      const avail = h.clientWidth - (btn.current ? btn.current.offsetWidth + 12 : 0)
+      t.style.fontSize = Math.min(64, 40 * avail / t.scrollWidth) + "px"
+      sb.style.fontSize = "16px"
+      sb.style.fontSize = 16 * t.scrollWidth / sb.scrollWidth + "px"
+    }
+    fit()
+    document.fonts?.ready.then(fit)
+    window.addEventListener("resize", fit)
+    return () => window.removeEventListener("resize", fit)
+  }, [hasBtn])
+  return { head, title, sub, btn }
+}
+
 function Shell({ children, onHof }) {
+  const fitRefs = useFitTitle(!!onHof)
   return (
     <div className="ff">
       <Helmet>
@@ -556,11 +578,21 @@ function Shell({ children, onHof }) {
       </Helmet>
       <style>{css}</style>
       <div className="ff-wrap">
-        <div className="ff-head">
-          <h1>League Winner</h1>
-          {onHof && <button className="ff-hofbtn" onClick={onHof}><span>🏆</span>Hall of Fame</button>}
+        <div className="ff-head" ref={fitRefs.head}>
+          <div className="ff-titles">
+            <h1 ref={fitRefs.title}>League Winner</h1>
+            <p className="ff-sub" ref={fitRefs.sub}>Draft your team. Pick the years. Know ball. Win it all.</p>
+          </div>
+          {onHof && (
+            <button className="ff-hofbtn" ref={fitRefs.btn} onClick={onHof} aria-label="Hall of Fame">
+              <svg viewBox="0 0 100 46" aria-hidden="true">
+                <path id="hof-arc" d="M 2 44 Q 50 -4 98 44" fill="none" />
+                <text><textPath href="#hof-arc" startOffset="50%" textAnchor="middle">HALL OF FAME</textPath></text>
+              </svg>
+              <span>🏆</span>
+            </button>
+          )}
         </div>
-        <p className="ff-sub">Draft your team. Pick the years. Know ball. Win it all.</p>
         {children}
       </div>
     </div>
@@ -570,8 +602,9 @@ function Shell({ children, onHof }) {
 const css = `
 .ff{min-height:100vh;background:#07070f;color:#e8e8f0;padding:72px 12px 40px;font-family:Inter,system-ui,sans-serif}
 .ff-wrap{max-width:560px;margin:0 auto}
-.ff h1{font:700 clamp(30px,8vw,44px)/1.05 Oswald,sans-serif;margin:0;letter-spacing:1px;text-transform:uppercase;color:#fff}
-.ff-sub{color:${GOLD};font:15px/1.5 Georgia,serif;margin:6px 0 14px}
+.ff h1{display:inline-block;white-space:nowrap;font:700 40px/1.05 Oswald,sans-serif;margin:0;letter-spacing:1px;text-transform:uppercase;color:#fff}
+.ff-titles{min-width:0}
+.ff-sub{display:inline-block;white-space:nowrap;color:${GOLD};font:16px/1.4 Georgia,serif;margin:4px 0 0}
 .ff-modes{display:inline-flex;border:1px solid #ffffff1f;border-radius:10px;overflow:hidden;margin-bottom:14px}
 .ff-mode{background:none;border:0;color:#8a8aaa;padding:9px 18px;font:700 13px Oswald,sans-serif;letter-spacing:1.5px;text-transform:uppercase;cursor:pointer;min-height:40px}
 .ff-mode.on{background:${GOLD}22;color:${GOLD}}
@@ -622,9 +655,11 @@ const css = `
 .hof-top{display:flex;align-items:center;gap:8px}.hof-top .lb-name{flex:1;min-width:0}
 .hof-tag{font:700 10px Oswald,sans-serif;letter-spacing:1px;text-transform:uppercase;color:#07070f;background:${GOLD};border-radius:4px;padding:2px 6px}
 .hof-date{color:#8a8aaa;font-size:12px}.hof-lineup{color:#8a8aaa;font-size:12px;line-height:1.5;margin-top:3px}
-.ff-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
-.ff-hofbtn{flex:none;display:flex;flex-direction:column;align-items:center;gap:2px;background:none;border:0;padding:2px 0 0;cursor:pointer;color:${GOLD};font:700 11px Oswald,sans-serif;letter-spacing:1.5px;text-transform:uppercase;white-space:nowrap}
-.ff-hofbtn span{font-size:28px;line-height:1}
+.ff-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:16px}
+.ff-hofbtn{flex:none;position:relative;width:84px;height:72px;background:none;border:0;padding:0;cursor:pointer}
+.ff-hofbtn svg{position:absolute;top:0;left:0;width:84px;height:39px;overflow:visible}
+.ff-hofbtn text{font:700 13px Oswald,sans-serif;letter-spacing:1.5px;fill:${GOLD}}
+.ff-hofbtn span{position:absolute;left:0;right:0;bottom:2px;text-align:center;font-size:34px;line-height:1}
 .ff-back{background:none;border:0;color:${GOLD};font:700 13px Oswald,sans-serif;letter-spacing:1px;text-transform:uppercase;padding:6px 0;cursor:pointer;min-height:40px}
 .hof-title{font:700 28px Oswald,sans-serif;letter-spacing:1px;text-transform:uppercase;color:${GOLD};margin:6px 0 4px}
 .hof-rules{color:#c8c8d8;font-size:14px;line-height:1.55;margin:0 0 8px}
