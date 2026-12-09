@@ -26,17 +26,6 @@ const GAMES = [
     plays: 0,
   },
   {
-    id: "nba-grid",
-    path: "/games/nba-grid",
-    title: "NBA Grid",
-    sport: "NBA",
-    description: "Nine squares, two teams each. Name a player who played for both.",
-    tag: "GRID",
-    available: true,
-    dateAdded: 22,
-    plays: 0,
-  },
-  {
     id: "nfl-college-trivia",
     path: "/games/nfl-college-trivia",
     title: "NFL Alma Maters",
