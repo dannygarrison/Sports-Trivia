@@ -76,6 +76,7 @@ export default function LeagueWinner() {
     const saved = m === "daily" ? store.get("lw-" + seed) : null
     setMode(m)
     setOpenWeek(null)
+    window.scrollTo({ top: 0, behavior: "smooth" })
     setGame(saved ? { ...g, ...saved, rand, phase: "done", shown: saved.weeks.length } : g)
   }
 
