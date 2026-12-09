@@ -30,7 +30,7 @@ const GAMES = [
     path: "/games/league-winner",
     title: "League Winner",
     sport: "NFL",
-    description: "Draft a fantasy lineup from random rolls, pick their best seasons from memory and try to win the league.",
+    description: "Draft your team. Pick the years. Know ball. Win it all.",
     tag: "DAILY",
     available: true,
     dateAdded: 23,
