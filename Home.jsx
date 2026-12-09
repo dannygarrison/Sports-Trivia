@@ -27,10 +27,10 @@ const GAMES = [
   },
   {
     id: "fantasy-17-0",
-    path: "/games/fantasy-17-0",
-    title: "Fantasy 17-0",
+    path: "/games/league-winner",
+    title: "League Winner",
     sport: "NFL",
-    description: "Draft a fantasy lineup from random rolls, pick their seasons from memory and try to go undefeated.",
+    description: "Draft a fantasy lineup from random rolls, pick their best seasons from memory and try to win the league.",
     tag: "DAILY",
     available: true,
     dateAdded: 23,

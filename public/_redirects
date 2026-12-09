@@ -21,6 +21,9 @@
 /games/nfl-career-path    /    302
 /games/uniform-designer    /    302
 
+# Renamed games
+/games/fantasy-17-0    /games/league-winner    301
+
 /blog    /    301
 /blog/*    /    301
 
