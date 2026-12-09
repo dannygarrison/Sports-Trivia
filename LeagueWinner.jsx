@@ -33,7 +33,7 @@ const store = {
   set: (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)) } catch { /* private mode */ } },
 }
 
-export default function Fantasy170() {
+export default function LeagueWinner() {
   const [data, setData] = useState(null)
   const [err, setErr] = useState(false)
   const [mode, setMode] = useState("daily")
@@ -154,10 +154,10 @@ export default function Fantasy170() {
   function share() {
     const sq = ws => ws.map(([a, b]) => (a >= b ? "🟩" : "🟥")).join("")
     const po = game.weeks.slice(REG)
-    const text = `Trivial Sports Fantasy 17-0${game.mode === "daily" ? " · " + todayLabel() : ""}\n`
+    const text = `Trivial Sports League Winner${game.mode === "daily" ? " · " + todayLabel() : ""}\n`
       + `${wins}-${losses} ${sq(game.weeks.slice(0, REG))}\n`
       + (po.length ? `Playoffs ${sq(po)}${champion ? " 🏆" : ""}\n` : "Missed the playoffs\n")
-      + "https://trivialsports.com/games/fantasy-17-0"
+      + "https://trivialsports.com/games/league-winner"
     if (navigator.share) navigator.share({ text }).catch(() => {})
     else navigator.clipboard?.writeText(text).then(() => { setCopied(true); setTimeout(() => setCopied(false), 2000) })
   }
@@ -271,12 +271,12 @@ function Shell({ children }) {
   return (
     <div className="ff">
       <Helmet>
-        <title>Fantasy 17-0 – Trivial Sports</title>
-        <meta name="description" content="Draft a fantasy football lineup from random rolls, pick each player's season from memory, then see if your team can go 17-0. New lineup every day." />
+        <title>League Winner – Fantasy Football Game – Trivial Sports</title>
+        <meta name="description" content="Draft a fantasy football lineup from random rolls, pick each player's season from memory, then see if your team can win the league. New lineup every day." />
       </Helmet>
       <style>{css}</style>
       <div className="ff-wrap">
-        <h1>Fantasy 17-0</h1>
+        <h1>League Winner</h1>
         <p className="ff-sub">Draft your team from random rolls. Pick their best seasons from memory. Win it all.</p>
         {children}
       </div>

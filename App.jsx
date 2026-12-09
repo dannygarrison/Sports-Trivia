@@ -1,5 +1,5 @@
 import { lazy, Suspense, useEffect } from "react"
-import { Routes, Route, useLocation } from "react-router-dom"
+import { Routes, Route, Navigate, useLocation } from "react-router-dom"
 import Nav from "./Nav.jsx"
 import Home from "./Home.jsx"
 import BannerAd from "./BannerAd.jsx"
@@ -8,7 +8,7 @@ import useAdSense from "./useAdSense"
 const NFLCollegeTrivia = lazy(() => import("./NFLCollegeTrivia.jsx"))
 const NFLChain = lazy(() => import("./NFLChain.jsx"))
 const NFLGrid = lazy(() => import("./NFLGrid.jsx"))
-const Fantasy170 = lazy(() => import("./Fantasy170.jsx"))
+const LeagueWinner = lazy(() => import("./LeagueWinner.jsx"))
 const SlimeSoccer = lazy(() => import("./SlimeSoccer.jsx"))
 const PrivacyPolicy = lazy(() => import("./PrivacyPolicy.jsx"))
 
@@ -48,7 +48,8 @@ export default function App() {
           <Route path="/games/nfl-college-trivia" element={<NFLCollegeTrivia />} />
           <Route path="/games/nfl-chain" element={<NFLChain />} />
           <Route path="/games/nfl-grid" element={<NFLGrid />} />
-          <Route path="/games/fantasy-17-0" element={<Fantasy170 />} />
+          <Route path="/games/league-winner" element={<LeagueWinner />} />
+          <Route path="/games/fantasy-17-0" element={<Navigate to="/games/league-winner" replace />} />
           <Route path="/games/slime-soccer" element={<SlimeSoccer />} />
           <Route path="/privacy" element={<PrivacyPolicy />} />
         </Routes>
