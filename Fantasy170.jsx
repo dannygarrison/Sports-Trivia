@@ -296,7 +296,7 @@ const css = `
 .ff-roll{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-bottom:10px}
 .ff-card{display:flex;flex-direction:column;align-items:flex-start;gap:6px;text-align:left;background:linear-gradient(135deg,#0d0d1f,#12122a);border:1px solid #ffffff14;border-radius:12px;padding:12px;color:#fff;cursor:pointer;min-height:76px;font:inherit}
 .ff-card:hover{border-color:${GOLD}88}.ff-card b{font-size:15px;line-height:1.2}
-.ff-pos{display:inline-block;min-width:40px;text-align:center;border-radius:6px;padding:3px 6px;font:700 11px Oswald,sans-serif;letter-spacing:1px;background:#ffffff14;color:#fff}
+.ff-pos{display:inline-block;flex:none;width:46px;box-sizing:border-box;text-align:center;border-radius:6px;padding:3px 6px;font:700 11px Oswald,sans-serif;letter-spacing:1px;background:#ffffff14;color:#fff}
 .p-QB{background:#c0392b}.p-RB{background:#16a085}.p-WR{background:#2980b9}.p-TE{background:#d35400}.p-FLEX{background:#7f8c8d}.p-K{background:#8e44ad}.p-DST{background:#2c3e50}
 .ff-btn{border:0;border-radius:10px;min-height:44px;padding:0 18px;font:700 14px Oswald,sans-serif;letter-spacing:1.5px;text-transform:uppercase;background:${GOLD};color:#07070f;cursor:pointer;margin:6px 0}
 .ff-btn.ghost{background:transparent;color:${GOLD};border:1px solid ${GOLD}66}
@@ -305,7 +305,7 @@ const css = `
 .ff-row{display:flex;align-items:center;gap:10px;padding:8px 10px;border-bottom:1px solid #ffffff0d;min-height:46px}
 .ff-row:last-child{border-bottom:0}
 .ff-name{flex:1;font-size:15px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.ff-name em{color:#55556a}
-.ff-year{background:#07070f;color:#fff;border:1px solid ${GOLD}66;border-radius:8px;padding:8px;font-size:15px;min-height:40px}
+.ff-year{flex:none;width:118px;background:#07070f;color:#fff;border:1px solid ${GOLD}66;border-radius:8px;padding:8px;font-size:15px;min-height:40px}
 .ff-pts{color:#8a8aaa;font-size:13px;white-space:nowrap}.ff-pts b{color:#fff;font-size:15px}
 .ff-record{font:700 64px/1 Oswald,sans-serif;text-align:center;margin:16px 0 8px;color:#fff}
 .ff-weeks{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:6px}
