@@ -41,6 +41,8 @@ export default function LeagueWinner() {
   const [game, setGame] = useState(null)
   const [copied, setCopied] = useState(false)
   const [openWeek, setOpenWeek] = useState(null)
+  const [hofOpen, setHofOpen] = useState(false)
+  useEffect(() => { window.scrollTo(0, 0) }, [hofOpen])
   const shareFile = useRef(null), cardRef = useRef(null)
   const trackPlay = usePlayCount("fantasy-17-0")
 
@@ -221,8 +223,20 @@ export default function LeagueWinner() {
     setCopied(true); setTimeout(() => setCopied(false), 2500)
   }
 
-  return (
+  const hofEntry = finished && champion && wins === REG ? {
+    daily: game.mode === "daily", day: isoDay(game.mode === "daily" ? game.seed : todayKey()),
+    lineup: game.slots.map(i => P[i][0]), points: Math.round(game.weeks.reduce((t, x) => t + x[0], 0) * 10) / 10,
+  } : null
+
+  if (hofOpen) return (
     <Shell>
+      <button className="ff-back" onClick={() => setHofOpen(false)}>← Back to the game</button>
+      <HallOfFame key={game.mode + "-" + game.seed} gameKey={game.mode + "-" + game.seed} entry={hofEntry} />
+    </Shell>
+  )
+
+  return (
+    <Shell onHof={() => setHofOpen(true)}>
       <div className="ff-modes">
         {[["daily", "Daily"], ["practice", "Free Play"]].map(([k, l]) => (
           <button key={k} className={"ff-mode" + (mode === k ? " on" : "")} onClick={() => start(k)}>{l}</button>
@@ -307,10 +321,12 @@ export default function LeagueWinner() {
         {game.mode === "daily" && (
           <Leaderboard seed={game.seed} mine={{ wins, losses, made: madePlayoffs, rounds: playoff.filter(([a, b]) => a >= b).length, points: Math.round(pf * 10) / 10 }} />
         )}
-        <HallOfFame key={game.mode + "-" + game.seed} gameKey={game.mode + "-" + game.seed} entry={champion && wins === REG ? {
-          daily: game.mode === "daily", day: isoDay(game.mode === "daily" ? game.seed : todayKey()),
-          lineup: game.slots.map(i => P[i][0]), points: Math.round(game.weeks.reduce((t, x) => t + x[0], 0) * 10) / 10,
-        } : null} />
+        {hofEntry && (
+          <div className="hof-banner">
+            <b>🏆 Perfect season!</b><span>You've earned a spot in the Hall of Fame.</span>
+            <button className="ff-btn" onClick={() => setHofOpen(true)}>Enter the Hall</button>
+          </div>
+        )}
         <h2 className="ff-h2">Best seasons you could have picked</h2>
         <div className="ff-lineup">
           {SLOTS.map(([label], k) => {
@@ -501,8 +517,9 @@ function HallOfFame({ gameKey, entry }) {
   const fmt = d => new Date(d + "T12:00:00").toLocaleDateString("en-US", { month: "short", day: "numeric" })
   return (
     <div className="lb">
-      <h2 className="ff-h2 hof">Hall of Fame</h2>
-      <p className="ff-hint">Perfect seasons only: 14-0 and a title.</p>
+      <h2 className="hof-title">🏆 Hall of Fame</h2>
+      <p className="hof-rules">The perfect seasons: 14-0 in the regular season, then all three playoff wins for the title.
+        Daily games and Free Play both count. Games from the daily challenge get a <span className="hof-tag">Daily</span> tag.</p>
       {entry && !posted && (
         <form className="lb-form hof-form" onSubmit={post}>
           <input className="lb-input" value={name} maxLength={12} placeholder="Your name" autoComplete="nickname"
@@ -530,7 +547,7 @@ function HallOfFame({ gameKey, entry }) {
   )
 }
 
-function Shell({ children }) {
+function Shell({ children, onHof }) {
   return (
     <div className="ff">
       <Helmet>
@@ -540,7 +557,10 @@ function Shell({ children }) {
       </Helmet>
       <style>{css}</style>
       <div className="ff-wrap">
-        <h1>League Winner</h1>
+        <div className="ff-head">
+          <h1>League Winner</h1>
+          {onHof && <button className="ff-hofbtn" onClick={onHof}><span>🏆</span>Hall of Fame</button>}
+        </div>
         <p className="ff-sub">Draft your team from random rolls. Pick their best seasons from memory. Win it all.</p>
         {children}
       </div>
@@ -603,5 +623,13 @@ const css = `
 .hof-top{display:flex;align-items:center;gap:8px}.hof-top .lb-name{flex:1;min-width:0}
 .hof-tag{font:700 10px Oswald,sans-serif;letter-spacing:1px;text-transform:uppercase;color:#07070f;background:${GOLD};border-radius:4px;padding:2px 6px}
 .hof-date{color:#8a8aaa;font-size:12px}.hof-lineup{color:#8a8aaa;font-size:12px;line-height:1.5;margin-top:3px}
+.ff-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
+.ff-hofbtn{flex:none;display:flex;flex-direction:column;align-items:center;gap:2px;background:none;border:0;padding:2px 0 0;cursor:pointer;color:${GOLD};font:700 11px Oswald,sans-serif;letter-spacing:1.5px;text-transform:uppercase;white-space:nowrap}
+.ff-hofbtn span{font-size:28px;line-height:1}
+.ff-back{background:none;border:0;color:${GOLD};font:700 13px Oswald,sans-serif;letter-spacing:1px;text-transform:uppercase;padding:6px 0;cursor:pointer;min-height:40px}
+.hof-title{font:700 28px Oswald,sans-serif;letter-spacing:1px;text-transform:uppercase;color:${GOLD};margin:6px 0 4px}
+.hof-rules{color:#c8c8d8;font-size:14px;line-height:1.55;margin:0 0 8px}
+.hof-banner{display:flex;flex-direction:column;align-items:center;gap:4px;text-align:center;border:1px solid ${GOLD};background:${GOLD}14;border-radius:12px;padding:14px;margin:14px 0}
+.hof-banner b{font:700 20px Oswald,sans-serif;letter-spacing:1px;text-transform:uppercase;color:${GOLD}}.hof-banner span{font-size:14px}
 .ff-note{color:#6a6a80;font-size:12px;line-height:1.5;margin-top:16px}
 `
