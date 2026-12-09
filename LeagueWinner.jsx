@@ -168,7 +168,7 @@ export default function LeagueWinner() {
 
   const shareText = `${wins}-${losses}, ${outcome.replace(/ ?🏆/g, "").toLowerCase()}. Can you win the league? https://trivialsports.com/games/league-winner`
   const cardInfo = () => ({
-    title: game.mode === "daily" ? "Daily · " + todayLabel() : "Practice",
+    title: game.mode === "daily" ? "Daily · " + todayLabel() : "Free Play",
     record: `${wins}-${losses}`, outcome: outcome.replace(/ ?🏆/g, ""), champion,
     weeks: game.weeks.map(([a, b]) => a >= b),
     lineup: SLOTS.map(([label], k) => {
@@ -220,7 +220,7 @@ export default function LeagueWinner() {
   return (
     <Shell>
       <div className="ff-modes">
-        {[["daily", "Daily"], ["practice", "Practice"]].map(([k, l]) => (
+        {[["daily", "Daily"], ["practice", "Free Play"]].map(([k, l]) => (
           <button key={k} className={"ff-mode" + (mode === k ? " on" : "")} onClick={() => start(k)}>{l}</button>
         ))}
       </div>
@@ -298,11 +298,15 @@ export default function LeagueWinner() {
       {game.phase === "done" && <>
         <div className="ff-actions">
           <button className="ff-btn" onClick={share}>{copied ? "Image saved" : "Share"}</button>
-          <button className="ff-btn ghost" onClick={() => start("practice")}>{game.mode === "daily" ? "Play practice" : "Play again"}</button>
+          <button className="ff-btn ghost" onClick={() => start("practice")}>{game.mode === "daily" ? "Free Play" : "Play again"}</button>
         </div>
         {game.mode === "daily" && (
           <Leaderboard seed={game.seed} mine={{ wins, losses, made: madePlayoffs, rounds: playoff.filter(([a, b]) => a >= b).length, points: Math.round(pf * 10) / 10 }} />
         )}
+        <HallOfFame key={game.mode + "-" + game.seed} gameKey={game.mode + "-" + game.seed} entry={champion && wins === REG ? {
+          daily: game.mode === "daily", day: isoDay(game.mode === "daily" ? game.seed : todayKey()),
+          lineup: game.slots.map(i => P[i][0]), points: Math.round(game.weeks.reduce((t, x) => t + x[0], 0) * 10) / 10,
+        } : null} />
         <h2 className="ff-h2">Best seasons you could have picked</h2>
         <div className="ff-lineup">
           {SLOTS.map(([label], k) => {
@@ -395,11 +399,14 @@ const cleanName = t => t.replace(/[^A-Za-z0-9 ._-]/g, "").replace(/\s+/g, " ").s
 const resultLabel = r => r.rounds === 3 ? "🏆 Champ" : r.made ? ["Lost R1", "Lost semis", "Lost final"][r.rounds] : "Missed"
 const rankSort = (a, b) => b.rounds - a.rounds || b.made - a.made || b.wins - a.wins || b.points - a.points
 
+const isoDay = seed => `${String(seed).slice(0, 4)}-${String(seed).slice(4, 6)}-${String(seed).slice(6, 8)}`
+const savedName = () => { try { return localStorage.getItem("lw-name") || "" } catch { return "" } }
+
 function Leaderboard({ seed, mine }) {
-  const day = `${String(seed).slice(0, 4)}-${String(seed).slice(4, 6)}-${String(seed).slice(6, 8)}`
+  const day = isoDay(seed)
   const postedKey = "lw-posted-" + seed
   const [rows, setRows] = useState(null)
-  const [name, setName] = useState(() => { try { return localStorage.getItem("lw-name") || "" } catch { return "" } })
+  const [name, setName] = useState(savedName)
   const [posted, setPosted] = useState(() => store.get(postedKey))
   const [busy, setBusy] = useState(false)
   const [msg, setMsg] = useState("")
@@ -452,6 +459,69 @@ function Leaderboard({ seed, mine }) {
         </div>
       )}
       {rows && rows.length > 0 && <p className="lb-foot">{rows.length} {rows.length === 1 ? "player" : "players"} today · ties broken by points scored</p>}
+    </div>
+  )
+}
+
+// Hall of Fame: every perfect season (14-0 plus three playoff wins), daily or Free Play. Table lw_hof.
+function HallOfFame({ gameKey, entry }) {
+  const postedKey = "lw-hof-" + gameKey
+  const [rows, setRows] = useState(null)
+  const [count, setCount] = useState(0)
+  const [name, setName] = useState(savedName)
+  const [posted, setPosted] = useState(() => store.get(postedKey))
+  const [busy, setBusy] = useState(false)
+  const [msg, setMsg] = useState("")
+
+  async function load() {
+    const { data, error, count: n } = await supabase.from("lw_hof").select("id,day,name,daily,lineup", { count: "exact" })
+      .order("created_at", { ascending: false }).limit(25)
+    setRows(error ? [] : data); setCount(error ? 0 : n || data.length)
+  }
+  useEffect(() => { load() }, [])   // eslint-disable-line react-hooks/exhaustive-deps
+
+  async function post(e) {
+    e.preventDefault()
+    const n = cleanName(name).trim()
+    if (!n) return setMsg("Enter a name")
+    if (BLOCK.test(n.replace(/[^a-z]/gi, ""))) return setMsg("Pick a different name")
+    setBusy(true); setMsg("")
+    const { data, error } = await supabase.from("lw_hof").insert({ name: n, ...entry }).select("id").single()
+    setBusy(false)
+    if (error) return setMsg("Couldn't post. Try again.")
+    try { localStorage.setItem("lw-name", n) } catch { /* private mode */ }
+    store.set(postedKey, data.id); setPosted(data.id)
+    load()
+  }
+
+  const fmt = d => new Date(d + "T12:00:00").toLocaleDateString("en-US", { month: "short", day: "numeric" })
+  return (
+    <div className="lb">
+      <h2 className="ff-h2 hof">Hall of Fame</h2>
+      <p className="ff-hint">Perfect seasons only: 14-0 and a title.</p>
+      {entry && !posted && (
+        <form className="lb-form hof-form" onSubmit={post}>
+          <input className="lb-input" value={name} maxLength={12} placeholder="Your name" autoComplete="nickname"
+            onChange={e => setName(cleanName(e.target.value))} />
+          <button className="ff-btn" disabled={busy}>{busy ? "Posting…" : "Enter the Hall"}</button>
+        </form>
+      )}
+      {msg && <p className="lb-msg">{msg}</p>}
+      {rows === null ? <p className="ff-note">Loading…</p> : rows.length === 0 ? <p className="ff-note">Nobody yet. Go 17-0 to be the first.</p> : (
+        <div className="lb-table">
+          {rows.map(r => (
+            <div key={r.id} className={"hof-row" + (r.id === posted ? " me" : "")}>
+              <div className="hof-top">
+                <span className="lb-name">🏆 {r.name}</span>
+                {r.daily && <span className="hof-tag">Daily</span>}
+                <span className="hof-date">{fmt(r.day)}</span>
+              </div>
+              <div className="hof-lineup">{r.lineup.join(" · ")}</div>
+            </div>
+          ))}
+        </div>
+      )}
+      {count > 0 && <p className="lb-foot">{count} perfect {count === 1 ? "season" : "seasons"} so far{count > rows.length ? " · newest shown" : ""}</p>}
     </div>
   )
 }
@@ -524,5 +594,10 @@ const css = `
 .ff-drow{display:flex;align-items:center;gap:10px;padding:6px 0;border-bottom:1px solid #ffffff0d;font-size:14px}.ff-drow:last-child{border-bottom:0}
 .ff-dname{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.ff-dname em{color:#8a8aaa;font-size:12px}
 .ff-drow b{font-size:15px}.ff-drow b.hi{color:#2ecc71}.ff-drow b.lo{color:#e74c3c}
+.ff-h2.hof{color:${GOLD}}.hof-form .lb-input{border-color:${GOLD}}
+.hof-row{padding:9px 12px;border-bottom:1px solid #ffffff0d}.hof-row:last-child{border-bottom:0}.hof-row.me{background:${GOLD}1f}
+.hof-top{display:flex;align-items:center;gap:8px}.hof-top .lb-name{flex:1;min-width:0}
+.hof-tag{font:700 10px Oswald,sans-serif;letter-spacing:1px;text-transform:uppercase;color:#07070f;background:${GOLD};border-radius:4px;padding:2px 6px}
+.hof-date{color:#8a8aaa;font-size:12px}.hof-lineup{color:#8a8aaa;font-size:12px;line-height:1.5;margin-top:3px}
 .ff-note{color:#6a6a80;font-size:12px;line-height:1.5;margin-top:16px}
 `
