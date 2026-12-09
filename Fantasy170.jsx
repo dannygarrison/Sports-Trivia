@@ -14,7 +14,8 @@ const ROLL_POS = ["QB", "RB", "WR", "TE", "K", "DST"]
 // A week a player didn't score (bye, injury) uses a waiver pickup instead of a zero.
 const WAIVER = { QB: 14, RB: 8, WR: 8, TE: 6, K: 7, DST: 6 }
 const WEEKS = 17
-// Weeks 1-14 are the regular season. 8-6 or better makes the playoffs (top half of a 12-team league):
+// Weeks 1-14 are the regular season. 8-6 or better makes the playoffs (top half of a 12-team league); 7-7 gets in
+// on the points-for tiebreaker if it outscored the league-average team over the season (about half the time):
 // week 15 quarterfinal, 16 semifinal, 17 championship. Lose and you're out. Playoff opponents are stronger.
 const REG = 14, PLAYOFF_WINS = 8
 const ROUNDS = ["Quarterfinal", "Semifinal", "Championship"]
@@ -96,6 +97,15 @@ export default function Fantasy170() {
       + avg([...pl.RB.slice(24), ...pl.WR.slice(24), ...pl.TE]) + avg(pl.K) + avg(pl.DST)
   }
 
+  // 8+ wins, or 7 wins and more total points than the (league-average) opponents scored
+  function inPlayoffs(reg) {
+    const w = reg.filter(([a, b]) => a >= b).length
+    if (w >= PLAYOFF_WINS) return true
+    if (w < PLAYOFF_WINS - 1) return false
+    const sum = k => reg.reduce((t, x) => t + x[k], 0)
+    return sum(0) > sum(1)
+  }
+
   function playSeason() {
     const rand = rng(game.seed + 7919)
     const weeks = []
@@ -103,7 +113,7 @@ export default function Fantasy170() {
       const me = game.slots.reduce((a, i, k) => a + weekPts(i, game.years[k], w), 0)
       const opp = opponent(rand, w) * (w >= REG ? PLAYOFF_BOOST[w - REG] : 1)
       weeks.push([Math.round(me * 10) / 10, Math.round(opp * 10) / 10])
-      if (w === REG - 1 && weeks.filter(([a, b]) => a >= b).length < PLAYOFF_WINS) break      // missed the playoffs
+      if (w === REG - 1 && !inPlayoffs(weeks)) break                                         // missed the playoffs
       if (w >= REG && me < opp) break                                                      // knocked out
     }
     setGame({ ...game, phase: "sim", weeks, shown: 0 })
@@ -132,9 +142,11 @@ export default function Fantasy170() {
   const playoff = game.weeks.slice(REG, game.shown)
   const finished = game.phase === "done"
   const madePlayoffs = game.weeks.length > REG
+  const viaTiebreak = madePlayoffs && wins === PLAYOFF_WINS - 1
+  const pf = game.weeks.slice(0, REG).reduce((t, x) => t + x[0], 0), pa = game.weeks.slice(0, REG).reduce((t, x) => t + x[1], 0)
   const champion = game.weeks.length === WEEKS && game.weeks[WEEKS - 1][0] >= game.weeks[WEEKS - 1][1]
   const outcome = !finished ? "" : champion ? (wins === REG ? "17-0. Perfect season. Champion! 🏆" : "League champion! 🏆")
-    : !madePlayoffs ? `Missed the playoffs (${PLAYOFF_WINS}-${REG - PLAYOFF_WINS} gets in)`
+    : !madePlayoffs ? (wins === PLAYOFF_WINS - 1 ? `Missed the playoffs on points (${Math.round(pf)} vs ${Math.round(pa)} league avg)` : `Missed the playoffs (${PLAYOFF_WINS}-${REG - PLAYOFF_WINS} gets in)`)
     : `Lost in the ${ROUNDS[game.weeks.length - 1 - REG].toLowerCase()}`
   const seasonTotal = (i, s) => P[i][3][s][1].reduce((a, v) => a + v, 0)
   const bestSeason = i => Object.keys(P[i][3]).reduce((b, s) => (seasonTotal(i, s) > seasonTotal(i, b) ? s : b))
@@ -204,6 +216,7 @@ export default function Fantasy170() {
       {(game.phase === "sim" || game.phase === "done") && <>
         <div className="ff-record">{wins}-{losses}</div>
         {outcome && <div className={"ff-outcome" + (champion ? " champ" : "")}>{outcome}</div>}
+        {finished && viaTiebreak && <div className="ff-tb">Snuck in at 7-7 on points ({Math.round(pf)} vs {Math.round(pa)} league avg)</div>}
         <h2 className="ff-h2">Regular season</h2>
         <div className="ff-weeks">
           {shownReg.map(([a, b], w) => (
@@ -246,7 +259,8 @@ export default function Fantasy170() {
 
       <p className="ff-note">
         PPR scoring, 1999–{data.through}. Weeks 1–14 are the regular season against a league-average starting lineup;
-        {" "}{PLAYOFF_WINS}-{REG - PLAYOFF_WINS} or better makes the playoffs (weeks 15–17, tougher opponents, lose and you're out).
+        {" "}{PLAYOFF_WINS}-{REG - PLAYOFF_WINS} or better makes the playoffs, and 7-7 gets in if your season points beat the league average.
+        Playoffs are weeks 15–17 against tougher opponents; lose and you're out.
         A week a player didn't score (bye or injury) uses a waiver pickup. Daily mode is the same game for everyone, once a day.
       </p>
     </Shell>
@@ -300,6 +314,7 @@ const css = `
 .ff-wk span{color:#8a8aaa}.ff-wk i{font-style:normal;font-weight:700}.ff-wk.w i{color:#2ecc71}.ff-wk.l i{color:#e74c3c}
 .ff-outcome{text-align:center;font:700 18px Oswald,sans-serif;letter-spacing:1px;text-transform:uppercase;color:#8a8aaa;margin-bottom:6px}
 .ff-outcome.champ{color:${GOLD}}
+.ff-tb{text-align:center;color:#8a8aaa;font-size:13px;margin:-2px 0 8px}
 .ff-po{display:grid;gap:6px}.ff-po .ff-wk{grid-template-columns:44px 1fr 56px 56px 18px}
 .ff-round{color:#fff!important;font-weight:600}
 .ff-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
