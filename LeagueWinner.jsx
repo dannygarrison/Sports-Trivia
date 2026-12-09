@@ -1,6 +1,7 @@
 import { useState, useEffect, useRef } from "react"
 import { Helmet } from "react-helmet-async"
 import { usePlayCount } from "./usePlayCount.jsx"
+import { supabase } from "./supabase.jsx"
 
 // Data: public/data/fantasy.json, rebuilt weekly by scripts/fantasy_data.py (nflverse, 1999 on, PPR).
 // players[i] = [name, pos, rollable, {season: [team, [17 weekly points]]}]; pools[season][pos] = that season's
@@ -268,6 +269,9 @@ export default function LeagueWinner() {
           <button className="ff-btn" onClick={share}>{copied ? "Image saved" : "Share"}</button>
           <button className="ff-btn ghost" onClick={() => start("practice")}>{game.mode === "daily" ? "Play practice" : "Play again"}</button>
         </div>
+        {game.mode === "daily" && (
+          <Leaderboard seed={game.seed} mine={{ wins, losses, made: madePlayoffs, rounds: playoff.filter(([a, b]) => a >= b).length, points: Math.round(pf * 10) / 10 }} />
+        )}
         <h2 className="ff-h2">Best seasons you could have picked</h2>
         <div className="ff-lineup">
           {SLOTS.map(([label], k) => {
@@ -353,6 +357,74 @@ async function drawCard(c) {
   return new File([blob], "league-winner.png", { type: "image/png" })
 }
 
+// Daily leaderboard, arcade style: no account, just a name. Scores live in the Supabase table lw_scores.
+// Order: playoff rounds won, then made the playoffs, then wins, then regular-season points.
+const BLOCK = /fuck|shit|cunt|nigg|fag|bitch|dick|cock|pussy|whore|slut|rape|nazi|hitler|retard/i
+const cleanName = t => t.replace(/[^A-Za-z0-9 ._-]/g, "").replace(/\s+/g, " ").slice(0, 12)
+const resultLabel = r => r.rounds === 3 ? "🏆 Champ" : r.made ? ["Lost R1", "Lost semis", "Lost final"][r.rounds] : "Missed"
+const rankSort = (a, b) => b.rounds - a.rounds || b.made - a.made || b.wins - a.wins || b.points - a.points
+
+function Leaderboard({ seed, mine }) {
+  const day = `${String(seed).slice(0, 4)}-${String(seed).slice(4, 6)}-${String(seed).slice(6, 8)}`
+  const postedKey = "lw-posted-" + seed
+  const [rows, setRows] = useState(null)
+  const [name, setName] = useState(() => { try { return localStorage.getItem("lw-name") || "" } catch { return "" } })
+  const [posted, setPosted] = useState(() => store.get(postedKey))
+  const [busy, setBusy] = useState(false)
+  const [msg, setMsg] = useState("")
+
+  async function load() {
+    const { data, error } = await supabase.from("lw_scores").select("id,name,wins,losses,made,rounds,points").eq("day", day).limit(1000)
+    setRows(error ? [] : data.sort(rankSort))
+  }
+  useEffect(() => { load() }, [day])   // eslint-disable-line react-hooks/exhaustive-deps
+
+  async function post(e) {
+    e.preventDefault()
+    const n = cleanName(name).trim()
+    if (!n) return setMsg("Enter a name")
+    if (BLOCK.test(n.replace(/[^a-z]/gi, ""))) return setMsg("Pick a different name")
+    setBusy(true); setMsg("")
+    const { data, error } = await supabase.from("lw_scores").insert({ day, name: n, ...mine }).select("id").single()
+    setBusy(false)
+    if (error) return setMsg("Couldn't post. Try again.")
+    try { localStorage.setItem("lw-name", n) } catch { /* private mode */ }
+    store.set(postedKey, data.id); setPosted(data.id)
+    load()
+  }
+
+  const myRank = rows && posted ? rows.findIndex(r => r.id === posted) + 1 : 0
+  const top = rows ? rows.slice(0, 25) : []
+  return (
+    <div className="lb">
+      <h2 className="ff-h2">Today's leaderboard</h2>
+      {!posted && (
+        <form className="lb-form" onSubmit={post}>
+          <input className="lb-input" value={name} maxLength={12} placeholder="Your name" autoComplete="nickname"
+            onChange={e => setName(cleanName(e.target.value))} />
+          <button className="ff-btn" disabled={busy}>{busy ? "Posting…" : "Post score"}</button>
+        </form>
+      )}
+      {msg && <p className="lb-msg">{msg}</p>}
+      {rows === null ? <p className="ff-note">Loading…</p> : rows.length === 0 ? <p className="ff-note">No scores yet today. Be the first.</p> : (
+        <div className="lb-table">
+          {top.map((r, k) => (
+            <div key={r.id} className={"lb-row" + (r.id === posted ? " me" : "")}>
+              <span className="lb-rank">{k + 1}</span><span className="lb-name">{r.name}</span>
+              <span>{r.wins}-{r.losses}</span><span className="lb-res">{resultLabel(r)}</span><span className="lb-pts">{Math.round(r.points)}</span>
+            </div>
+          ))}
+          {myRank > 25 && (
+            <div className="lb-row me"><span className="lb-rank">{myRank}</span><span className="lb-name">{rows[myRank - 1].name}</span>
+              <span>{mine.wins}-{mine.losses}</span><span className="lb-res">{resultLabel(mine)}</span><span className="lb-pts">{Math.round(mine.points)}</span></div>
+          )}
+        </div>
+      )}
+      {rows && rows.length > 0 && <p className="lb-foot">{rows.length} {rows.length === 1 ? "player" : "players"} today · ties broken by points scored</p>}
+    </div>
+  )
+}
+
 function Shell({ children }) {
   return (
     <div className="ff">
@@ -406,5 +478,14 @@ const css = `
 .ff-round{color:#fff!important;font-weight:600}
 .ff-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
 .ff-h2{font:700 18px Oswald,sans-serif;letter-spacing:1px;text-transform:uppercase;margin:20px 0 0}
+.lb-form{display:flex;gap:8px;margin:10px 0 4px}.lb-form .ff-btn{margin:0}
+.lb-input{flex:1;min-width:0;background:#0d0d1f;color:#fff;border:1px solid ${GOLD}66;border-radius:10px;padding:0 12px;font:700 16px Oswald,sans-serif;letter-spacing:1.5px;text-transform:uppercase;min-height:44px}
+.lb-msg{color:#e74c3c;font-size:13px;margin:4px 0}
+.lb-table{border:1px solid #ffffff14;border-radius:12px;overflow:hidden;margin-top:10px}
+.lb-row{display:grid;grid-template-columns:28px 1fr 44px 82px 40px;gap:6px;align-items:center;padding:9px 10px;font-size:14px;border-bottom:1px solid #ffffff0d}
+.lb-row:last-child{border-bottom:0}.lb-row.me{background:${GOLD}1f}
+.lb-rank{color:#8a8aaa;font:700 14px Oswald,sans-serif}.lb-name{font:700 15px Oswald,sans-serif;letter-spacing:1px;text-transform:uppercase;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lb-res{color:#8a8aaa;font-size:13px}.lb-pts{text-align:right;color:#8a8aaa}
+.lb-foot{color:#6a6a80;font-size:12px;margin:6px 0 0}
 .ff-note{color:#6a6a80;font-size:12px;line-height:1.5;margin-top:16px}
 `
