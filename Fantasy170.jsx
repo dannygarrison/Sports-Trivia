@@ -277,7 +277,7 @@ function Shell({ children }) {
       <style>{css}</style>
       <div className="ff-wrap">
         <h1>Fantasy 17-0</h1>
-        <p className="ff-sub">Draft from random rolls. Pick their seasons from memory. Go undefeated.</p>
+        <p className="ff-sub">Draft your team from random rolls. Pick their best seasons from memory. Win it all.</p>
         {children}
       </div>
     </div>
