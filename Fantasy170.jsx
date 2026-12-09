@@ -146,7 +146,7 @@ export default function Fantasy170() {
   const pf = game.weeks.slice(0, REG).reduce((t, x) => t + x[0], 0), pa = game.weeks.slice(0, REG).reduce((t, x) => t + x[1], 0)
   const champion = game.weeks.length === WEEKS && game.weeks[WEEKS - 1][0] >= game.weeks[WEEKS - 1][1]
   const outcome = !finished ? "" : champion ? (wins === REG ? "17-0. Perfect season. Champion! 🏆" : "League champion! 🏆")
-    : !madePlayoffs ? (wins === PLAYOFF_WINS - 1 ? `Missed the playoffs on points (${Math.round(pf)} vs ${Math.round(pa)} league avg)` : `Missed the playoffs (${PLAYOFF_WINS}-${REG - PLAYOFF_WINS} gets in)`)
+    : !madePlayoffs ? (wins === PLAYOFF_WINS - 1 ? `Missed the playoffs on points (${Math.round(pf)} vs ${Math.round(pa)} league avg)` : "Missed the playoffs")
     : `Lost in the ${ROUNDS[game.weeks.length - 1 - REG].toLowerCase()}`
   const seasonTotal = (i, s) => P[i][3][s][1].reduce((a, v) => a + v, 0)
   const bestSeason = i => Object.keys(P[i][3]).reduce((b, s) => (seasonTotal(i, s) > seasonTotal(i, b) ? s : b))
