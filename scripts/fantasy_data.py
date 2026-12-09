@@ -10,12 +10,14 @@ Scoring (PPR):
   DST          sack 1, INT 2, fumble recovery 2, safety 2, blocked kick 2, defensive/special-teams TD 6,
                points allowed 0: 10, 1-6: 7, 7-13: 4, 14-20: 1, 21-27: 0, 28-34: -1, 35+: -4
 
-Each season is weeks 1-17 of the regular season (17 matchups; a bye week scores 0).
+Each season is weeks 1-17 of the regular season (17 matchups). A week the player has no stats (bye or
+didn't play) is null, so the game can stream a replacement; "byes" says which of those were bye weeks.
 
 Output:
   {"through": 2025, "seasons": [1999, ...],
    "players": [[name, pos, rollable, {season: [team, [17 weekly points]]}], ...],
-   "pools": {season: {"QB": [idx...], "RB": [...], "WR": [...], "TE": [...], "K": [...], "DST": [...]}}}
+   "pools": {season: {"QB": [idx...], "RB": [...], "WR": [...], "TE": [...], "K": [...], "DST": [...]}},
+   "byes": {season: {team: [bye weeks within 1-17]}}}
   DST "players" are franchises, named by their current nickname (e.g. "Ravens D/ST").
   pools = that season's top fantasy starters at each position, used to build the simulated opponents.
 """
@@ -67,7 +69,7 @@ def main():
         seasons.append(s)
 
     weekly = {}   # (key, season) -> [team, [17 pts]]
-    names, pos_of = {}, {}
+    names, pos_of, byes = {}, {}, {}
     for s in seasons:
         p = pd.read_csv(fetch(f"stats_player/stats_player_week_{s}.csv"), low_memory=False)
         p = p[(p.season_type == "REG") & (p.week <= WEEKS)]
@@ -81,10 +83,10 @@ def main():
         k["pos"] = "K"
         for d in (off, k):
             for pid, r in d.groupby("player_id"):
-                pts = [0.0] * WEEKS
-                for w, v in zip(r.week, r.pts): pts[int(w) - 1] += float(v)
+                pts = [None] * WEEKS
+                for w, v in zip(r.week, r.pts): pts[int(w) - 1] = (pts[int(w) - 1] or 0) + float(v)
                 team = code(r.sort_values("week").team.iloc[-1])
-                weekly[(pid, s)] = [team, [round(x, 1) for x in pts]]
+                weekly[(pid, s)] = [team, [None if x is None else round(x, 1) for x in pts]]
                 names[pid] = r.player_display_name.iloc[-1]
                 pos_of[pid] = r.pos.iloc[-1]
 
@@ -101,17 +103,21 @@ def main():
             allowed[(code(r.home_team), int(r.week))] = r.away_score
             allowed[(code(r.away_team), int(r.week))] = r.home_score
         for team, r in t.groupby("team"):
-            team = code(team); pts = [0.0] * WEEKS
+            team = code(team); pts = [None] * WEEKS
             for w, b in zip(r.week, r.base):
                 pa = allowed.get((team, int(w)))
                 pts[int(w) - 1] = float(b) + (pa_points(pa) if pa == pa and pa is not None else 0)
             key = "DST-" + team
-            weekly[(key, s)] = [team, [round(x, 1) for x in pts]]
+            weekly[(key, s)] = [team, [None if x is None else round(x, 1) for x in pts]]
             names[key] = NICK[team] + " D/ST"; pos_of[key] = "DST"
+        played = {}
+        for r in g.itertuples():
+            for tm in (code(r.home_team), code(r.away_team)): played.setdefault(tm, set()).add(int(r.week))
+        byes[str(s)] = {tm: [w for w in range(1, WEEKS + 1) if w not in wk] for tm, wk in played.items()}
         print(f"{s}: done", flush=True)
 
     # Season totals and ranks
-    tot = {k: sum(v[1]) for k, v in weekly.items()}
+    tot = {k: sum(x or 0 for x in v[1]) for k, v in weekly.items()}
     rank = {}
     for s in seasons:
         for pos in ["QB", "RB", "WR", "TE", "K", "DST"]:
@@ -139,7 +145,7 @@ def main():
         sys.exit(f"Only {len(seasons)} seasons / {n_roll} rollable players; refusing to publish.")
     os.makedirs(os.path.dirname(OUT), exist_ok=True)
     with open(OUT, "w") as f:
-        json.dump({"through": seasons[-1], "seasons": seasons, "players": players, "pools": pools}, f, separators=(",", ":"))
+        json.dump({"through": seasons[-1], "seasons": seasons, "players": players, "pools": pools, "byes": byes}, f, separators=(",", ":"))
     print(f"Fantasy: {len(players)} players ({n_roll} rollable), seasons {seasons[0]}-{seasons[-1]}, {os.path.getsize(OUT)//1024} KB")
 
 if __name__ == "__main__":

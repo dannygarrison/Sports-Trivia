@@ -103,7 +103,10 @@ export default function LeagueWinner() {
   }
   function reroll() { if (game.rerolls > 0) setGame({ ...game, rerolls: game.rerolls - 1, roll: makeRoll(game) }) }
 
-  const weekPts = (i, season, w) => { const v = data.players[i][3][season][1][w]; return v === 0 ? WAIVER[data.players[i][1]] : v }
+  // A week with no stats (null) is streamed: a replacement at that position scores the WAIVER points.
+  // (Older data files used 0 for those weeks and had no bye list.)
+  const streamed = (i, season, w) => { const v = data.players[i][3][season][1][w]; return v == null || (!data.byes && v === 0) }
+  const weekPts = (i, season, w) => streamed(i, season, w) ? WAIVER[data.players[i][1]] : data.players[i][3][season][1][w]
   // Opponent each week: the average starting lineup of a 12-team league in a random season, that week.
   function opponent(rand, w) {
     const season = String(data.seasons[Math.floor(rand() * data.seasons.length)])
@@ -187,8 +190,9 @@ export default function LeagueWinner() {
   const tapClass = w => (finished ? " tap" : "") + (openWeek === w ? " open" : "")
   function WeekDetail({ w }) {
     const rows = SLOTS.map(([label], k) => {
-      const i = game.slots[k], raw = P[i][3][game.years[k]][1][w]
-      return { label, name: P[i][0], pts: weekPts(i, game.years[k], w), waiver: raw === 0 }
+      const i = game.slots[k], y = game.years[k], out = streamed(i, y, w)
+      const bye = out && data.byes?.[y]?.[P[i][3][y][0]]?.includes(w + 1)
+      return { label, name: P[i][0], pts: weekPts(i, y, w), out, why: bye ? "on bye" : "out", pos: P[i][1] }
     })
     const hi = Math.max(...rows.map(r => r.pts)), lo = Math.min(...rows.map(r => r.pts))
     return (
@@ -196,7 +200,7 @@ export default function LeagueWinner() {
         {rows.map((r, k) => (
           <div key={k} className="ff-drow">
             <span className={"ff-pos p-" + r.label}>{r.label}</span>
-            <span className="ff-dname">{r.name}{r.waiver && <em> · waiver</em>}</span>
+            <span className="ff-dname">{r.out ? <>Streamed {r.pos} <em>· {r.name} {r.why}</em></> : r.name}</span>
             <b className={r.pts === hi ? "hi" : r.pts === lo ? "lo" : ""}>{r.pts.toFixed(1)}</b>
           </div>
         ))}
