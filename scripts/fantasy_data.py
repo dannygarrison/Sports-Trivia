@@ -1,0 +1,146 @@
+"""Build public/data/fantasy.json for Fantasy 17-0.
+
+Source: nflverse weekly player and team stats (1999 on) and the nflverse schedule, all from
+https://github.com/nflverse/nflverse-data/releases. Only finished seasons are included (week 17 played).
+
+Scoring (PPR):
+  QB/RB/WR/TE  nflverse fantasy_points_ppr (1 per catch, 0.1 per rush/rec yard, 0.04 per pass yard, 6 per TD,
+               4 per pass TD, -2 per INT or fumble lost, 2 per 2-pt conversion)
+  K            FG 0-39 yds 3, 40-49 yds 4, 50+ yds 5, PAT 1, missed FG or PAT -1
+  DST          sack 1, INT 2, fumble recovery 2, safety 2, blocked kick 2, defensive/special-teams TD 6,
+               points allowed 0: 10, 1-6: 7, 7-13: 4, 14-20: 1, 21-27: 0, 28-34: -1, 35+: -4
+
+Each season is weeks 1-17 of the regular season (17 matchups; a bye week scores 0).
+
+Output:
+  {"through": 2025, "seasons": [1999, ...],
+   "players": [[name, pos, rollable, {season: [team, [17 weekly points]]}], ...],
+   "pools": {season: {"QB": [idx...], "RB": [...], "WR": [...], "TE": [...], "K": [...], "DST": [...]}}}
+  DST "players" are franchises, named by their current nickname (e.g. "Ravens D/ST").
+  pools = that season's top fantasy starters at each position, used to build the simulated opponents.
+"""
+import json, os, sys, urllib.request
+import pandas as pd
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+CACHE = os.path.join(ROOT, ".nfl-cache", "fantasy")
+OUT = os.path.join(ROOT, "public", "data", "fantasy.json")
+BASE = "https://github.com/nflverse/nflverse-data/releases/download"
+FIRST, WEEKS = 1999, 17
+CODE = {"LA": "LAR", "STL": "LAR", "SD": "LAC", "OAK": "LV"}   # nflverse codes -> current franchise codes
+NICK = {"ARI": "Cardinals", "ATL": "Falcons", "BAL": "Ravens", "BUF": "Bills", "CAR": "Panthers", "CHI": "Bears",
+        "CIN": "Bengals", "CLE": "Browns", "DAL": "Cowboys", "DEN": "Broncos", "DET": "Lions", "GB": "Packers",
+        "HOU": "Texans", "IND": "Colts", "JAX": "Jaguars", "KC": "Chiefs", "LAR": "Rams", "LAC": "Chargers",
+        "LV": "Raiders", "MIA": "Dolphins", "MIN": "Vikings", "NE": "Patriots", "NO": "Saints", "NYG": "Giants",
+        "NYJ": "Jets", "PHI": "Eagles", "PIT": "Steelers", "SEA": "Seahawks", "SF": "49ers", "TB": "Buccaneers",
+        "TEN": "Titans", "WAS": "Commanders"}
+# Rollable = had at least one season this good (keeps rolls to fantasy-relevant names);
+# pool sizes = starters in a 12-team league, used for the opponents.
+ROLL_RANK = {"QB": 12, "RB": 24, "WR": 24, "TE": 12, "K": 12}
+KEEP_RANK = {"QB": 24, "RB": 36, "WR": 36, "TE": 18, "K": 18}
+POOL_RANK = {"QB": 12, "RB": 36, "WR": 36, "TE": 12, "K": 12, "DST": 12}
+
+def fetch(rel):
+    os.makedirs(CACHE, exist_ok=True)
+    path = os.path.join(CACHE, rel.replace("/", "_"))
+    if not os.path.exists(path) or "games" in rel:
+        urllib.request.urlretrieve(f"{BASE}/{rel}", path)
+    return path
+
+def code(c): return CODE.get(c, c)
+
+def kicker_points(d):
+    made = d.fg_made_0_19 + d.fg_made_20_29 + d.fg_made_30_39
+    return (3 * made + 4 * d.fg_made_40_49 + 5 * (d.fg_made_50_59 + d.fg_made_60_)
+            + d.pat_made - d.fg_missed - d.pat_missed)
+
+def pa_points(pa):
+    return 10 if pa == 0 else 7 if pa <= 6 else 4 if pa <= 13 else 1 if pa <= 20 else 0 if pa <= 27 else -1 if pa <= 34 else -4
+
+def main():
+    games = pd.read_csv(fetch("schedules/games.csv"), low_memory=False)
+    games = games[games.game_type == "REG"]
+    seasons = []
+    for s in range(FIRST, 2100):
+        g = games[(games.season == s) & (games.week == WEEKS)]
+        if g.empty or g.home_score.isna().any(): break
+        seasons.append(s)
+
+    weekly = {}   # (key, season) -> [team, [17 pts]]
+    names, pos_of = {}, {}
+    for s in seasons:
+        p = pd.read_csv(fetch(f"stats_player/stats_player_week_{s}.csv"), low_memory=False)
+        p = p[(p.season_type == "REG") & (p.week <= WEEKS)]
+        for c in [c for c in p.columns if c.startswith(("fg_made_", "fg_missed", "pat_"))]:
+            p[c] = pd.to_numeric(p[c], errors="coerce").fillna(0)
+        off = p[p.position.isin(["QB", "RB", "WR", "TE", "FB"])].copy()
+        off["pts"] = off.fantasy_points_ppr.fillna(0)
+        off["pos"] = off.position.replace({"FB": "RB"})
+        k = p[p.position == "K"].copy()
+        k["pts"] = kicker_points(k)
+        k["pos"] = "K"
+        for d in (off, k):
+            for pid, r in d.groupby("player_id"):
+                pts = [0.0] * WEEKS
+                for w, v in zip(r.week, r.pts): pts[int(w) - 1] += float(v)
+                team = code(r.sort_values("week").team.iloc[-1])
+                weekly[(pid, s)] = [team, [round(x, 1) for x in pts]]
+                names[pid] = r.player_display_name.iloc[-1]
+                pos_of[pid] = r.pos.iloc[-1]
+
+        # Defenses
+        t = pd.read_csv(fetch(f"stats_team/stats_team_week_{s}.csv"), low_memory=False)
+        t = t[(t.season_type == "REG") & (t.week <= WEEKS)]
+        num = lambda c: pd.to_numeric(t[c], errors="coerce").fillna(0)
+        t["base"] = (num("def_sacks") + 2 * num("def_interceptions") + 2 * num("fumble_recovery_opp")
+                     + 2 * num("def_safeties") + 2 * (num("def_fg_blocks") + num("def_punt_blocks"))
+                     + 6 * (num("def_tds") + num("special_teams_tds")))
+        g = games[(games.season == s) & (games.week <= WEEKS)]
+        allowed = {}
+        for r in g.itertuples():
+            allowed[(code(r.home_team), int(r.week))] = r.away_score
+            allowed[(code(r.away_team), int(r.week))] = r.home_score
+        for team, r in t.groupby("team"):
+            team = code(team); pts = [0.0] * WEEKS
+            for w, b in zip(r.week, r.base):
+                pa = allowed.get((team, int(w)))
+                pts[int(w) - 1] = float(b) + (pa_points(pa) if pa == pa and pa is not None else 0)
+            key = "DST-" + team
+            weekly[(key, s)] = [team, [round(x, 1) for x in pts]]
+            names[key] = NICK[team] + " D/ST"; pos_of[key] = "DST"
+        print(f"{s}: done", flush=True)
+
+    # Season totals and ranks
+    tot = {k: sum(v[1]) for k, v in weekly.items()}
+    rank = {}
+    for s in seasons:
+        for pos in ["QB", "RB", "WR", "TE", "K", "DST"]:
+            keys = sorted([k for k in weekly if k[1] == s and pos_of[k[0]] == pos], key=lambda k: -tot[k])
+            for i, k in enumerate(keys): rank[k] = i + 1
+
+    ids = sorted({k[0] for k in weekly}, key=lambda i: names[i])
+    best = {i: min(rank[(i, s)] for s in seasons if (i, s) in rank) for i in ids}
+    keep = [i for i in ids if pos_of[i] == "DST" or best[i] <= KEEP_RANK[pos_of[i]]]
+    index = {i: n for n, i in enumerate(keep)}
+    players = []
+    for i in keep:
+        pos = pos_of[i]
+        rollable = pos == "DST" or best[i] <= ROLL_RANK[pos]
+        players.append([names[i], pos, 1 if rollable else 0,
+                        {str(s): weekly[(i, s)] for s in seasons if (i, s) in weekly}])
+    pools = {}
+    for s in seasons:
+        pools[str(s)] = {pos: [index[k[0]] for k in sorted([k for k in weekly if k[1] == s and pos_of[k[0]] == pos and k[0] in index
+                                                            and rank[k] <= POOL_RANK[pos]], key=lambda k: rank[k])]
+                         for pos in POOL_RANK}
+
+    n_roll = sum(p[2] for p in players)
+    if len(seasons) < 25 or n_roll < 500:
+        sys.exit(f"Only {len(seasons)} seasons / {n_roll} rollable players; refusing to publish.")
+    os.makedirs(os.path.dirname(OUT), exist_ok=True)
+    with open(OUT, "w") as f:
+        json.dump({"through": seasons[-1], "seasons": seasons, "players": players, "pools": pools}, f, separators=(",", ":"))
+    print(f"Fantasy: {len(players)} players ({n_roll} rollable), seasons {seasons[0]}-{seasons[-1]}, {os.path.getsize(OUT)//1024} KB")
+
+if __name__ == "__main__":
+    main()
