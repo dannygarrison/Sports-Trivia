@@ -416,7 +416,7 @@ async function drawCard(c) {
 // Order: playoff rounds won, then made the playoffs, then wins, then regular-season points.
 const BLOCK = /fuck|shit|cunt|nigg|fag|bitch|dick|cock|pussy|whore|slut|rape|nazi|hitler|retard/i
 const cleanName = t => t.replace(/[^A-Za-z0-9 ._-]/g, "").replace(/\s+/g, " ").slice(0, 12)
-const resultLabel = r => r.rounds === 3 ? "🏆 Champ" : r.made ? ["Lost R1", "Lost Semis", "Lost Final"][r.rounds] : "Missed"
+const resultLabel = r => r.rounds === 3 ? "Champ 🏆" : r.made ? ["Lost R1", "Lost Semis", "Lost Final"][r.rounds] : "Missed"
 const rankSort = (a, b) => b.rounds - a.rounds || b.made - a.made || b.wins - a.wins || b.points - a.points
 
 const isoDay = seed => `${String(seed).slice(0, 4)}-${String(seed).slice(4, 6)}-${String(seed).slice(6, 8)}`
