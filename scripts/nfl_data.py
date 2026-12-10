@@ -5,7 +5,8 @@ one row per player with every franchise he played a game for and every school he
 
 "Played for" rule, by era:
   - 2013+      : at least one snap in a game (nflverse snap counts)  -- exact
-  - 2002-2012  : on the active roster for at least one game week      -- ~92% accurate
+  - 2002-2012  : on the active roster for a game week, or recorded stats in a game for a team
+                 whose roster he was on that season                    -- ~92%+ accurate
   - before 2002: listed on the season roster                          -- best available
 
 Run:  python3 scripts/nfl_data.py            (downloads to .nfl-cache/, writes public/data/)
@@ -39,6 +40,8 @@ for y in range(2002, THIS_YEAR + 1):
     fetch(f"{BASE}/weekly_rosters/roster_weekly_{y}.csv", f"{DATA}/rw{y}.csv", required=y < THIS_YEAR)
 for y in range(2013, THIS_YEAR + 1):
     fetch(f"{BASE}/snap_counts/snap_counts_{y}.csv", f"{DATA}/sc{y}.csv", required=y < THIS_YEAR)
+for y in range(2002, 2013):   # weekly stats back up the 2002-2012 rosters (see "stints" below)
+    fetch(f"{BASE}/stats_player/stats_player_week_{y}.csv", f"{DATA}/sp{y}.csv")
 
 # ---------- franchise mapping: (code, season) -> franchise ----------
 # Modern franchises use the current nflverse abbreviation. Defunct teams keep their own code.
@@ -79,6 +82,8 @@ cols = ["season", "team", "full_name", "gsis_id", "birth_date", "college", "posi
 season = pd.concat([pd.read_csv(f, low_memory=False, usecols=lambda c: c in cols) for f in glob.glob(f"{DATA}/roster_*.csv")])
 weekly = pd.concat([pd.read_csv(f, low_memory=False, usecols=lambda c: c in cols + ["status", "week"]) for f in glob.glob(f"{DATA}/rw*.csv")])
 snaps = pd.concat([pd.read_csv(f, low_memory=False) for f in glob.glob(f"{DATA}/sc*.csv")])
+pstats = pd.concat([pd.read_csv(f, low_memory=False, usecols=["player_id", "player_display_name", "team", "season", "week"])
+                    for f in glob.glob(f"{DATA}/sp*.csv")])
 draft = pd.read_csv(f"{DATA}/draft_picks.csv", low_memory=False)
 
 # ---------- player identity ----------
@@ -104,11 +109,21 @@ sn = sn[[gt != "SB" or (g, f, y) in on_roster for gt, g, f, y in zip(sn.game_typ
 sn = sn.rename(columns={"player": "full_name"})
 sn["birth_date"] = None
 
+# 2002-2012 weekly rosters sometimes list a player who played as reserve/inactive all year (Jeff Garcia's
+# 2004 Browns season is all "RES"), so a week where he recorded stats also counts as a game played.
+sp = pstats.rename(columns={"player_id": "gsis_id", "player_display_name": "full_name"})
+sp = sp[sp.season.between(2002, 2012)].copy()
+sp["birth_date"] = None
+# Only for a team whose roster he was on that season: the stats files occasionally file a defender's
+# week under the opponent.
+sp = sp[[(g, franchise(t, int(y)), y) in on_roster for g, t, y in zip(sp.gsis_id, sp.team, sp.season)]]
+s1["week"] = 0
 stints = []
-for df in (s1, w2, sn):
-    for name, bday, gid, team, yr in df[["full_name", "birth_date", "gsis_id", "team", "season"]].itertuples(index=False):
-        stints.append((pid(name, bday, gid), franchise(team, int(yr)), int(yr)))
-st = pd.DataFrame(stints, columns=["pid", "fr", "season"])
+for df in (s1, w2, sn, sp):
+    for name, bday, gid, team, yr, wk_ in df[["full_name", "birth_date", "gsis_id", "team", "season", "week"]].itertuples(index=False):
+        stints.append((pid(name, bday, gid), franchise(team, int(yr)), int(yr), wk_))
+# one row per game: a week found in both the roster and the stats counts once
+st = pd.DataFrame(stints, columns=["pid", "fr", "season", "week"]).drop_duplicates().drop(columns="week")
 
 # ---------- colleges (multi-school entries split on ';', JUCOs included) ----------
 import html, re
