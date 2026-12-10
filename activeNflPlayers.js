@@ -1695,7 +1695,7 @@ export const ACTIVE_PLAYERS = [
 {"name":"Riley Moss","teams":["Denver Broncos"],"colleges":["Iowa"]},
 {"name":"Riley Nowakowski","teams":["Pittsburgh Steelers"],"colleges":["Indiana","Wisconsin"]},
 {"name":"Riley Patterson","teams":["Detroit Lions","Jacksonville Jaguars","Cleveland Browns","Atlanta Falcons","New York Jets","Miami Dolphins","Baltimore Ravens"],"colleges":["Memphis"]},
-{"name":"Riley Wilson","teams":["Arizona Cardinals"],"colleges":["Arizona","Hawaii","Montana"]},
+{"name":"Riley Wilson III","teams":["Arizona Cardinals"],"colleges":["Arizona","Hawaii","Montana"]},
 {"name":"Riq Woolen","teams":["Seattle Seahawks","Philadelphia Eagles"],"colleges":["UTSA"]},
 {"name":"Rob Beal Jr.","teams":["San Francisco 49ers","Miami Dolphins"],"colleges":["Georgia"]},
 {"name":"Robert Hainsey","teams":["Tampa Bay Buccaneers","Jacksonville Jaguars"],"colleges":["Notre Dame"]},
