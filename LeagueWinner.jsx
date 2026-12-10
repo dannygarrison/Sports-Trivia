@@ -233,10 +233,22 @@ export default function LeagueWinner() {
     lineup: game.slots.map(i => P[i][0]), points: Math.round(game.weeks.reduce((t, x) => t + x[0], 0) * 10) / 10,
   } : null
 
+  // All-time records: most regular-season points by a champion, and the best single week (playoffs included).
+  const played = game.weeks.map((x, w) => [x, w]).filter(([x]) => !x[2])
+  const bestWk = played.reduce((b, [x, w]) => (!b || x[0] > b.value ? { value: x[0], week: w + 1 } : b), null)
+  const recordCand = finished ? {
+    daily: game.mode === "daily", day: isoDay(game.mode === "daily" ? game.seed : todayKey()), lineup: game.slots.map(i => P[i][0]),
+    season: champion ? Math.round(pf * 10) / 10 : null, week: bestWk,
+  } : null
+  const gameKey = game.mode + "-" + game.seed
+
   if (hofOpen) return (
     <Shell>
       <button className="ff-back" onClick={() => setHofOpen(false)}>← Back to the game</button>
-      <HallOfFame key={game.mode + "-" + game.seed} gameKey={game.mode + "-" + game.seed} entry={hofEntry} />
+      <h2 className="hof-title">🏆 Hall of Fame</h2>
+      <HallOfFame key={gameKey} gameKey={gameKey} entry={hofEntry} />
+      <Records key={"s" + gameKey} kind="season" />
+      <Records key={"w" + gameKey} kind="week" />
     </Shell>
   )
 
@@ -330,6 +342,7 @@ export default function LeagueWinner() {
         {game.mode === "daily" && (
           <Leaderboard seed={game.seed} mine={{ wins, losses, made: madePlayoffs, rounds: playoff.filter(([a, b]) => a >= b).length, points: Math.round(pf * 10) / 10 }} />
         )}
+        {recordCand && <RecordCheck key={gameKey} gameKey={gameKey} cand={recordCand} onView={() => setHofOpen(true)} />}
         {hofEntry && (
           <div className="hof-banner">
             <b>🏆 Perfect season!</b><span>You've earned a spot in the Hall of Fame.</span>
@@ -527,7 +540,7 @@ function HallOfFame({ gameKey, entry }) {
   const fmt = d => new Date(d + "T12:00:00").toLocaleDateString("en-US", { month: "short", day: "numeric" })
   return (
     <div className="lb">
-      <h2 className="hof-title">🏆 Hall of Fame</h2>
+      <h3 className="hof-sec">Perfect Seasons</h3>
       <p className="hof-rules">The perfect season: Go 14-0 in the regular season, earn the first-round bye, then win the semifinal and the championship to cap off an undefeated season. Daily games and Free Play both count.</p>
       {entry && !posted && (
         <form className="lb-form hof-form" onSubmit={post}>
@@ -554,6 +567,112 @@ function HallOfFame({ gameKey, entry }) {
       {count > 0 && <p className="lb-foot">{count} perfect {count === 1 ? "season" : "seasons"} so far{count > rows.length ? " · newest shown" : ""}</p>}
     </div>
   )
+}
+
+// ---------- All-time records (table lw_records): top 5 seasons by points (champions only) and top 5 single weeks ----------
+const REC = {
+  season: { title: "Top Seasons", rules: "Most regular-season points by a league champion.", label: "season" },
+  week: { title: "Top Weeks", rules: "Highest single-week score, playoffs included.", label: "single-week score" },
+}
+const REC_TOP = 5
+const topRecords = kind => supabase.from("lw_records").select("id,name,value,week,day,daily,lineup")
+  .eq("kind", kind).order("value", { ascending: false }).order("created_at", { ascending: true }).limit(REC_TOP)
+
+function Records({ kind }) {
+  const [rows, setRows] = useState(null)
+  const mine = store.get("lw-rec-ids") || []
+  useEffect(() => { topRecords(kind).then(({ data, error }) => setRows(error ? [] : data)) }, [kind])
+  const fmt = d => new Date(d + "T12:00:00").toLocaleDateString("en-US", { month: "short", day: "numeric" })
+  return (
+    <div className="lb">
+      <h3 className="hof-sec">{REC[kind].title}</h3>
+      <p className="hof-rules">{REC[kind].rules}</p>
+      {rows === null ? <p className="ff-note">Loading…</p> : rows.length === 0 ? <p className="ff-note">No records yet.</p> : (
+        <div className="lb-table">
+          {rows.map((r, k) => (
+            <div key={r.id} className={"hof-row" + (mine.includes(r.id) ? " me" : "")}>
+              <div className="hof-top">
+                <span className="lb-rank">{k + 1}</span>
+                <span className="lb-name">{r.name}</span>
+                {r.daily && <span className="hof-tag">Daily</span>}
+                <b className="rec-val">{Number(r.value).toFixed(1)}</b>
+              </div>
+              <div className="hof-lineup">{fmt(r.day)}{r.week ? ` · Week ${r.week}` : ""} · {r.lineup.join(" · ")}</div>
+            </div>
+          ))}
+        </div>
+      )}
+    </div>
+  )
+}
+
+// After a season: if it made either top 5, pop up and let the player claim it.
+function RecordCheck({ gameKey, cand, onView }) {
+  const doneKey = "lw-rec-" + gameKey
+  const [hits, setHits] = useState([])          // [{kind, value, week, rank}]
+  const [open, setOpen] = useState(false)
+  const [done, setDone] = useState(() => store.get(doneKey))
+  const [name, setName] = useState(savedName)
+  const [busy, setBusy] = useState(false)
+  const [msg, setMsg] = useState("")
+
+  useEffect(() => {
+    if (done) return
+    let live = true
+    const want = [cand.season != null && { kind: "season", value: cand.season, week: null },
+                  cand.week && { kind: "week", value: cand.week.value, week: cand.week.week }].filter(Boolean)
+    Promise.all(want.map(w => topRecords(w.kind).then(({ data, error }) => {
+      if (error) return null
+      const rank = data.filter(r => Number(r.value) >= w.value).length + 1
+      return rank <= REC_TOP ? { ...w, rank } : null
+    }))).then(res => { if (!live) return; const h = res.filter(Boolean); setHits(h); if (h.length) setOpen(true) })
+    return () => { live = false }
+  }, [])   // eslint-disable-line react-hooks/exhaustive-deps
+
+  async function claim(e) {
+    e.preventDefault()
+    const n = cleanName(name).trim()
+    if (!n) return setMsg("Enter a name")
+    if (BLOCK.test(n.replace(/[^a-z]/gi, ""))) return setMsg("Pick a different name")
+    setBusy(true); setMsg("")
+    const rows = hits.map(h => ({ kind: h.kind, value: h.value, week: h.week, name: n, day: cand.day, daily: cand.daily, lineup: cand.lineup }))
+    const { data, error } = await supabase.from("lw_records").insert(rows).select("id")
+    setBusy(false)
+    if (error) return setMsg("Couldn't save. Try again.")
+    try { localStorage.setItem("lw-name", n) } catch { /* private mode */ }
+    store.set("lw-rec-ids", [...(store.get("lw-rec-ids") || []), ...data.map(d => d.id)])
+    store.set(doneKey, true); setDone(true); setOpen(false)
+    onView()
+  }
+
+  if (done || !hits.length) return null
+  const ord = n => ["", "#1", "#2", "#3", "#4", "#5"][n]
+  return <>
+    {!open && (
+      <div className="hof-banner">
+        <b>📈 All-time record!</b><span>{hits.map(h => `${ord(h.rank)} ${REC[h.kind].label}`).join(" and ")}</span>
+        <button className="ff-btn" onClick={() => setOpen(true)}>Claim it</button>
+      </div>
+    )}
+    {open && (
+      <div className="rec-modal" role="dialog" aria-modal="true" onClick={e => { if (e.target === e.currentTarget) setOpen(false) }}>
+        <form className="rec-box" onSubmit={claim}>
+          <div className="rec-big">You did it!</div>
+          {hits.map(h => (
+            <p key={h.kind} className="rec-line">
+              <b>{ord(h.rank)}</b> all-time {REC[h.kind].label}: <b>{h.value.toFixed(1)}</b>{h.week ? ` (week ${h.week})` : ""}
+            </p>
+          ))}
+          <p className="rec-sub">Put your name in the Hall of Fame.</p>
+          <input className="lb-input" value={name} maxLength={12} placeholder="Your name" autoComplete="nickname" autoFocus
+            onChange={e => setName(cleanName(e.target.value))} />
+          {msg && <p className="lb-msg">{msg}</p>}
+          <button className="ff-btn" disabled={busy}>{busy ? "Saving…" : "Enter the Hall"}</button>
+          <button type="button" className="ff-btn ghost" onClick={() => setOpen(false)}>Not now</button>
+        </form>
+      </div>
+    )}
+  </>
 }
 
 // Title as big as the space beside the trophy allows (up to 64px); tagline shrunk to the same width.
@@ -680,5 +799,12 @@ const css = `
 .hof-banner{display:flex;flex-direction:column;align-items:center;gap:4px;text-align:center;border:1px solid ${GOLD};background:${GOLD}14;border-radius:12px;padding:14px;margin:14px 0}
 .hof-banner b{font:700 20px Oswald,sans-serif;letter-spacing:1px;text-transform:uppercase;color:${GOLD}}.hof-banner span{font-size:14px}
 .ff-wk.bye{box-shadow:inset 3px 0 0 ${GOLD}}.ff-wk .ff-byetxt{grid-column:3/-1;text-align:right;color:${GOLD};font:700 14px Oswald,sans-serif;letter-spacing:1.5px;text-transform:uppercase}
+.hof-sec{font:700 20px Oswald,sans-serif;letter-spacing:1px;text-transform:uppercase;color:#fff;margin:22px 0 4px}
+.rec-val{color:${GOLD};font:700 16px Oswald,sans-serif}
+.rec-modal{position:fixed;inset:0;z-index:50;background:#000000b3;display:flex;align-items:center;justify-content:center;padding:20px}
+.rec-box{width:100%;max-width:360px;background:#0d0d1f;border:1px solid ${GOLD};border-radius:16px;padding:22px 18px;display:flex;flex-direction:column;gap:10px;text-align:center;box-shadow:0 0 40px ${GOLD}40}
+.rec-box .ff-btn{width:100%;margin:0}.rec-box .lb-input{min-height:46px;text-align:center}
+.rec-big{font:700 34px Oswald,sans-serif;letter-spacing:1px;text-transform:uppercase;color:${GOLD}}
+.rec-line{margin:0;font-size:15px}.rec-line b{color:${GOLD}}.rec-sub{margin:2px 0;color:#a0a0bc;font-size:14px}
 .ff-note{color:#6a6a80;font-size:12px;line-height:1.5;margin-top:16px}
 `
