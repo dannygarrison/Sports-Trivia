@@ -237,9 +237,16 @@ export default function LeagueWinner() {
   // All-time records: most regular-season points by a champion, and the best single week (playoffs included).
   const played = game.weeks.map((x, w) => [x, w]).filter(([x]) => !x[2])
   const bestWk = played.reduce((b, [x, w]) => (!b || x[0] > b.value ? { value: x[0], week: w + 1 } : b), null)
+  // Each pick's team, year and points (regular season, or the record week), saved with a record for its drop-down.
+  const recDetail = w => SLOTS.map(([label], k) => {
+    const i = game.slots[k], y = game.years[k]
+    const pts = w == null ? Array.from({ length: REG }, (_, x) => weekPts(i, y, x)).reduce((a, b) => a + b, 0) : weekPts(i, y, w)
+    return { slot: label, name: P[i][0], team: P[i][3][y][0], year: +y, pts: Math.round(pts * 10) / 10, ...(w != null && streamed(i, y, w) ? { streamed: data.byes?.[y]?.[P[i][3][y][0]]?.includes(w + 1) ? "on bye" : "out" } : {}) }
+  })
   const recordCand = finished ? {
     daily: game.mode === "daily", day: isoDay(game.mode === "daily" ? game.seed : todayKey()), lineup: game.slots.map(i => P[i][0]),
     season: champion ? Math.round(pf * 10) / 10 : null, week: bestWk,
+    seasonDetail: champion ? recDetail(null) : null, weekDetail: bestWk ? recDetail(bestWk.week - 1) : null,
   } : null
   const gameKey = game.mode + "-" + game.seed
   const dailyMine = { wins, losses, made: madePlayoffs, rounds: playoff.filter(([a, b]) => a >= b).length, points: Math.round(pf * 10) / 10 }
@@ -595,11 +602,12 @@ const REC = {
   week: { title: "Top Weeks", rules: "Highest single-week score, playoffs included.", label: "single-week score" },
 }
 const REC_TOP = 5
-const topRecords = kind => supabase.from("lw_records").select("id,name,value,week,day,daily,lineup")
+const topRecords = kind => supabase.from("lw_records").select("*")
   .eq("kind", kind).order("value", { ascending: false }).order("created_at", { ascending: true }).limit(REC_TOP)
 
 function Records({ kind }) {
   const [rows, setRows] = useState(null)
+  const [open, setOpen] = useState(null)
   const mine = store.get("lw-rec-ids") || []
   useEffect(() => { topRecords(kind).then(({ data, error }) => setRows(error ? [] : data)) }, [kind])
   const fmt = d => new Date(d + "T12:00:00").toLocaleDateString("en-US", { month: "short", day: "numeric" })
@@ -609,17 +617,37 @@ function Records({ kind }) {
       <p className="hof-rules">{REC[kind].rules}</p>
       {rows === null ? <p className="ff-note">Loading…</p> : rows.length === 0 ? <p className="ff-note">No records yet.</p> : (
         <div className="lb-table">
-          {rows.map((r, k) => (
-            <div key={r.id} className={"hof-row" + (mine.includes(r.id) ? " me" : "")}>
-              <div className="hof-top">
-                <span className="lb-rank">{k + 1}</span>
-                <span className="lb-name">{r.name}</span>
-                {r.daily && <span className="hof-tag">Daily</span>}
-                <b className="rec-val">{Number(r.value).toFixed(1)}</b>
+          {rows.map((r, k) => {
+            // Today's daily picks stay hidden until tomorrow, so the record doesn't give away today's answers.
+            const hide = r.daily && r.day === isoDay(todayKey())
+            return (
+              <div key={r.id} className={"hof-row rec-row" + (mine.includes(r.id) ? " me" : "") + (open === r.id ? " open" : "")}>
+                <button className="rec-head" aria-expanded={open === r.id} onClick={() => setOpen(open === r.id ? null : r.id)}>
+                  <span className="lb-rank">{k + 1}</span>
+                  <span className="lb-name">{r.name}</span>
+                  <span className="hof-date">{fmt(r.day)}{r.week ? ` · Wk ${r.week}` : ""}</span>
+                  {r.daily && <span className="hof-tag">Daily</span>}
+                  <b className="rec-val">{Number(r.value).toFixed(1)}</b>
+                  <span className="rec-caret">▾</span>
+                </button>
+                {open === r.id && (
+                  <div className="rec-team">
+                    {r.detail && !hide ? r.detail.map((d, j) => (
+                      <div key={j} className="rec-trow">
+                        <span className={"ff-pos p-" + d.slot}>{d.slot}</span>
+                        <span className="rec-tname">{d.streamed ? <>Streamed <em>· {d.name} {d.streamed === "on bye" ? "on bye" : "out"}</em></> : d.name}</span>
+                        <span className="rec-tyr">{d.team} · {d.year}</span>
+                        <b>{d.pts.toFixed(1)}</b>
+                      </div>
+                    )) : <>
+                      <div className="hof-lineup">{r.lineup.join(" · ")}</div>
+                      {hide && r.detail && <p className="rec-hidden">Years and points show tomorrow, so today's daily isn't spoiled.</p>}
+                    </>}
+                  </div>
+                )}
               </div>
-              <div className="hof-lineup">{fmt(r.day)}{r.week ? ` · Week ${r.week}` : ""} · {r.lineup.join(" · ")}</div>
-            </div>
-          ))}
+            )
+          })}
         </div>
       )}
     </div>
@@ -655,8 +683,10 @@ function RecordCheck({ gameKey, cand, daily, onView }) {
     if (!n) return setMsg("Enter a name")
     if (BLOCK.test(n.replace(/[^a-z]/gi, ""))) return setMsg("Pick a different name")
     setBusy(true); setMsg("")
-    const rows = hits.map(h => ({ kind: h.kind, value: h.value, week: h.week, name: n, day: cand.day, daily: cand.daily, lineup: cand.lineup }))
-    const { data, error } = await supabase.from("lw_records").insert(rows).select("id")
+    const rows = hits.map(h => ({ kind: h.kind, value: h.value, week: h.week, name: n, day: cand.day, daily: cand.daily, lineup: cand.lineup,
+      detail: h.kind === "season" ? cand.seasonDetail : cand.weekDetail }))
+    let { data, error } = await supabase.from("lw_records").insert(rows).select("id")
+    if (error) ({ data, error } = await supabase.from("lw_records").insert(rows.map(({ detail, ...x }) => x)).select("id"))   // table without the detail column
     setBusy(false)
     if (error) return setMsg("Couldn't save. Try again.")
     try { localStorage.setItem("lw-name", n) } catch { /* private mode */ }
@@ -832,5 +862,11 @@ const css = `
 .lb-post{border:1px solid ${GOLD};background:${GOLD}14;border-radius:12px;padding:12px 12px 10px;margin:12px 0 4px}
 .lb-post>b{display:block;text-align:center;font:700 15px Oswald,sans-serif;letter-spacing:1.5px;text-transform:uppercase;color:${GOLD}}
 .lb-post .lb-form{margin:8px 0 0}
+.rec-row{padding:0}.rec-head{width:100%;display:flex;align-items:center;gap:8px;background:none;border:0;color:inherit;font:inherit;text-align:left;padding:11px 12px;cursor:pointer}
+.rec-head .lb-name{flex:1;min-width:0}.rec-caret{color:#6a6a80;font-size:12px;transition:transform .15s}.rec-row.open .rec-caret{transform:rotate(180deg)}
+.rec-team{padding:0 12px 10px}.rec-trow{display:flex;align-items:center;gap:8px;padding:5px 0;border-top:1px solid #ffffff0d;font-size:13px}
+.rec-trow .ff-pos{font-size:10px;width:40px}.rec-tname{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.rec-tname em{color:#8a8aaa;font-size:12px}
+.rec-tyr{color:#8a8aaa;font-size:12px;white-space:nowrap}.rec-trow b{width:46px;text-align:right}
+.rec-hidden{color:#8a8aaa;font-size:12px;margin:6px 0 0}
 .ff-note{color:#6a6a80;font-size:12px;line-height:1.5;margin-top:16px}
 `
