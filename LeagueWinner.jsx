@@ -43,6 +43,9 @@ export default function LeagueWinner() {
   const [openWeek, setOpenWeek] = useState(null)
   const [hofOpen, setHofOpen] = useState(false)
   useEffect(() => { window.scrollTo(0, 0) }, [hofOpen])
+  // New game (Play again, Free Play, switching modes): jump to the top once the new draft is on screen.
+  // Done after the render, and without smooth scrolling, so iOS doesn't cancel it when the page shrinks.
+  useEffect(() => { if (game?.seed != null) window.scrollTo(0, 0) }, [game?.seed, game?.mode])   // eslint-disable-line react-hooks/exhaustive-deps
   const shareFile = useRef(null), cardRef = useRef(null)
   const trackPlay = usePlayCount("fantasy-17-0")
 
@@ -76,7 +79,6 @@ export default function LeagueWinner() {
     const saved = m === "daily" ? store.get("lw-" + seed) : null
     setMode(m)
     setOpenWeek(null)
-    window.scrollTo({ top: 0, behavior: "smooth" })
     setGame(saved ? { ...g, ...saved, rand, phase: "done", shown: saved.weeks.length } : g)
   }
 
