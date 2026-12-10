@@ -142,6 +142,7 @@ export default function LeagueWinner() {
       if (w === REG - 1 && !inPlayoffs(weeks)) break                                         // missed the playoffs
       if (w >= REG && me < opp) break                                                      // knocked out
     }
+    loadTop("season", true); loadTop("week", true)
     setGame({ ...game, phase: "sim", weeks, shown: 0 })
   }
   // Reveal the season a week at a time
@@ -605,6 +606,13 @@ const REC_TOP = 5
 const topRecords = kind => supabase.from("lw_records").select("*")
   .eq("kind", kind).order("value", { ascending: false }).order("created_at", { ascending: true }).limit(REC_TOP)
 
+// The current top 5s, fetched when a season starts playing so the record pop-up can open the moment it ends.
+const recCache = {}
+const loadTop = (kind, fresh) => {
+  if (fresh || !recCache[kind]) recCache[kind] = topRecords(kind).then(res => { if (res.error) delete recCache[kind]; return res })
+  return recCache[kind]
+}
+
 function Records({ kind }) {
   const [rows, setRows] = useState(null)
   const [open, setOpen] = useState(null)
@@ -670,7 +678,7 @@ function RecordCheck({ gameKey, cand, daily, onView }) {
     let live = true
     const want = [cand.season != null && { kind: "season", value: cand.season, week: null },
                   cand.week && { kind: "week", value: cand.week.value, week: cand.week.week }].filter(Boolean)
-    Promise.all(want.map(w => topRecords(w.kind).then(({ data, error }) => {
+    Promise.all(want.map(w => loadTop(w.kind).then(({ data, error }) => {
       if (error) return null
       const rank = data.filter(r => Number(r.value) >= w.value).length + 1
       return rank <= REC_TOP ? { ...w, rank } : null
