@@ -241,6 +241,7 @@ export default function LeagueWinner() {
     season: champion ? Math.round(pf * 10) / 10 : null, week: bestWk,
   } : null
   const gameKey = game.mode + "-" + game.seed
+  const dailyMine = { wins, losses, made: madePlayoffs, rounds: playoff.filter(([a, b]) => a >= b).length, points: Math.round(pf * 10) / 10 }
 
   if (hofOpen) return (
     <Shell>
@@ -340,9 +341,10 @@ export default function LeagueWinner() {
           <button className="ff-btn ghost" onClick={() => start("practice")}>{game.mode === "daily" ? "Free Play" : "Play again"}</button>
         </div>
         {game.mode === "daily" && (
-          <Leaderboard seed={game.seed} mine={{ wins, losses, made: madePlayoffs, rounds: playoff.filter(([a, b]) => a >= b).length, points: Math.round(pf * 10) / 10 }} />
+          <Leaderboard seed={game.seed} mine={dailyMine} />
         )}
-        {recordCand && <RecordCheck key={gameKey} gameKey={gameKey} cand={recordCand} onView={() => setHofOpen(true)} />}
+        {recordCand && <RecordCheck key={gameKey} gameKey={gameKey} cand={recordCand} onView={() => setHofOpen(true)}
+          daily={game.mode === "daily" ? { seed: game.seed, mine: dailyMine } : null} />}
         {hofEntry && (
           <div className="hof-banner">
             <b>🏆 Perfect season!</b><span>You've earned a spot in the Hall of Fame.</span>
@@ -448,6 +450,14 @@ const rankSort = (a, b) => b.rounds - a.rounds || b.made - a.made || b.wins - a.
 const isoDay = seed => `${String(seed).slice(0, 4)}-${String(seed).slice(4, 6)}-${String(seed).slice(6, 8)}`
 const savedName = () => { try { return localStorage.getItem("lw-name") || "" } catch { return "" } }
 
+// Post a daily score; returns the new row id (or throws). Used by the leaderboard and by the record pop-up.
+async function postDaily(seed, name, mine) {
+  const { data, error } = await supabase.from("lw_scores").insert({ day: isoDay(seed), name, ...mine }).select("id").single()
+  if (error) throw error
+  store.set("lw-posted-" + seed, data.id)
+  return data.id
+}
+
 function Leaderboard({ seed, mine }) {
   const day = isoDay(seed)
   const postedKey = "lw-posted-" + seed
@@ -469,11 +479,11 @@ function Leaderboard({ seed, mine }) {
     if (!n) return setMsg("Enter a name")
     if (BLOCK.test(n.replace(/[^a-z]/gi, ""))) return setMsg("Pick a different name")
     setBusy(true); setMsg("")
-    const { data, error } = await supabase.from("lw_scores").insert({ day, name: n, ...mine }).select("id").single()
+    let id
+    try { id = await postDaily(seed, n, mine) } catch { setBusy(false); return setMsg("Couldn't post. Try again.") }
     setBusy(false)
-    if (error) return setMsg("Couldn't post. Try again.")
     try { localStorage.setItem("lw-name", n) } catch { /* private mode */ }
-    store.set(postedKey, data.id); setPosted(data.id)
+    setPosted(id)
     load()
   }
 
@@ -610,7 +620,7 @@ function Records({ kind }) {
 }
 
 // After a season: if it made either top 5, pop up and let the player claim it.
-function RecordCheck({ gameKey, cand, onView }) {
+function RecordCheck({ gameKey, cand, daily, onView }) {
   const doneKey = "lw-rec-" + gameKey
   const [hits, setHits] = useState([])          // [{kind, value, week, rank}]
   const [open, setOpen] = useState(false)
@@ -643,6 +653,8 @@ function RecordCheck({ gameKey, cand, onView }) {
     setBusy(false)
     if (error) return setMsg("Couldn't save. Try again.")
     try { localStorage.setItem("lw-name", n) } catch { /* private mode */ }
+    // A daily game also goes on today's leaderboard under the same name, so the pop-up doesn't make people miss it.
+    if (daily && !store.get("lw-posted-" + daily.seed)) { try { await postDaily(daily.seed, n, daily.mine) } catch { /* they can still post below */ } }
     store.set("lw-rec-ids", [...(store.get("lw-rec-ids") || []), ...data.map(d => d.id)])
     store.set(doneKey, true); setDone(true); setOpen(false)
     onView()
@@ -666,7 +678,7 @@ function RecordCheck({ gameKey, cand, onView }) {
               <b>{ord(h.rank)}</b> all-time {REC[h.kind].label}: <b>{h.value.toFixed(1)}</b>{h.week ? ` (week ${h.week})` : ""}
             </p>
           ))}
-          <p className="rec-sub">Put your name in the Hall of Fame.</p>
+          <p className="rec-sub">Put your name in the Hall of Fame.{daily && !store.get("lw-posted-" + daily.seed) ? " Your score also goes on today's daily leaderboard." : ""}</p>
           <input className="lb-input" value={name} maxLength={12} placeholder="Your name" autoComplete="nickname" autoFocus
             onChange={e => setName(cleanName(e.target.value))} />
           {msg && <p className="lb-msg">{msg}</p>}
