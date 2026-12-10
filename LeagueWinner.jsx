@@ -43,6 +43,7 @@ export default function LeagueWinner() {
   const [copied, setCopied] = useState(false)
   const [openWeek, setOpenWeek] = useState(null)
   const [hofOpen, setHofOpen] = useState(false)
+  const [lbKey, setLbKey] = useState(0)
   useEffect(() => { window.scrollTo(0, 0) }, [hofOpen])
   // New game (Play again, Free Play, switching modes): jump to the top once the new draft is on screen.
   // Done after the render, and without smooth scrolling, so iOS doesn't cancel it when the page shrinks.
@@ -308,6 +309,7 @@ export default function LeagueWinner() {
         <div className="ff-record">{wins}-{losses}</div>
         {outcome && <div className={"ff-outcome" + (champion ? " champ" : "")}>{outcome}</div>}
         {finished && viaTiebreak && <div className="ff-tb">Snuck in at 7-7 on points ({pf.toFixed(1)} vs {pa.toFixed(1)} league avg)</div>}
+        {finished && game.mode === "daily" && <Leaderboard part="form" seed={game.seed} mine={dailyMine} onPosted={() => setLbKey(k => k + 1)} />}
         <h2 className="ff-h2">Regular season</h2>
         {finished && <p className="ff-hint">Tap a week to see how each player did</p>}
         <div className="ff-weeks">
@@ -341,7 +343,7 @@ export default function LeagueWinner() {
           <button className="ff-btn ghost" onClick={() => start("practice")}>{game.mode === "daily" ? "Free Play" : "Play again"}</button>
         </div>
         {game.mode === "daily" && (
-          <Leaderboard seed={game.seed} mine={dailyMine} />
+          <Leaderboard key={lbKey} part="table" seed={game.seed} mine={dailyMine} />
         )}
         {recordCand && <RecordCheck key={gameKey} gameKey={gameKey} cand={recordCand} onView={() => setHofOpen(true)}
           daily={game.mode === "daily" ? { seed: game.seed, mine: dailyMine } : null} />}
@@ -458,7 +460,8 @@ async function postDaily(seed, name, mine) {
   return data.id
 }
 
-function Leaderboard({ seed, mine }) {
+// part "form": the name box, shown right under the result until you post. part "table": today's standings.
+function Leaderboard({ seed, mine, part, onPosted }) {
   const day = isoDay(seed)
   const postedKey = "lw-posted-" + seed
   const [rows, setRows] = useState(null)
@@ -471,7 +474,7 @@ function Leaderboard({ seed, mine }) {
     const { data, error } = await supabase.from("lw_scores").select("id,name,wins,losses,made,rounds,points").eq("day", day).limit(1000)
     setRows(error ? [] : data.sort(rankSort))
   }
-  useEffect(() => { load() }, [day])   // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (part === "table") load() }, [day])   // eslint-disable-line react-hooks/exhaustive-deps
 
   async function post(e) {
     e.preventDefault()
@@ -484,22 +487,26 @@ function Leaderboard({ seed, mine }) {
     setBusy(false)
     try { localStorage.setItem("lw-name", n) } catch { /* private mode */ }
     setPosted(id)
-    load()
+    onPosted?.()
   }
+
+  if (part === "form") return posted ? null : (
+    <div className="lb-post">
+      <b>Post to today's leaderboard</b>
+      <form className="lb-form" onSubmit={post}>
+        <input className="lb-input" value={name} maxLength={12} placeholder="Your name" autoComplete="nickname"
+          onChange={e => setName(cleanName(e.target.value))} />
+        <button className="ff-btn" disabled={busy}>{busy ? "Posting…" : "Post score"}</button>
+      </form>
+      {msg && <p className="lb-msg">{msg}</p>}
+    </div>
+  )
 
   const myRank = rows && posted ? rows.findIndex(r => r.id === posted) + 1 : 0
   const top = rows ? rows.slice(0, 25) : []
   return (
     <div className="lb">
       <h2 className="ff-h2">Today's leaderboard</h2>
-      {!posted && (
-        <form className="lb-form" onSubmit={post}>
-          <input className="lb-input" value={name} maxLength={12} placeholder="Your name" autoComplete="nickname"
-            onChange={e => setName(cleanName(e.target.value))} />
-          <button className="ff-btn" disabled={busy}>{busy ? "Posting…" : "Post score"}</button>
-        </form>
-      )}
-      {msg && <p className="lb-msg">{msg}</p>}
       {rows === null ? <p className="ff-note">Loading…</p> : rows.length === 0 ? <p className="ff-note">No scores yet today. Be the first.</p> : (
         <div className="lb-table">
           {top.map((r, k) => (
@@ -822,5 +829,8 @@ const css = `
 .rec-box .ff-btn{width:100%;margin:0}.rec-box .lb-input{min-height:46px;text-align:center}
 .rec-big{font:700 34px Oswald,sans-serif;letter-spacing:1px;text-transform:uppercase;color:${GOLD}}
 .rec-line{margin:0;font-size:15px}.rec-line b{color:${GOLD}}.rec-sub{margin:2px 0;color:#a0a0bc;font-size:14px}
+.lb-post{border:1px solid ${GOLD};background:${GOLD}14;border-radius:12px;padding:12px 12px 10px;margin:12px 0 4px}
+.lb-post>b{display:block;text-align:center;font:700 15px Oswald,sans-serif;letter-spacing:1.5px;text-transform:uppercase;color:${GOLD}}
+.lb-post .lb-form{margin:8px 0 0}
 .ff-note{color:#6a6a80;font-size:12px;line-height:1.5;margin-top:16px}
 `
