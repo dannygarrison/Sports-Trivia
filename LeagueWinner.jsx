@@ -18,7 +18,8 @@ const WEEKS = 17
 // Weeks 1-14 are the regular season. 8-6 or better makes the playoffs (top half of a 12-team league); 7-7 gets in
 // on the points-for tiebreaker if it outscored the league-average team over the season (about half the time):
 // week 15 first round, 16 semifinal, 17 championship. Lose and you're out. Playoff opponents are stronger.
-const REG = 14, PLAYOFF_WINS = 8
+// 12-2 or better (about the top two seeds) gets a first-round bye: week 15 is stored as [0, 0, "bye"], a win.
+const REG = 14, PLAYOFF_WINS = 8, BYE_WINS = 12
 const ROUNDS = ["First Round", "Semifinal", "Championship"]
 const PLAYOFF_BOOST = [1.05, 1.1, 1.15]
 
@@ -133,6 +134,7 @@ export default function LeagueWinner() {
     const rand = rng(game.seed + 7919)
     const weeks = []
     for (let w = 0; w < WEEKS; w++) {
+      if (w === REG && weeks.filter(([a, b]) => a >= b).length >= BYE_WINS) { weeks.push([0, 0, "bye"]); continue }
       const me = game.slots.reduce((a, i, k) => a + weekPts(i, game.years[k], w), 0)
       const opp = opponent(rand, w) * (w >= REG ? PLAYOFF_BOOST[w - REG] : 1)
       weeks.push([Math.round(me * 10) / 10, Math.round(opp * 10) / 10])
@@ -168,7 +170,7 @@ export default function LeagueWinner() {
   const viaTiebreak = madePlayoffs && wins === PLAYOFF_WINS - 1
   const pf = game.weeks.slice(0, REG).reduce((t, x) => t + x[0], 0), pa = game.weeks.slice(0, REG).reduce((t, x) => t + x[1], 0)
   const champion = game.weeks.length === WEEKS && game.weeks[WEEKS - 1][0] >= game.weeks[WEEKS - 1][1]
-  const outcome = !finished ? "" : champion ? (wins === REG ? "17-0. Perfect season. Champion! 🏆" : "League champion! 🏆")
+  const outcome = !finished ? "" : champion ? (wins === REG ? "Perfect season. Champion! 🏆" : "League champion! 🏆")
     : !madePlayoffs ? (wins === PLAYOFF_WINS - 1 ? `Missed the playoffs on points (${Math.round(pf)} vs ${Math.round(pa)} league avg)` : "Missed the playoffs")
     : `Lost in the ${ROUNDS[game.weeks.length - 1 - REG].toLowerCase()}`
   const seasonTotal = (i, s) => P[i][3][s][1].reduce((a, v) => a + v, 0)
@@ -178,7 +180,7 @@ export default function LeagueWinner() {
   const cardInfo = () => ({
     title: game.mode === "daily" ? "Daily · " + todayLabel() : "Free Play",
     record: `${wins}-${losses}`, outcome: outcome.replace(/ ?🏆/g, ""), champion,
-    weeks: game.weeks.map(([a, b]) => a >= b),
+    weeks: game.weeks.map(([a, b, bye]) => bye ? "bye" : a >= b),
     lineup: SLOTS.map(([label], k) => {
       return { pos: label, name: P[game.slots[k]][0] }   // names only: seasons and points would give away the answers
     }),
@@ -306,7 +308,11 @@ export default function LeagueWinner() {
         {playoff.length > 0 && <>
           <h2 className="ff-h2">Playoffs</h2>
           <div className="ff-po">
-            {playoff.map(([a, b], k) => [
+            {playoff.map(([a, b, bye], k) => bye ? (
+              <div key={k} className="ff-wk bye">
+                <span>Wk {REG + k + 1}</span><span className="ff-round">{ROUNDS[k]}</span><span className="ff-byetxt">Bye</span>
+              </div>
+            ) : [
               <div key={k} {...weekProps(REG + k)} className={"ff-wk " + (a >= b ? "w" : "l") + tapClass(REG + k)}>
                 <span>Wk {REG + k + 1}</span><span className="ff-round">{ROUNDS[k]}</span><b>{a.toFixed(1)}</b><span>{b.toFixed(1)}</span><i>{a >= b ? "W" : "L"}</i>
               </div>,
@@ -348,7 +354,7 @@ export default function LeagueWinner() {
       <p className="ff-note">
         PPR scoring, 1999–{data.through}. Weeks 1–14 are the regular season against a league-average starting lineup;
         {" "}{PLAYOFF_WINS}-{REG - PLAYOFF_WINS} or better makes the playoffs, and 7-7 gets in if your season points beat the league average.
-        Playoffs are weeks 15–17 against tougher opponents; lose and you're out.
+        Playoffs are weeks 15–17 against tougher opponents; lose and you're out. {BYE_WINS}-{REG - BYE_WINS} or better earns a first-round bye.
         A week a player didn't score (bye or injury) uses a waiver pickup. Daily mode is the same game for everyone, once a day.
       </p>
     </Shell>
@@ -386,7 +392,8 @@ async function drawCard(c) {
   for (let w = 0; w < 17; w++) {
     if (w === REG) sx += split
     const played = w < c.weeks.length
-    box(sx, top, sq, sq, 9, !played ? "#ffffff12" : c.weeks[w] ? "#2ecc71" : "#e74c3c")
+    box(sx, top, sq, sq, 9, !played ? "#ffffff12" : c.weeks[w] === "bye" ? GOLD : c.weeks[w] ? "#2ecc71" : "#e74c3c")
+    if (c.weeks[w] === "bye") { x.textAlign = "center"; x.fillStyle = "#07070f"; x.font = osw(700, 15); x.fillText("BYE", sx + sq / 2, top + sq / 2 + 6) }
     sx += sq + gap
   }
   x.fillStyle = "#6a6a80"; x.font = osw(500, 22); x.letterSpacing = "2px"
@@ -486,7 +493,7 @@ function Leaderboard({ seed, mine }) {
   )
 }
 
-// Hall of Fame: every perfect season (14-0 plus three playoff wins), daily or Free Play. Table lw_hof.
+// Hall of Fame: every perfect season (14-0, then the bye and two playoff wins), daily or Free Play. Table lw_hof.
 function HallOfFame({ gameKey, entry }) {
   const postedKey = "lw-hof-" + gameKey
   const [rows, setRows] = useState(null)
@@ -521,7 +528,7 @@ function HallOfFame({ gameKey, entry }) {
   return (
     <div className="lb">
       <h2 className="hof-title">🏆 Hall of Fame</h2>
-      <p className="hof-rules">The perfect season: Go 14-0 in the regular season, then make it through three rounds in the playoffs to win the championship and cap off an undefeated season. Daily games and Free Play both count.</p>
+      <p className="hof-rules">The perfect season: Go 14-0 in the regular season, earn the first-round bye, then win the semifinal and the championship to cap off an undefeated season. Daily games and Free Play both count.</p>
       {entry && !posted && (
         <form className="lb-form hof-form" onSubmit={post}>
           <input className="lb-input" value={name} maxLength={12} placeholder="Your name" autoComplete="nickname"
@@ -672,5 +679,6 @@ const css = `
 .hof-rules{color:#c8c8d8;font-size:14px;line-height:1.55;margin:0 0 8px}
 .hof-banner{display:flex;flex-direction:column;align-items:center;gap:4px;text-align:center;border:1px solid ${GOLD};background:${GOLD}14;border-radius:12px;padding:14px;margin:14px 0}
 .hof-banner b{font:700 20px Oswald,sans-serif;letter-spacing:1px;text-transform:uppercase;color:${GOLD}}.hof-banner span{font-size:14px}
+.ff-wk.bye{box-shadow:inset 3px 0 0 ${GOLD}}.ff-wk .ff-byetxt{grid-column:3/-1;text-align:right;color:${GOLD};font:700 14px Oswald,sans-serif;letter-spacing:1.5px;text-transform:uppercase}
 .ff-note{color:#6a6a80;font-size:12px;line-height:1.5;margin-top:16px}
 `
