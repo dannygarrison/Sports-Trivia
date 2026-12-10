@@ -364,7 +364,7 @@ export default function LeagueWinner() {
           })}
         </div>
         {game.slots.some(i => data.pools[bestSeason(i)]?.[P[i][1]]?.[0] === i) &&
-          <p className="ff-ledfoot">* Led his position in fantasy points that season</p>}
+          <p className="ff-ledfoot">* Led the position in fantasy points that season</p>}
       </>}
 
       <p className="ff-note">
