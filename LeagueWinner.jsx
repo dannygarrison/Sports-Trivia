@@ -245,7 +245,7 @@ export default function LeagueWinner() {
   })
   const recordCand = finished ? {
     daily: game.mode === "daily", day: isoDay(game.mode === "daily" ? game.seed : todayKey()), lineup: game.slots.map(i => P[i][0]),
-    season: champion ? Math.round(pf * 10) / 10 : null, week: bestWk,
+    season: champion ? Math.round(pf * 10) / 10 : null, week: bestWk, wins, losses,
     seasonDetail: champion ? recDetail(null) : null, weekDetail: bestWk ? recDetail(bestWk.week - 1) : null,
   } : null
   const gameKey = game.mode + "-" + game.seed
@@ -627,6 +627,7 @@ function Records({ kind }) {
                   <span className="lb-name">{r.name}</span>
                   {r.daily && <span className="hof-tag">Daily</span>}
                   <span className="hof-date">{fmt(r.day)}{r.week ? ` · Wk ${r.week}` : ""}</span>
+                  {r.wins != null && <span className="rec-wl">{r.wins}-{r.losses}</span>}
                   <b className="rec-val">{Number(r.value).toFixed(1)}</b>
                   <span className="rec-caret">▾</span>
                 </button>
@@ -685,9 +686,11 @@ function RecordCheck({ gameKey, cand, daily, onView }) {
     if (BLOCK.test(n.replace(/[^a-z]/gi, ""))) return setMsg("Pick a different name")
     setBusy(true); setMsg("")
     const rows = hits.map(h => ({ kind: h.kind, value: h.value, week: h.week, name: n, day: cand.day, daily: cand.daily, lineup: cand.lineup,
-      detail: h.kind === "season" ? cand.seasonDetail : cand.weekDetail }))
+      detail: h.kind === "season" ? cand.seasonDetail : cand.weekDetail, ...(h.kind === "season" ? { wins: cand.wins, losses: cand.losses } : {}) }))
     let { data, error } = await supabase.from("lw_records").insert(rows).select("id")
-    if (error) ({ data, error } = await supabase.from("lw_records").insert(rows.map(({ detail, ...x }) => x)).select("id"))   // table without the detail column
+    // If the table is missing a newer column, retry without it.
+    if (error) ({ data, error } = await supabase.from("lw_records").insert(rows.map(({ wins, losses, ...x }) => x)).select("id"))
+    if (error) ({ data, error } = await supabase.from("lw_records").insert(rows.map(({ wins, losses, detail, ...x }) => x)).select("id"))
     setBusy(false)
     if (error) return setMsg("Couldn't save. Try again.")
     try { localStorage.setItem("lw-name", n) } catch { /* private mode */ }
@@ -868,6 +871,7 @@ const css = `
 .rec-team{padding:0 12px 10px}.rec-trow{display:flex;align-items:center;gap:8px;padding:5px 0;border-top:1px solid #ffffff0d;font-size:13px}
 .rec-trow .ff-pos{font-size:10px;width:40px}.rec-tname{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.rec-tname em{color:#8a8aaa;font-size:12px}
 .rec-tyr{color:#8a8aaa;font-size:12px;white-space:nowrap}.rec-trow b{width:46px;text-align:right}
+.rec-wl{color:#fff;font:700 14px Oswald,sans-serif;letter-spacing:.5px}
 .rec-hidden{color:#8a8aaa;font-size:12px;margin:6px 0 0}
 .ff-note{color:#6a6a80;font-size:12px;line-height:1.5;margin-top:16px}
 `
