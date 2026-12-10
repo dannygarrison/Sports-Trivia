@@ -353,15 +353,18 @@ export default function LeagueWinner() {
         <div className="ff-lineup">
           {SLOTS.map(([label], k) => {
             const i = game.slots[k], b = bestSeason(i), mine = game.years[k]
+            const led = data.pools[b]?.[P[i][1]]?.[0] === i   // pools are ranked, so [0] is that season's leader at his position
             return (
               <div key={k} className="ff-row">
                 <span className={"ff-pos p-" + label}>{label}</span>
                 <span className="ff-name">{P[i][0]}</span>
-                <span className="ff-pts">{b === mine ? "✓ " : ""}{b} · <b>{Math.round(seasonTotal(i, b))}</b></span>
+                <span className={"ff-pts" + (led ? " led" : "")}>{b === mine ? "✓ " : ""}{b} · <b>{Math.round(seasonTotal(i, b))}</b>{led ? "*" : ""}</span>
               </div>
             )
           })}
         </div>
+        {game.slots.some(i => data.pools[bestSeason(i)]?.[P[i][1]]?.[0] === i) &&
+          <p className="ff-ledfoot">* Led his position in fantasy points that season</p>}
       </>}
 
       <p className="ff-note">
@@ -752,6 +755,7 @@ const css = `
 .ff-name{flex:1;font-size:15px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.ff-name em{color:#55556a}
 .ff-year{flex:none;width:118px;background:#07070f;color:#fff;border:1px solid ${GOLD}66;border-radius:8px;padding:8px;font-size:15px;min-height:40px}
 .ff-pts{color:#8a8aaa;font-size:13px;white-space:nowrap}.ff-pts b{color:#fff;font-size:15px}
+.ff-pts.led,.ff-pts.led b{color:${GOLD}}.ff-ledfoot{color:${GOLD};font-size:13px;margin:-2px 0 12px}
 .ff-record{font:700 64px/1 Oswald,sans-serif;text-align:center;margin:16px 0 8px;color:#fff}
 .ff-weeks{display:grid;grid-template-columns:1fr;gap:6px}
 .ff-weeks .ff-wk{grid-template-columns:44px 1fr 56px 56px 18px}.ff-weeks .ff-wk b{grid-column:3}
