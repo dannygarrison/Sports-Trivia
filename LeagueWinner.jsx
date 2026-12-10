@@ -625,8 +625,8 @@ function Records({ kind }) {
                 <button className="rec-head" aria-expanded={open === r.id} onClick={() => setOpen(open === r.id ? null : r.id)}>
                   <span className="lb-rank">{k + 1}</span>
                   <span className="lb-name">{r.name}</span>
-                  <span className="hof-date">{fmt(r.day)}{r.week ? ` · Wk ${r.week}` : ""}</span>
                   {r.daily && <span className="hof-tag">Daily</span>}
+                  <span className="hof-date">{fmt(r.day)}{r.week ? ` · Wk ${r.week}` : ""}</span>
                   <b className="rec-val">{Number(r.value).toFixed(1)}</b>
                   <span className="rec-caret">▾</span>
                 </button>
