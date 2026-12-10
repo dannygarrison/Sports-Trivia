@@ -537,7 +537,7 @@ function HallOfFame({ gameKey, entry }) {
         </form>
       )}
       {msg && <p className="lb-msg">{msg}</p>}
-      {rows === null ? <p className="ff-note">Loading…</p> : rows.length === 0 ? <p className="ff-note">Nobody yet. Go 17-0 to be the first.</p> : (
+      {rows === null ? <p className="ff-note">Loading…</p> : rows.length === 0 ? <p className="ff-note">Nobody yet. Go undefeated to be the first.</p> : (
         <div className="lb-table">
           {rows.map(r => (
             <div key={r.id} className={"hof-row" + (r.id === posted ? " me" : "")}>
