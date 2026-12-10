@@ -632,17 +632,18 @@ function Records({ kind }) {
                 </button>
                 {open === r.id && (
                   <div className="rec-team">
-                    {r.detail && !hide ? r.detail.map((d, j) => (
-                      <div key={j} className="rec-trow">
-                        <span className={"ff-pos p-" + d.slot}>{d.slot}</span>
-                        <span className="rec-tname">{d.streamed ? <>Streamed <em>· {d.name} {d.streamed === "on bye" ? "on bye" : "out"}</em></> : d.name}</span>
-                        <span className="rec-tyr">{d.team} · {d.year}</span>
-                        <b>{d.pts.toFixed(1)}</b>
-                      </div>
-                    )) : <>
-                      <div className="hof-lineup">{r.lineup.join(" · ")}</div>
-                      {hide && r.detail && <p className="rec-hidden">Years and points show tomorrow, so today's daily isn't spoiled.</p>}
-                    </>}
+                    {SLOTS.map(([slot], j) => {
+                      const d = r.detail && !hide ? r.detail[j] : null
+                      return (
+                        <div key={j} className="rec-trow">
+                          <span className={"ff-pos p-" + slot}>{slot}</span>
+                          <span className="rec-tname">{d?.streamed ? <>Streamed <em>· {d.name} {d.streamed === "on bye" ? "on bye" : "out"}</em></> : (d ? d.name : r.lineup[j])}</span>
+                          {d && <><span className="rec-tyr">{d.team} · {d.year}</span><b>{d.pts.toFixed(1)}</b></>}
+                        </div>
+                      )
+                    })}
+                    {!r.detail && <p className="rec-hidden">Saved before years and points were added.</p>}
+                    {r.detail && hide && <p className="rec-hidden">Years and points show tomorrow, so today's daily isn't spoiled.</p>}
                   </div>
                 )}
               </div>
