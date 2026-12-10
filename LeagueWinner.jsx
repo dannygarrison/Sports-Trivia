@@ -624,10 +624,9 @@ function Records({ kind }) {
               <div key={r.id} className={"hof-row rec-row" + (mine.includes(r.id) ? " me" : "") + (open === r.id ? " open" : "")}>
                 <button className="rec-head" aria-expanded={open === r.id} onClick={() => setOpen(open === r.id ? null : r.id)}>
                   <span className="lb-rank">{k + 1}</span>
-                  <span className="lb-name">{r.name}</span>
+                  <span className="lb-name">{r.name}{r.wins != null && <span className="rec-wl"> ({r.wins}-{r.losses})</span>}</span>
                   {r.daily && <span className="hof-tag">Daily</span>}
                   <span className="hof-date">{fmt(r.day)}{r.week ? ` · Wk ${r.week}` : ""}</span>
-                  {r.wins != null && <span className="rec-wl">{r.wins}-{r.losses}</span>}
                   <b className="rec-val">{Number(r.value).toFixed(1)}</b>
                   <span className="rec-caret">▾</span>
                 </button>
@@ -871,7 +870,7 @@ const css = `
 .rec-team{padding:0 12px 10px}.rec-trow{display:flex;align-items:center;gap:8px;padding:5px 0;border-top:1px solid #ffffff0d;font-size:13px}
 .rec-trow .ff-pos{font-size:10px;width:40px}.rec-tname{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.rec-tname em{color:#8a8aaa;font-size:12px}
 .rec-tyr{color:#8a8aaa;font-size:12px;white-space:nowrap}.rec-trow b{width:46px;text-align:right}
-.rec-wl{color:#fff;font:700 14px Oswald,sans-serif;letter-spacing:.5px}
+.rec-wl{color:#8a8aaa;font:600 12px Oswald,sans-serif;letter-spacing:.5px}
 .rec-hidden{color:#8a8aaa;font-size:12px;margin:6px 0 0}
 .ff-note{color:#6a6a80;font-size:12px;line-height:1.5;margin-top:16px}
 `
