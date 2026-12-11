@@ -59,6 +59,26 @@ def kicker_points(d):
 def pa_points(pa):
     return 10 if pa == 0 else 7 if pa <= 6 else 4 if pa <= 13 else 1 if pa <= 20 else 0 if pa <= 27 else -1 if pa <= 34 else -4
 
+DEF_COLS = ["def_sacks", "def_interceptions", "fumble_recovery_opp", "def_safeties", "def_fg_blocks",
+            "def_punt_blocks", "def_tds", "special_teams_tds"]
+
+def fix_jaguars(p, known_jags):
+    """In the 2001-2002 weekly stats, about half of the Jaguars' games file every Jaguars player under the
+    opponent (team=PIT, opponent=JAX for Jimmy Smith), and the team stats merge both sides into the opponent's
+    row. Put those players back on the Jaguars: a player filed under team X against JAX is a Jaguar if he is
+    listed as one elsewhere (this season, or 2000/2003 when the data is clean) and never plays for X otherwise."""
+    p = p.copy()
+    jags = set(p.player_id[p.team == "JAX"]) | known_jags
+    real = set(zip(p.player_id[p.opponent_team != "JAX"], p.team[p.opponent_team != "JAX"]))
+    bad = ((p.opponent_team == "JAX") & (p.team != "JAX") & p.player_id.isin(jags)
+           & pd.Series([(i, t) not in real for i, t in zip(p.player_id, p.team)], index=p.index))
+    p.loc[bad, "opponent_team"] = p.loc[bad, "team"]
+    p.loc[bad, "team"] = "JAX"
+    # Those rows also count the Jaguars' offensive touchdowns as defensive ones; offense players have none.
+    off = bad & p.position.isin(["QB", "RB", "WR", "TE", "FB"])
+    p.loc[off, "def_tds"] = 0
+    return p
+
 def main():
     games = pd.read_csv(fetch("schedules/games.csv"), low_memory=False)
     games = games[games.game_type == "REG"]
@@ -68,11 +88,16 @@ def main():
         if g.empty or g.home_score.isna().any(): break
         seasons.append(s)
 
+    known_jags = set()
+    for y in (2000, 2003):
+        q = pd.read_csv(fetch(f"stats_player/stats_player_week_{y}.csv"), low_memory=False)
+        known_jags |= set(q.player_id[q.team == "JAX"])
     weekly = {}   # (key, season) -> [team, [17 pts]]
     names, pos_of, byes = {}, {}, {}
     for s in seasons:
         p = pd.read_csv(fetch(f"stats_player/stats_player_week_{s}.csv"), low_memory=False)
         p = p[(p.season_type == "REG") & (p.week <= WEEKS)]
+        if s in (2001, 2002): p = fix_jaguars(p, known_jags)
         for c in [c for c in p.columns if c.startswith(("fg_made_", "fg_missed", "pat_"))]:
             p[c] = pd.to_numeric(p[c], errors="coerce").fillna(0)
         off = p[p.position.isin(["QB", "RB", "WR", "TE", "FB"])].copy()
@@ -93,6 +118,12 @@ def main():
         # Defenses
         t = pd.read_csv(fetch(f"stats_team/stats_team_week_{s}.csv"), low_memory=False)
         t = t[(t.season_type == "REG") & (t.week <= WEEKS)]
+        if s in (2001, 2002):   # rebuild both sides of each Jaguars game from the fixed player stats
+            q = p[p.team.notna() & ((p.team == "JAX") | (p.opponent_team == "JAX"))].copy()
+            for c in DEF_COLS: q[c] = pd.to_numeric(q[c], errors="coerce").fillna(0)
+            fixed = q.groupby(["team", "week"], as_index=False)[DEF_COLS].sum()
+            jax_games = set(zip(fixed.team, fixed.week))
+            t = pd.concat([t[[(tm, w) not in jax_games for tm, w in zip(t.team, t.week)]], fixed], ignore_index=True)
         num = lambda c: pd.to_numeric(t[c], errors="coerce").fillna(0)
         g = games[(games.season == s) & (games.week <= WEEKS)]
         allowed, scored = {}, {}
@@ -101,12 +132,11 @@ def main():
             allowed[(code(r.away_team), int(r.week))] = r.home_score
             scored[(code(r.home_team), int(r.week))] = r.home_score
             scored[(code(r.away_team), int(r.week))] = r.away_score
-        # A few early-2000s rows have impossible TD counts (2001 Steelers week 1: "6 TDs" in a 21-3 loss).
-        # More than 3 is treated as bad data, and a team can't have more TDs than its own score allows.
+        # Safety net: a defense can't be credited with more TDs than its own team's score allows.
         tds = (num("def_tds") + num("special_teams_tds")).astype(int)
         cap = [int(scored.get((code(tm), int(w)), 99) // 6) if scored.get((code(tm), int(w))) == scored.get((code(tm), int(w))) else 99
                for tm, w in zip(t.team, t.week)]
-        tds = [0 if n > 3 else min(n, c) for n, c in zip(tds, cap)]
+        tds = [min(n, c) for n, c in zip(tds, cap)]
         t["base"] = (num("def_sacks") + 2 * num("def_interceptions") + 2 * num("fumble_recovery_opp")
                      + 2 * num("def_safeties") + 2 * (num("def_fg_blocks") + num("def_punt_blocks"))
                      + 6 * pd.Series(tds, index=t.index))
