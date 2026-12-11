@@ -918,8 +918,8 @@ const css = `
 .rec-hidden{color:#8a8aaa;font-size:12px;margin:6px 0 0}
 .ff-row.tap{cursor:pointer;-webkit-tap-highlight-color:transparent}.ff-logcaret{color:#6a6a80;font-size:11px;margin-left:6px}
 .ff-log{background:#0d0d1f;border-top:1px solid #ffffff0d;border-bottom:1px solid #ffffff0d;padding:4px 12px 8px}
-.ff-logrow{display:grid;grid-template-columns:22px 56px 1fr 40px;gap:8px;align-items:baseline;padding:5px 0;border-bottom:1px solid #ffffff08;font-size:12.5px}
-.ff-logrow.dim{opacity:.4}.ff-logwk{color:#6a6a80}.ff-logopp{color:#a0a0bc;white-space:nowrap}.ff-logline{color:#d8d8e4;line-height:1.35}.ff-logline em{color:#8a8aaa}
+.ff-logrow{display:grid;grid-template-columns:22px 56px minmax(0,1fr) 40px;gap:8px;align-items:baseline;padding:5px 0;border-bottom:1px solid #ffffff08;font-size:12.5px}
+.ff-logrow.dim{opacity:.4}.ff-logwk{color:#6a6a80}.ff-logopp{color:#a0a0bc;white-space:nowrap}.ff-logline{color:#d8d8e4;line-height:1.35;white-space:nowrap;overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch}.ff-logline::-webkit-scrollbar{display:none}.ff-logline em{color:#8a8aaa}
 .ff-logrow b{text-align:right;font-size:13px}.ff-logsep{font:700 11px Oswald,sans-serif;letter-spacing:1.5px;text-transform:uppercase;color:${GOLD};padding:8px 0 2px}
 .ff-note{color:#6a6a80;font-size:12px;line-height:1.5;margin-top:16px}
 `
