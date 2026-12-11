@@ -842,13 +842,17 @@ function HolidayGame({ trackPlay }) {
   useEffect(() => { if (perfs && !g) begin("daily") }, [perfs])   // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { if (g?.seed != null) window.scrollTo(0, 0) }, [g?.seed])
 
+  // One performance per open position. A player (or defense) already drafted, or already in this roll,
+  // can't come up again from a different game.
   function roll(st) {
-    const open = new Set(), taken = new Set(st.slots.filter(x => x !== null))
+    const open = new Set(), names = new Set(st.slots.filter(x => x !== null).map(i => perfs.list[i][0]))
     SLOTS.forEach(([, ok], k) => { if (st.slots[k] === null) ok.forEach(p => open.add(p)) })
     return ROLL_POS.filter(p => open.has(p)).map(pos => {
       const L = perfs.byPos[pos]
-      for (let t = 0; t < 50; t++) { const i = L[Math.floor(st.rand() * L.length)]; if (!taken.has(i)) return i }
-      return L[0]
+      let pick = L.find(i => !names.has(perfs.list[i][0]))
+      for (let t = 0; t < 200; t++) { const i = L[Math.floor(st.rand() * L.length)]; if (!names.has(perfs.list[i][0])) { pick = i; break } }
+      names.add(perfs.list[pick][0])
+      return pick
     })
   }
   function begin(m) {
