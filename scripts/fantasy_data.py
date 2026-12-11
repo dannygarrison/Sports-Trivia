@@ -94,14 +94,22 @@ def main():
         t = pd.read_csv(fetch(f"stats_team/stats_team_week_{s}.csv"), low_memory=False)
         t = t[(t.season_type == "REG") & (t.week <= WEEKS)]
         num = lambda c: pd.to_numeric(t[c], errors="coerce").fillna(0)
-        t["base"] = (num("def_sacks") + 2 * num("def_interceptions") + 2 * num("fumble_recovery_opp")
-                     + 2 * num("def_safeties") + 2 * (num("def_fg_blocks") + num("def_punt_blocks"))
-                     + 6 * (num("def_tds") + num("special_teams_tds")))
         g = games[(games.season == s) & (games.week <= WEEKS)]
-        allowed = {}
+        allowed, scored = {}, {}
         for r in g.itertuples():
             allowed[(code(r.home_team), int(r.week))] = r.away_score
             allowed[(code(r.away_team), int(r.week))] = r.home_score
+            scored[(code(r.home_team), int(r.week))] = r.home_score
+            scored[(code(r.away_team), int(r.week))] = r.away_score
+        # A few early-2000s rows have impossible TD counts (2001 Steelers week 1: "6 TDs" in a 21-3 loss).
+        # More than 3 is treated as bad data, and a team can't have more TDs than its own score allows.
+        tds = (num("def_tds") + num("special_teams_tds")).astype(int)
+        cap = [int(scored.get((code(tm), int(w)), 99) // 6) if scored.get((code(tm), int(w))) == scored.get((code(tm), int(w))) else 99
+               for tm, w in zip(t.team, t.week)]
+        tds = [0 if n > 3 else min(n, c) for n, c in zip(tds, cap)]
+        t["base"] = (num("def_sacks") + 2 * num("def_interceptions") + 2 * num("fumble_recovery_opp")
+                     + 2 * num("def_safeties") + 2 * (num("def_fg_blocks") + num("def_punt_blocks"))
+                     + 6 * pd.Series(tds, index=t.index))
         for team, r in t.groupby("team"):
             team = code(team); pts = [None] * WEEKS
             for w, b in zip(r.week, r.base):
