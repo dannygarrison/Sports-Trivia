@@ -796,6 +796,34 @@ function holidaySeason() {
 let holidayData = null
 const perfLabel = p => `${HOLS[p[2]]} ${p[3].slice(0, 4)} · ${p[5]}`
 
+// Gentle snowfall behind the holiday game: a fixed canvas that ignores taps; still for reduced-motion users.
+function Snow() {
+  const ref = useRef(null)
+  useEffect(() => {
+    if (window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) return
+    const cv = ref.current, x = cv.getContext("2d")
+    let w, h, raf
+    const dpr = Math.min(window.devicePixelRatio || 1, 2)
+    const size = () => { w = window.innerWidth; h = window.innerHeight; cv.width = w * dpr; cv.height = h * dpr; x.setTransform(dpr, 0, 0, dpr, 0, 0) }
+    size(); window.addEventListener("resize", size)
+    const flakes = Array.from({ length: Math.round(Math.min(70, window.innerWidth / 12)) }, () => ({
+      x: Math.random() * w, y: Math.random() * h, r: 1 + Math.random() * 2.2, v: 0.25 + Math.random() * 0.6, d: Math.random() * Math.PI * 2,
+    }))
+    const tick = () => {
+      x.clearRect(0, 0, w, h); x.fillStyle = "rgba(255,255,255,0.55)"
+      for (const f of flakes) {
+        f.y += f.v; f.d += 0.01; f.x += Math.sin(f.d) * 0.3
+        if (f.y > h + 4) { f.y = -4; f.x = Math.random() * w }
+        x.beginPath(); x.arc(f.x, f.y, f.r, 0, Math.PI * 2); x.fill()
+      }
+      raf = requestAnimationFrame(tick)
+    }
+    raf = requestAnimationFrame(tick)
+    return () => { cancelAnimationFrame(raf); window.removeEventListener("resize", size) }
+  }, [])
+  return <canvas ref={ref} className="hd-snow" aria-hidden="true" />
+}
+
 function HolidayGame({ trackPlay }) {
   const [perfs, setPerfs] = useState(holidayData)
   const [err, setErr] = useState(false)
@@ -839,13 +867,14 @@ function HolidayGame({ trackPlay }) {
     else setG({ ...st, roll: roll(st) })
   }
 
-  if (err) return <p className="ff-note">Couldn't load the holiday games. Try refreshing.</p>
-  if (!perfs || !g) return <p className="ff-note">Loading holiday games…</p>
+  if (err) return <><Snow /><p className="ff-note">Couldn't load the holiday games. Try refreshing.</p></>
+  if (!perfs || !g) return <><Snow /><p className="ff-note">Loading holiday games…</p></>
   const L = perfs.list, done = g.slots.every(x => x !== null)
   const total = Math.round(g.slots.reduce((a, i) => a + (i === null ? 0 : L[i][6]), 0) * 10) / 10
   const detail = done ? SLOTS.map(([slot], k) => { const p = L[g.slots[k]]; return { slot, name: p[0], hol: p[2], date: p[3], opp: p[5], pts: p[6], line: p[7] } }) : null
 
   return <>
+    <Snow />
     <p className="ff-step">{done ? "" : <>Draft holiday performances: Thanksgiving, Christmas Eve, Christmas, New Year's Eve and New Year's Day. Your score is what they put up that day. <span>{g.slots.filter(x => x === null).length} to go</span></>}</p>
     {!done && <>
       <div className="ff-roll">
@@ -1129,5 +1158,6 @@ const css = `
 .hd-when{color:#a0a0bc;font-size:12px}.hd-row{align-items:flex-start}.hd-row .ff-name{display:flex;flex-direction:column;min-width:0}
 .hd-sub{color:#8a8aaa;font-size:12px;margin-top:2px}.hd-line{color:#c8c8d8;font-size:12px;margin-top:2px;white-space:nowrap;overflow-x:auto;scrollbar-width:none}
 .hd-em{color:#8a8aaa;font-size:11px;font-style:normal}
+.hd-snow{position:fixed;inset:0;width:100vw;height:100vh;pointer-events:none;z-index:40}
 .ff-note{color:#6a6a80;font-size:12px;line-height:1.5;margin-top:16px}
 `
