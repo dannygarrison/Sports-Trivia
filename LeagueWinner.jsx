@@ -354,13 +354,7 @@ export default function LeagueWinner() {
           <Leaderboard key={lbKey} part="table" seed={game.seed} mine={dailyMine} />
         )}
         {recordCand && <RecordCheck key={gameKey} gameKey={gameKey} cand={recordCand} onView={() => setHofOpen(true)}
-          daily={game.mode === "daily" ? { seed: game.seed, mine: dailyMine } : null} />}
-        {hofEntry && (
-          <div className="hof-banner">
-            <b>🏆 Perfect season!</b><span>You've earned a spot in the Hall of Fame.</span>
-            <button className="ff-btn" onClick={() => setHofOpen(true)}>Enter the Hall</button>
-          </div>
-        )}
+          daily={game.mode === "daily" ? { seed: game.seed, mine: dailyMine } : null} perfect={hofEntry} />}
         <h2 className="ff-h2">Best seasons you could have picked</h2>
         <div className="ff-lineup">
           {SLOTS.map(([label], k) => {
@@ -658,8 +652,11 @@ function RecList({ rows, mine }) {
 }
 
 // After a season: if it made either top 5, pop up and let the player claim it.
-function RecordCheck({ gameKey, cand, daily, onView }) {
+// One pop-up, one name, for everything this season earned: records, a perfect season, today's daily board.
+function RecordCheck({ gameKey, cand, daily, perfect, onView }) {
   const doneKey = "lw-rec-" + gameKey
+  const hofKey = "lw-hof-" + gameKey
+  const needPerfect = !!perfect && !store.get(hofKey)
   const [hits, setHits] = useState([])          // [{kind, value, week, rank}]
   const [open, setOpen] = useState(false)
   const [done, setDone] = useState(() => store.get(doneKey))
@@ -676,7 +673,7 @@ function RecordCheck({ gameKey, cand, daily, onView }) {
       if (error) return null
       const rank = data.filter(r => Number(r.value) >= w.value).length + 1
       return rank <= REC_TOP ? { ...w, rank } : null
-    }))).then(res => { if (!live) return; const h = res.filter(Boolean); setHits(h); if (h.length) setOpen(true) })
+    }))).then(res => { if (!live) return; const h = res.filter(Boolean); setHits(h); if (h.length || needPerfect) setOpen(true) })
     return () => { live = false }
   }, [])   // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -688,13 +685,19 @@ function RecordCheck({ gameKey, cand, daily, onView }) {
     setBusy(true); setMsg("")
     const rows = hits.map(h => ({ kind: h.kind, value: h.value, week: h.week, name: n, day: cand.day, daily: cand.daily, lineup: cand.lineup,
       detail: h.kind === "season" ? cand.seasonDetail : cand.weekDetail, ...(h.kind === "season" ? { wins: cand.wins, losses: cand.losses } : {}) }))
-    let { data, error } = await supabase.from("lw_records").insert(rows).select("id")
+    let data = [], error = null
+    if (rows.length) ({ data, error } = await supabase.from("lw_records").insert(rows).select("id"))
     // If the table is missing a newer column, retry without it.
     if (error) ({ data, error } = await supabase.from("lw_records").insert(rows.map(({ wins, losses, ...x }) => x)).select("id"))
     if (error) ({ data, error } = await supabase.from("lw_records").insert(rows.map(({ wins, losses, detail, ...x }) => x)).select("id"))
     setBusy(false)
     if (error) return setMsg("Couldn't save. Try again.")
     try { localStorage.setItem("lw-name", n) } catch { /* private mode */ }
+    if (needPerfect) {
+      let res = await supabase.from("lw_hof").insert({ name: n, ...perfect }).select("id").single()
+      if (res.error) res = await supabase.from("lw_hof").insert({ name: n, ...perfect, detail: undefined }).select("id").single()
+      if (!res.error) store.set(hofKey, res.data.id)
+    }
     // A daily game also goes on today's leaderboard under the same name, so the pop-up doesn't make people miss it.
     if (daily && !store.get("lw-posted-" + daily.seed)) { try { await postDaily(daily.seed, n, daily.mine) } catch { /* they can still post below */ } }
     store.set("lw-rec-ids", [...(store.get("lw-rec-ids") || []), ...data.map(d => d.id)])
@@ -702,12 +705,13 @@ function RecordCheck({ gameKey, cand, daily, onView }) {
     onView()
   }
 
-  if (done || !hits.length) return null
+  if (done || !(hits.length || needPerfect)) return null
   const ord = n => ["", "#1", "#2", "#3", "#4", "#5"][n]
   return <>
     {!open && (
       <div className="hof-banner">
-        <b>📈 All-time record!</b><span>{hits.map(h => `${ord(h.rank)} ${REC[h.kind].label}`).join(" and ")}</span>
+        <b>{needPerfect ? "🏆 Perfect season!" : "📈 All-time record!"}</b>
+        <span>{[...(needPerfect ? ["Hall of Fame"] : []), ...hits.map(h => `${ord(h.rank)} ${REC[h.kind].label}`)].join(" · ")}</span>
         <button className="ff-btn" onClick={() => setOpen(true)}>Claim it</button>
       </div>
     )}
@@ -715,6 +719,7 @@ function RecordCheck({ gameKey, cand, daily, onView }) {
       <div className="rec-modal" role="dialog" aria-modal="true" onClick={e => { if (e.target === e.currentTarget) setOpen(false) }}>
         <form className="rec-box" onSubmit={claim}>
           <div className="rec-big">You did it!</div>
+          {needPerfect && <p className="rec-line"><b>🏆 Perfect season</b>: 14-0 and a title</p>}
           {hits.map(h => (
             <p key={h.kind} className="rec-line">
               <b>{ord(h.rank)}</b> all-time {REC[h.kind].label}: <b>{h.value.toFixed(1)}</b>{h.week ? ` (week ${h.week})` : ""}
