@@ -230,11 +230,6 @@ export default function LeagueWinner() {
     setCopied(true); setTimeout(() => setCopied(false), 2500)
   }
 
-  const hofEntry = finished && champion && wins === REG ? {
-    daily: game.mode === "daily", day: isoDay(game.mode === "daily" ? game.seed : todayKey()),
-    lineup: game.slots.map(i => P[i][0]), points: Math.round(game.weeks.reduce((t, x) => t + x[0], 0) * 10) / 10,
-  } : null
-
   // All-time records: most regular-season points by a champion, and the best single week (playoffs included).
   const played = game.weeks.map((x, w) => [x, w]).filter(([x]) => !x[2])
   const bestWk = played.reduce((b, [x, w]) => (!b || x[0] > b.value ? { value: x[0], week: w + 1 } : b), null)
@@ -244,6 +239,11 @@ export default function LeagueWinner() {
     const pts = w == null ? Array.from({ length: REG }, (_, x) => weekPts(i, y, x)).reduce((a, b) => a + b, 0) : weekPts(i, y, w)
     return { slot: label, name: P[i][0], team: P[i][3][y][0], year: +y, pts: Math.round(pts * 10) / 10, ...(w != null && streamed(i, y, w) ? { streamed: data.byes?.[y]?.[P[i][3][y][0]]?.includes(w + 1) ? "on bye" : "out" } : {}) }
   })
+  // Perfect seasons list like Top Seasons: regular-season points, with the same breakdown.
+  const hofEntry = finished && champion && wins === REG ? {
+    daily: game.mode === "daily", day: isoDay(game.mode === "daily" ? game.seed : todayKey()),
+    lineup: game.slots.map(i => P[i][0]), points: Math.round(pf * 10) / 10, detail: recDetail(null),
+  } : null
   const recordCand = finished ? {
     daily: game.mode === "daily", day: isoDay(game.mode === "daily" ? game.seed : todayKey()), lineup: game.slots.map(i => P[i][0]),
     season: champion ? Math.round(pf * 10) / 10 : null, week: bestWk, wins, losses,
@@ -545,8 +545,8 @@ function HallOfFame({ gameKey, entry }) {
   const [msg, setMsg] = useState("")
 
   async function load() {
-    const { data, error, count: n } = await supabase.from("lw_hof").select("id,day,name,daily,lineup", { count: "exact" })
-      .order("created_at", { ascending: false }).limit(25)
+    const { data, error, count: n } = await supabase.from("lw_hof").select("*", { count: "exact" })
+      .order("points", { ascending: false }).order("created_at", { ascending: true }).limit(25)
     setRows(error ? [] : data); setCount(error ? 0 : n || data.length)
   }
   useEffect(() => { load() }, [])   // eslint-disable-line react-hooks/exhaustive-deps
@@ -557,7 +557,8 @@ function HallOfFame({ gameKey, entry }) {
     if (!n) return setMsg("Enter a name")
     if (BLOCK.test(n.replace(/[^a-z]/gi, ""))) return setMsg("Pick a different name")
     setBusy(true); setMsg("")
-    const { data, error } = await supabase.from("lw_hof").insert({ name: n, ...entry }).select("id").single()
+    let { data, error } = await supabase.from("lw_hof").insert({ name: n, ...entry }).select("id").single()
+    if (error) ({ data, error } = await supabase.from("lw_hof").insert({ name: n, ...entry, detail: undefined }).select("id").single())   // table without the detail column
     setBusy(false)
     if (error) return setMsg("Couldn't post. Try again.")
     try { localStorage.setItem("lw-name", n) } catch { /* private mode */ }
@@ -565,7 +566,6 @@ function HallOfFame({ gameKey, entry }) {
     load()
   }
 
-  const fmt = d => new Date(d + "T12:00:00").toLocaleDateString("en-US", { month: "short", day: "numeric" })
   return (
     <div className="lb">
       <h3 className="hof-sec">Perfect Seasons</h3>
@@ -579,20 +579,9 @@ function HallOfFame({ gameKey, entry }) {
       )}
       {msg && <p className="lb-msg">{msg}</p>}
       {rows === null ? <p className="ff-note">Loading…</p> : rows.length === 0 ? <p className="ff-note">Nobody yet. Go undefeated to be the first.</p> : (
-        <div className="lb-table">
-          {rows.map(r => (
-            <div key={r.id} className={"hof-row" + (r.id === posted ? " me" : "")}>
-              <div className="hof-top">
-                <span className="lb-name">🏆 {r.name}</span>
-                {r.daily && <span className="hof-tag">Daily</span>}
-                <span className="hof-date">{fmt(r.day)}</span>
-              </div>
-              <div className="hof-lineup">{r.lineup.join(" · ")}</div>
-            </div>
-          ))}
-        </div>
+        <RecList rows={rows.map(r => ({ ...r, value: r.points }))} mine={[posted]} />
       )}
-      {count > 0 && <p className="lb-foot">{count} perfect {count === 1 ? "season" : "seasons"} so far{count > rows.length ? " · newest shown" : ""}</p>}
+      {count > 0 && <p className="lb-foot">{count} perfect {count === 1 ? "season" : "seasons"} so far{count > rows.length ? " · top 25 shown" : ""}</p>}
     </div>
   )
 }
@@ -615,16 +604,24 @@ const loadTop = (kind, fresh) => {
 
 function Records({ kind }) {
   const [rows, setRows] = useState(null)
-  const [open, setOpen] = useState(null)
-  const mine = store.get("lw-rec-ids") || []
   useEffect(() => { topRecords(kind).then(({ data, error }) => setRows(error ? [] : data)) }, [kind])
-  const fmt = d => new Date(d + "T12:00:00").toLocaleDateString("en-US", { month: "short", day: "numeric" })
   return (
     <div className="lb">
       <h3 className="hof-sec">{REC[kind].title}</h3>
       <p className="hof-rules">{REC[kind].rules}</p>
       {rows === null ? <p className="ff-note">Loading…</p> : rows.length === 0 ? <p className="ff-note">No records yet.</p> : (
-        <div className="lb-table">
+        <RecList rows={rows} mine={store.get("lw-rec-ids") || []} />
+      )}
+    </div>
+  )
+}
+
+// One ranked list: # · Name (record) · Daily · Date · Score, each row opening to the team breakdown.
+function RecList({ rows, mine }) {
+  const [open, setOpen] = useState(null)
+  const fmt = d => new Date(d + "T12:00:00").toLocaleDateString("en-US", { month: "short", day: "numeric" })
+  return (
+    <div className="lb-table">
           {rows.map((r, k) => {
             // Today's daily picks stay hidden until tomorrow, so the record doesn't give away today's answers.
             const hide = r.daily && r.day === isoDay(todayKey())
@@ -657,8 +654,6 @@ function Records({ kind }) {
               </div>
             )
           })}
-        </div>
-      )}
     </div>
   )
 }
