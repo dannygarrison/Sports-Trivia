@@ -27,6 +27,7 @@ import pandas as pd
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 CACHE = os.path.join(ROOT, ".nfl-cache", "fantasy")
 OUT = os.path.join(ROOT, "public", "data", "fantasy.json")
+LOGS = os.path.join(ROOT, "public", "data", "fantasy-logs")   # one file per season: each player's week-by-week stat lines
 BASE = "https://github.com/nflverse/nflverse-data/releases/download"
 FIRST, WEEKS = 1999, 17
 CODE = {"LA": "LAR", "STL": "LAR", "SD": "LAC", "OAK": "LV"}   # nflverse codes -> current franchise codes
@@ -79,6 +80,29 @@ def fix_jaguars(p, known_jags):
     p.loc[off, "def_tds"] = 0
     return p
 
+def _n(v):
+    try: return 0 if v != v else int(round(float(v)))
+    except (TypeError, ValueError): return 0
+
+def _td(n): return f", {n} TD" if n else ""
+
+def stat_line(r, pos):
+    """One week's box score in a few words, e.g. "22/31, 285 yds, 2 TD, 1 INT · 4 car, 18 yds"."""
+    g = lambda c: _n(getattr(r, c, 0))
+    rush = f"{g('carries')} car, {g('rushing_yards')} yds{_td(g('rushing_tds'))}"
+    rec = f"{g('receptions')} rec, {g('receiving_yards')} yds{_td(g('receiving_tds'))}"
+    if pos == "QB":
+        out = [f"{g('completions')}/{g('attempts')}, {g('passing_yards')} yds{_td(g('passing_tds'))}"
+               + (f", {g('passing_interceptions')} INT" if g('passing_interceptions') else "")]
+        if g("carries"): out.append(rush)
+    elif pos == "RB":
+        out = [rush] + ([rec] if g("receptions") else [])
+    elif pos == "K":
+        out = [f"FG {g('fg_made')}/{g('fg_att')}, XP {g('pat_made')}/{g('pat_att')}"]
+    else:
+        out = [rec] + ([rush] if g("carries") else [])
+    return " · ".join(out)
+
 def main():
     games = pd.read_csv(fetch("schedules/games.csv"), low_memory=False)
     games = games[games.game_type == "REG"]
@@ -93,11 +117,16 @@ def main():
         q = pd.read_csv(fetch(f"stats_player/stats_player_week_{y}.csv"), low_memory=False)
         known_jags |= set(q.player_id[q.team == "JAX"])
     weekly = {}   # (key, season) -> [team, [17 pts]]
+    logs = {}     # (key, season) -> [[opponent, stat line] or None for each week]
     names, pos_of, byes = {}, {}, {}
     for s in seasons:
         p = pd.read_csv(fetch(f"stats_player/stats_player_week_{s}.csv"), low_memory=False)
         p = p[(p.season_type == "REG") & (p.week <= WEEKS)]
         if s in (2001, 2002): p = fix_jaguars(p, known_jags)
+        opp = {}   # (team, week) -> "vs NYJ" / "@ NYJ"
+        for r in games[games.season == s].itertuples():
+            opp[(code(r.home_team), int(r.week))] = "vs " + code(r.away_team)
+            opp[(code(r.away_team), int(r.week))] = "@ " + code(r.home_team)
         for c in [c for c in p.columns if c.startswith(("fg_made_", "fg_missed", "pat_"))]:
             p[c] = pd.to_numeric(p[c], errors="coerce").fillna(0)
         off = p[p.position.isin(["QB", "RB", "WR", "TE", "FB"])].copy()
@@ -112,6 +141,11 @@ def main():
                 for w, v in zip(r.week, r.pts): pts[int(w) - 1] = (pts[int(w) - 1] or 0) + float(v)
                 team = code(r.sort_values("week").team.iloc[-1])
                 weekly[(pid, s)] = [team, [None if x is None else round(x, 1) for x in pts]]
+                lg = [None] * WEEKS
+                for row in r.itertuples():
+                    w = int(row.week)
+                    lg[w - 1] = [opp.get((code(row.team), w), ""), stat_line(row, r.pos.iloc[-1])]
+                logs[(pid, s)] = lg
                 names[pid] = r.player_display_name.iloc[-1]
                 pos_of[pid] = r.pos.iloc[-1]
 
@@ -137,15 +171,23 @@ def main():
         cap = [int(scored.get((code(tm), int(w)), 99) // 6) if scored.get((code(tm), int(w))) == scored.get((code(tm), int(w))) else 99
                for tm, w in zip(t.team, t.week)]
         tds = [min(n, c) for n, c in zip(tds, cap)]
+        t = t.assign(tdc=tds)
         t["base"] = (num("def_sacks") + 2 * num("def_interceptions") + 2 * num("fumble_recovery_opp")
                      + 2 * num("def_safeties") + 2 * (num("def_fg_blocks") + num("def_punt_blocks"))
                      + 6 * pd.Series(tds, index=t.index))
         for team, r in t.groupby("team"):
             team = code(team); pts = [None] * WEEKS
-            for w, b in zip(r.week, r.base):
-                pa = allowed.get((team, int(w)))
-                pts[int(w) - 1] = float(b) + (pa_points(pa) if pa == pa and pa is not None else 0)
+            lg = [None] * WEEKS
+            for row in r.itertuples():
+                w = int(row.week); pa = allowed.get((team, w))
+                pts[w - 1] = float(row.base) + (pa_points(pa) if pa == pa and pa is not None else 0)
+                bits = [f"{_n(pa)} PA" if pa == pa and pa is not None else "", f"{_n(row.def_sacks)} sk"]
+                bits += [f"{_n(row.def_interceptions)} INT"] if _n(row.def_interceptions) else []
+                bits += [f"{_n(row.fumble_recovery_opp)} FR"] if _n(row.fumble_recovery_opp) else []
+                bits += [f"{_n(row.tdc)} TD"] if _n(row.tdc) else []
+                lg[w - 1] = [opp.get((team, w), ""), ", ".join(b for b in bits if b)]
             key = "DST-" + team
+            logs[(key, s)] = lg
             weekly[(key, s)] = [team, [None if x is None else round(x, 1) for x in pts]]
             names[key] = NICK[team] + " D/ST"; pos_of[key] = "DST"
         played = {}
@@ -184,6 +226,12 @@ def main():
     os.makedirs(os.path.dirname(OUT), exist_ok=True)
     with open(OUT, "w") as f:
         json.dump({"through": seasons[-1], "seasons": seasons, "players": players, "pools": pools, "byes": byes}, f, separators=(",", ":"))
+    # Game logs, one file per season, keyed by the player's index in fantasy.json (loaded only when opened)
+    os.makedirs(LOGS, exist_ok=True)
+    for s in seasons:
+        out = {str(index[k[0]]): v for k, v in logs.items() if k[1] == s and k[0] in index}
+        with open(os.path.join(LOGS, f"{s}.json"), "w") as f:
+            json.dump(out, f, separators=(",", ":"))
     print(f"Fantasy: {len(players)} players ({n_roll} rollable), seasons {seasons[0]}-{seasons[-1]}, {os.path.getsize(OUT)//1024} KB")
 
 if __name__ == "__main__":

@@ -1,6 +1,6 @@
-# Rebuilds public/data/nfl-players.json, the Chain / Alma Maters player lists and public/data/fantasy.json (Fantasy 17-0)
+# Rebuilds public/data/nfl-players.json, the Chain / Alma Maters player lists and public/data/fantasy.json + fantasy-logs/ (League Winner)
 # from nflverse every Tuesday morning (after Monday Night Football).
-# Commits only when the data changed; Netlify redeploys on the commit.
+# Commits only when the data changed; Cloudflare redeploys on the commit.
 # If the build fails its sanity checks, nothing is committed and GitHub emails the repo owner.
 name: Update NFL data
 
@@ -8,7 +8,8 @@ on:
   schedule:
     - cron: "17 11 * * 2"   # Tuesdays 11:17 UTC (6:17 AM Eastern)
   workflow_dispatch:         # "Run workflow" button for a manual refresh
-  push:                      # rebuild whenever the data script itself changes
+  push:                      # rebuild whenever a data script changes on main (not on PR branches,
+    branches: [main]         # where the rebuilt files would conflict with main's)
     paths:
       - scripts/nfl_data.py
       - scripts/fantasy_data.py

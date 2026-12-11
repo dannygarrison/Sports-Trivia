@@ -3,7 +3,7 @@ import { Helmet } from "react-helmet-async"
 import { usePlayCount } from "./usePlayCount.jsx"
 import { supabase } from "./supabase.jsx"
 
-// Data: public/data/fantasy.json, rebuilt weekly by scripts/fantasy_data.py (nflverse, 1999 on, PPR).
+// Data: public/data/fantasy.json (+ fantasy-logs/{season}.json for game logs), rebuilt weekly by scripts/fantasy_data.py (nflverse, 1999 on, PPR).
 // players[i] = [name, pos, rollable, {season: [team, [17 weekly points]]}]; pools[season][pos] = that season's
 // top starters, used for the opponent.
 const GOLD = "#c8a050"
@@ -44,6 +44,8 @@ export default function LeagueWinner() {
   const [openWeek, setOpenWeek] = useState(null)
   const [hofOpen, setHofOpen] = useState(false)
   const [lbKey, setLbKey] = useState(0)
+  const [openLog, setOpenLog] = useState(null)   // lineup slot whose game log is open
+  const [logs, setLogs] = useState({})            // season -> that season's game-log file
   useEffect(() => { window.scrollTo(0, 0) }, [hofOpen])
   // New game (Play again, Free Play, switching modes): jump to the top once the new draft is on screen.
   // Done after the render, and without smooth scrolling, so iOS doesn't cancel it when the page shrinks.
@@ -81,6 +83,7 @@ export default function LeagueWinner() {
     const saved = m === "daily" ? store.get("lw-" + seed) : null
     setMode(m)
     setOpenWeek(null)
+    setOpenLog(null)
     setGame(saved ? { ...g, ...saved, rand, phase: "done", shown: saved.weeks.length } : g)
   }
 
@@ -190,6 +193,36 @@ export default function LeagueWinner() {
 
   cardRef.current = cardInfo
 
+  // Tap a player in a finished lineup to see his week-by-week game log for the season you picked.
+  function toggleLog(k) {
+    if (openLog === k) return setOpenLog(null)
+    setOpenLog(k)
+    const y = game.years[k]
+    if (!logs[y]) fetch(`/data/fantasy-logs/${y}.json`).then(r => r.json()).then(d => setLogs(l => ({ ...l, [y]: d }))).catch(() => setLogs(l => ({ ...l, [y]: {} })))
+  }
+  function GameLog({ i, y }) {
+    const file = logs[y]
+    if (!file) return <div className="ff-log"><p className="ff-note">Loading…</p></div>
+    const lg = file[i] || []
+    return (
+      <div className="ff-log">
+        {Array.from({ length: REG + 3 }, (_, w) => {
+          const e = lg[w], out = streamed(i, y, w), playedWk = w < game.weeks.length && !game.weeks[w][2]
+          const bye = out && data.byes?.[y]?.[P[i][3][y][0]]?.includes(w + 1)
+          return [
+            w === REG && <div key="po" className="ff-logsep">Playoffs</div>,
+            <div key={w} className={"ff-logrow" + (playedWk ? "" : " dim")}>
+              <span className="ff-logwk">{w + 1}</span>
+              <span className="ff-logopp">{e ? e[0] : ""}</span>
+              <span className="ff-logline">{out ? <em>{bye ? "Bye" : "Out"} · streamed</em> : e ? e[1] : ""}</span>
+              <b>{weekPts(i, y, w).toFixed(1)}</b>
+            </div>,
+          ]
+        })}
+      </div>
+    )
+  }
+
   // Tap a finished week to see each player's points that week (top scorer green, lowest red).
   const weekProps = w => !finished ? {} : {
     role: "button", tabIndex: 0, "aria-expanded": openWeek === w,
@@ -291,8 +324,10 @@ export default function LeagueWinner() {
         {SLOTS.map(([label], k) => {
           const i = game.slots[k]
           const seasons = i === null ? [] : Object.keys(P[i][3])
-          return (
-            <div key={k} className="ff-row">
+          return [
+            <div key={k} className={"ff-row" + (finished ? " tap" : "")} {...(finished ? {
+              role: "button", tabIndex: 0, "aria-expanded": openLog === k, onClick: () => toggleLog(k),
+              onKeyDown: e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); toggleLog(k) } } } : {})}>
               <span className={"ff-pos p-" + label}>{label}</span>
               <span className="ff-name">{i === null ? <em>empty</em> : P[i][0]}</span>
               {game.phase === "years" && i !== null && (
@@ -302,12 +337,14 @@ export default function LeagueWinner() {
                 </select>
               )}
               {(game.phase === "sim" || game.phase === "done") && i !== null && (
-                <span className="ff-pts">{game.years[k]} · <b>{Math.round(seasonTotal(i, game.years[k]))}</b></span>
+                <span className="ff-pts">{game.years[k]} · <b>{Math.round(seasonTotal(i, game.years[k]))}</b>{finished && <span className="ff-logcaret">{openLog === k ? "▴" : "▾"}</span>}</span>
               )}
-            </div>
-          )
+            </div>,
+            finished && openLog === k && <GameLog key={"log" + k} i={i} y={game.years[k]} />,
+          ]
         })}
       </div>
+      {finished && openLog === null && <p className="ff-hint">Tap a player to see his game log</p>}
 
       {game.phase === "years" && (
         <button className="ff-btn" disabled={game.years.some(y => !y)} onClick={playSeason}>Play the season</button>
@@ -879,5 +916,10 @@ const css = `
 .rec-tyr{color:#8a8aaa;font-size:12px;white-space:nowrap}.rec-trow b{width:46px;text-align:right}
 .rec-wl{color:#8a8aaa;font:600 12px Oswald,sans-serif;letter-spacing:.5px}
 .rec-hidden{color:#8a8aaa;font-size:12px;margin:6px 0 0}
+.ff-row.tap{cursor:pointer;-webkit-tap-highlight-color:transparent}.ff-logcaret{color:#6a6a80;font-size:11px;margin-left:6px}
+.ff-log{background:#0d0d1f;border-top:1px solid #ffffff0d;border-bottom:1px solid #ffffff0d;padding:4px 12px 8px}
+.ff-logrow{display:grid;grid-template-columns:22px 56px 1fr 40px;gap:8px;align-items:baseline;padding:5px 0;border-bottom:1px solid #ffffff08;font-size:12.5px}
+.ff-logrow.dim{opacity:.4}.ff-logwk{color:#6a6a80}.ff-logopp{color:#a0a0bc;white-space:nowrap}.ff-logline{color:#d8d8e4;line-height:1.35}.ff-logline em{color:#8a8aaa}
+.ff-logrow b{text-align:right;font-size:13px}.ff-logsep{font:700 11px Oswald,sans-serif;letter-spacing:1.5px;text-transform:uppercase;color:${GOLD};padding:8px 0 2px}
 .ff-note{color:#6a6a80;font-size:12px;line-height:1.5;margin-top:16px}
 `
