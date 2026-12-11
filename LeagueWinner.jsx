@@ -794,7 +794,7 @@ function holidaySeason() {
   return (m === 11 && d.getDate() >= 20) || m === 12 || (m === 1 && d.getDate() === 1)
 }
 let holidayData = null
-const perfLabel = p => `${HOLS[p[2]]} ${p[3].slice(0, 4)} · ${p[5]}`
+const perfLabel = p => `${HOLS[p[2]]} ${p[3].slice(0, 4)} · ${p[4]} ${p[5]}`   // "Christmas 2020 · NO vs MIN"
 
 // Gentle snowfall behind the holiday game: a fixed canvas that ignores taps; still for reduced-motion users.
 function Snow() {
@@ -875,7 +875,7 @@ function HolidayGame({ trackPlay }) {
   if (!perfs || !g) return <><Snow /><p className="ff-note">Loading holiday games…</p></>
   const L = perfs.list, done = g.slots.every(x => x !== null)
   const total = Math.round(g.slots.reduce((a, i) => a + (i === null ? 0 : L[i][6]), 0) * 10) / 10
-  const detail = done ? SLOTS.map(([slot], k) => { const p = L[g.slots[k]]; return { slot, name: p[0], hol: p[2], date: p[3], opp: p[5], pts: p[6], line: p[7] } }) : null
+  const detail = done ? SLOTS.map(([slot], k) => { const p = L[g.slots[k]]; return { slot, name: p[0], hol: p[2], date: p[3], team: p[4], opp: p[5], pts: p[6], line: p[7] } }) : null
 
   return <>
     <Snow />
@@ -977,7 +977,7 @@ function HolidayBoards({ g, total, detail, onPosted, part }) {
               {(r.lineup || []).map((d, j) => (
                 <div key={j} className="rec-trow">
                   <span className={"ff-pos p-" + d.slot}>{d.slot}</span>
-                  <span className="rec-tname">{d.name} <em className="hd-em">{HOLS[d.hol]} {d.date.slice(0, 4)}</em></span>
+                  <span className="rec-tname">{d.name} <em className="hd-em">{HOLS[d.hol]} {d.date.slice(0, 4)}{d.team ? ` · ${d.team} ${d.opp}` : ""}</em></span>
                   <b>{Number(d.pts).toFixed(1)}</b>
                 </div>
               ))}
