@@ -285,6 +285,20 @@ export default function LeagueWinner() {
   const gameKey = game.mode + "-" + game.seed
   const dailyMine = { wins, losses, made: madePlayoffs, rounds: playoff.filter(([a, b]) => a >= b).length, points: Math.round(pf * 10) / 10 }
 
+  const tabs = (
+    <div className="ff-modes">
+      {[["daily", "Daily"], ["practice", "Free Play"], ...(holidaySeason() ? [["holiday", "🎄 Holiday"]] : [])].map(([k, l]) => (
+        <button key={k} className={"ff-mode" + (mode === k ? " on" : "")} onClick={() => k === "holiday" ? setMode("holiday") : start(k)}>{l}</button>
+      ))}
+    </div>
+  )
+  if (mode === "holiday" && !hofOpen) return (
+    <Shell onHof={() => setHofOpen(true)}>
+      {tabs}
+      <HolidayGame trackPlay={trackPlay} />
+    </Shell>
+  )
+
   if (hofOpen) return (
     <Shell>
       <button className="ff-back" onClick={() => setHofOpen(false)}>← Back to the game</button>
@@ -297,11 +311,7 @@ export default function LeagueWinner() {
 
   return (
     <Shell onHof={() => setHofOpen(true)}>
-      <div className="ff-modes">
-        {[["daily", "Daily"], ["practice", "Free Play"]].map(([k, l]) => (
-          <button key={k} className={"ff-mode" + (mode === k ? " on" : "")} onClick={() => start(k)}>{l}</button>
-        ))}
-      </div>
+      {tabs}
 
       {game.phase === "draft" && <>
         <p className="ff-step">Pick one player for your lineup. <span>{SLOTS.length - game.slots.filter(x => x !== null).length} to go</span></p>
@@ -774,6 +784,201 @@ function RecordCheck({ gameKey, cand, daily, perfect, onView }) {
   </>
 }
 
+// ---------- Holiday mode (Thanksgiving through New Year's Day) ----------
+// Rolls are single holiday games (Alvin Kamara, Christmas 2020). Draft 9; your score is what they scored that day.
+// Data: public/data/holiday.json [name, pos, holiday, date, team, opponent, points, stat line], loaded on first open.
+// Scores: Supabase table lw_holiday (today's daily board + an all-time top 10).
+const HOLS = { T: "Thanksgiving", CE: "Christmas Eve", C: "Christmas", NYE: "New Year's Eve", NYD: "New Year's Day" }
+function holidaySeason() {
+  const d = new Date(), m = d.getMonth() + 1
+  return (m === 11 && d.getDate() >= 20) || m === 12 || (m === 1 && d.getDate() === 1)
+}
+let holidayData = null
+const perfLabel = p => `${HOLS[p[2]]} ${p[3].slice(0, 4)} · ${p[5]}`
+
+function HolidayGame({ trackPlay }) {
+  const [perfs, setPerfs] = useState(holidayData)
+  const [err, setErr] = useState(false)
+  const [g, setG] = useState(null)
+  const [lbKey, setLbKey] = useState(0)
+
+  useEffect(() => {
+    if (holidayData) return
+    fetch("/data/holiday.json").then(r => r.json()).then(d => {
+      const byPos = {}
+      d.perfs.forEach((p, i) => { (byPos[p[1]] = byPos[p[1]] || []).push(i) })
+      holidayData = { list: d.perfs, byPos }
+      setPerfs(holidayData)
+    }).catch(() => setErr(true))
+  }, [])
+  useEffect(() => { if (perfs && !g) begin("daily") }, [perfs])   // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (g?.seed != null) window.scrollTo(0, 0) }, [g?.seed])
+
+  function roll(st) {
+    const open = new Set(), taken = new Set(st.slots.filter(x => x !== null))
+    SLOTS.forEach(([, ok], k) => { if (st.slots[k] === null) ok.forEach(p => open.add(p)) })
+    return ROLL_POS.filter(p => open.has(p)).map(pos => {
+      const L = perfs.byPos[pos]
+      for (let t = 0; t < 50; t++) { const i = L[Math.floor(st.rand() * L.length)]; if (!taken.has(i)) return i }
+      return L[0]
+    })
+  }
+  function begin(m) {
+    const seed = m === "daily" ? todayKey() : Math.floor(Math.random() * 1e9)
+    const st = { mode: m, seed, rand: rng(seed + 7), slots: Array(SLOTS.length).fill(null), rerolls: 1, roll: [] }
+    st.roll = roll(st)
+    const saved = m === "daily" ? store.get("lwh-" + seed) : null
+    setG(saved ? { ...st, slots: saved, roll: [] } : st)
+  }
+  function pick(i) {
+    trackPlay()
+    const pos = perfs.list[i][1], slots = [...g.slots]
+    slots[SLOTS.findIndex(([, ok], k) => slots[k] === null && ok.includes(pos))] = i
+    const st = { ...g, slots }
+    if (slots.every(x => x !== null)) { if (g.mode === "daily") store.set("lwh-" + g.seed, slots); setG({ ...st, roll: [] }) }
+    else setG({ ...st, roll: roll(st) })
+  }
+
+  if (err) return <p className="ff-note">Couldn't load the holiday games. Try refreshing.</p>
+  if (!perfs || !g) return <p className="ff-note">Loading holiday games…</p>
+  const L = perfs.list, done = g.slots.every(x => x !== null)
+  const total = Math.round(g.slots.reduce((a, i) => a + (i === null ? 0 : L[i][6]), 0) * 10) / 10
+  const detail = done ? SLOTS.map(([slot], k) => { const p = L[g.slots[k]]; return { slot, name: p[0], hol: p[2], date: p[3], opp: p[5], pts: p[6], line: p[7] } }) : null
+
+  return <>
+    <p className="ff-step">{done ? "" : <>Draft holiday performances: Thanksgiving, Christmas Eve, Christmas, New Year's Eve and New Year's Day. Your score is what they put up that day. <span>{g.slots.filter(x => x === null).length} to go</span></>}</p>
+    {!done && <>
+      <div className="ff-roll">
+        {g.roll.map(i => (
+          <button key={i} className="ff-card" onClick={() => pick(i)}>
+            <span className={"ff-pos p-" + L[i][1]}>{L[i][1]}</span>
+            <b>{L[i][0]}</b>
+            <span className="hd-when">{perfLabel(L[i])}</span>
+          </button>
+        ))}
+      </div>
+      <button className="ff-btn ghost" disabled={g.rerolls === 0} onClick={() => setG({ ...g, rerolls: 0, roll: roll(g) })}>
+        {g.rerolls ? "Reroll (1 left)" : "No rerolls left"}
+      </button>
+    </>}
+
+    {done && <>
+      <div className="ff-record">{total.toFixed(1)}</div>
+      <div className="ff-outcome">{g.mode === "daily" ? "Holiday points · today's game" : "Holiday points"}</div>
+      <HolidayBoards part="form" key={"f" + g.mode + g.seed} g={g} total={total} detail={detail} onPosted={() => setLbKey(x => x + 1)} />
+    </>}
+
+    <div className="ff-lineup">
+      {SLOTS.map(([label], k) => {
+        const i = g.slots[k], p = i === null ? null : L[i]
+        return (
+          <div key={k} className="ff-row hd-row">
+            <span className={"ff-pos p-" + label}>{label}</span>
+            <span className="ff-name">{p ? <>{p[0]}<small className="hd-sub">{perfLabel(p)}</small>{done && <small className="hd-line">{p[7]}</small>}</> : <em>empty</em>}</span>
+            {done && <span className="ff-pts"><b>{p[6].toFixed(1)}</b></span>}
+          </div>
+        )
+      })}
+    </div>
+
+    {done && <>
+      <div className="ff-actions">
+        <button className="ff-btn" onClick={() => begin("free")}>{g.mode === "daily" ? "Free Play" : "Play again"}</button>
+      </div>
+      <HolidayBoards part="tables" key={g.mode + g.seed + "-" + lbKey} g={g} total={total} detail={detail} />
+    </>}
+  </>
+}
+
+// part "form": the name box under the score (daily always; Free Play only if it makes the top 10). part "tables": the boards.
+function HolidayBoards({ g, total, detail, onPosted, part }) {
+  const postedKey = "lwh-posted-" + g.mode + "-" + g.seed
+  const [today, setToday] = useState(null)
+  const [top, setTop] = useState(null)
+  const [open, setOpen] = useState(null)
+  const [name, setName] = useState(savedName)
+  const [posted, setPosted] = useState(() => store.get(postedKey))
+  const [busy, setBusy] = useState(false)
+  const [msg, setMsg] = useState("")
+  const day = isoDay(g.mode === "daily" ? g.seed : todayKey())
+
+  useEffect(() => {
+    supabase.from("lw_holiday").select("*").eq("day", isoDay(todayKey())).eq("daily", true).order("score", { ascending: false }).limit(25)
+      .then(({ data, error }) => setToday(error ? [] : data))
+    supabase.from("lw_holiday").select("*").order("score", { ascending: false }).order("created_at", { ascending: true }).limit(10)
+      .then(({ data, error }) => setTop(error ? [] : data))
+  }, [])
+
+  const makesTop = top && (top.length < 10 || total > Number(top[top.length - 1].score))
+  const canPost = !posted && (g.mode === "daily" || makesTop)
+
+  async function post(e) {
+    e.preventDefault()
+    const n = cleanName(name).trim()
+    if (!n) return setMsg("Enter a name")
+    if (BLOCK.test(n.replace(/[^a-z]/gi, ""))) return setMsg("Pick a different name")
+    setBusy(true); setMsg("")
+    const { data, error } = await supabase.from("lw_holiday").insert({ day, name: n, daily: g.mode === "daily", score: total, lineup: detail }).select("id").single()
+    setBusy(false)
+    if (error) return setMsg("Couldn't post. Try again.")
+    try { localStorage.setItem("lw-name", n) } catch { /* private mode */ }
+    store.set(postedKey, data.id); setPosted(data.id)
+    onPosted()
+  }
+
+  const fmt = d => new Date(d + "T12:00:00").toLocaleDateString("en-US", { month: "short", day: "numeric" })
+  const list = (rows, showDay) => (
+    <div className="lb-table">
+      {rows.map((r, k) => (
+        <div key={r.id} className={"hof-row rec-row" + (r.id === posted ? " me" : "") + (open === r.id ? " open" : "")}>
+          <button className="rec-head" onClick={() => setOpen(open === r.id ? null : r.id)}>
+            <span className="lb-rank">{k + 1}</span>
+            <span className="lb-name">{r.name}</span>
+            {showDay && r.daily && <span className="hof-tag">Daily</span>}
+            {showDay && <span className="hof-date">{fmt(r.day)}</span>}
+            <b className="rec-val">{Number(r.score).toFixed(1)}</b>
+            <span className="rec-caret">▾</span>
+          </button>
+          {open === r.id && (
+            <div className="rec-team">
+              {(r.lineup || []).map((d, j) => (
+                <div key={j} className="rec-trow">
+                  <span className={"ff-pos p-" + d.slot}>{d.slot}</span>
+                  <span className="rec-tname">{d.name} <em className="hd-em">{HOLS[d.hol]} {d.date.slice(0, 4)}</em></span>
+                  <b>{Number(d.pts).toFixed(1)}</b>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+      ))}
+    </div>
+  )
+
+  if (part === "form") return canPost ? (
+      <div className="lb-post">
+        <b>{g.mode === "daily" ? "Post to today's holiday board" : "You made the all-time top 10!"}</b>
+        <form className="lb-form" onSubmit={post}>
+          <input className="lb-input" value={name} maxLength={12} placeholder="Your name" autoComplete="nickname"
+            onChange={e => setName(cleanName(e.target.value))} />
+          <button className="ff-btn" disabled={busy}>{busy ? "Posting…" : "Post score"}</button>
+        </form>
+        {msg && <p className="lb-msg">{msg}</p>}
+      </div>
+    ) : null
+
+  return <>
+    <div className="lb">
+      <h2 className="ff-h2">Today's holiday board</h2>
+      {today === null ? <p className="ff-note">Loading…</p> : today.length === 0 ? <p className="ff-note">No scores yet today.</p> : list(today, false)}
+    </div>
+    <div className="lb">
+      <h2 className="ff-h2">All-time top 10</h2>
+      {top === null ? <p className="ff-note">Loading…</p> : top.length === 0 ? <p className="ff-note">No scores yet.</p> : list(top, true)}
+    </div>
+  </>
+}
+
 // Title as big as the space beside the trophy allows (up to 64px); tagline shrunk to the same width.
 function useFitTitle(hasBtn) {
   const head = useRef(null), title = useRef(null), sub = useRef(null), btn = useRef(null)
@@ -921,5 +1126,8 @@ const css = `
 .ff-logrow{display:grid;grid-template-columns:22px 56px minmax(0,1fr) 40px;gap:8px;align-items:baseline;padding:5px 0;border-bottom:1px solid #ffffff08;font-size:12.5px}
 .ff-logrow.dim{opacity:.4}.ff-logwk{color:#6a6a80}.ff-logopp{color:#a0a0bc;white-space:nowrap}.ff-logline{color:#d8d8e4;line-height:1.35;white-space:nowrap;overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch}.ff-logline::-webkit-scrollbar{display:none}.ff-logline em{color:#8a8aaa}
 .ff-logrow b{text-align:right;font-size:13px}.ff-logsep{font:700 11px Oswald,sans-serif;letter-spacing:1.5px;text-transform:uppercase;color:${GOLD};padding:8px 0 2px}
+.hd-when{color:#a0a0bc;font-size:12px}.hd-row{align-items:flex-start}.hd-row .ff-name{display:flex;flex-direction:column;min-width:0}
+.hd-sub{color:#8a8aaa;font-size:12px;margin-top:2px}.hd-line{color:#c8c8d8;font-size:12px;margin-top:2px;white-space:nowrap;overflow-x:auto;scrollbar-width:none}
+.hd-em{color:#8a8aaa;font-size:11px;font-style:normal}
 .ff-note{color:#6a6a80;font-size:12px;line-height:1.5;margin-top:16px}
 `

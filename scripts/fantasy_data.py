@@ -27,7 +27,8 @@ import pandas as pd
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 CACHE = os.path.join(ROOT, ".nfl-cache", "fantasy")
 OUT = os.path.join(ROOT, "public", "data", "fantasy.json")
-LOGS = os.path.join(ROOT, "public", "data", "fantasy-logs")   # one file per season: each player's week-by-week stat lines
+LOGS = os.path.join(ROOT, "public", "data", "fantasy-logs")
+HOLIDAY_OUT = os.path.join(ROOT, "public", "data", "holiday.json")   # League Winner's holiday mode   # one file per season: each player's week-by-week stat lines
 BASE = "https://github.com/nflverse/nflverse-data/releases/download"
 FIRST, WEEKS = 1999, 17
 CODE = {"LA": "LAR", "STL": "LAR", "SD": "LAC", "OAK": "LV"}   # nflverse codes -> current franchise codes
@@ -103,9 +104,66 @@ def stat_line(r, pos):
         out = [rec] + ([rush] if g("carries") else [])
     return " · ".join(out)
 
+def holiday_of(day):
+    """Thanksgiving (4th Thursday of November), Christmas Eve, Christmas, New Year's Eve, New Year's Day."""
+    if day.month == 11 and day.weekday() == 3 and 22 <= day.day <= 28: return "T"
+    if day.month == 12 and day.day in (24, 25, 31): return {24: "CE", 25: "C", 31: "NYE"}[day.day]
+    if day.month == 1 and day.day == 1: return "NYD"
+    return None
+
+def build_holiday(games, known_jags, notable):
+    """Every fantasy performance on a holiday since 1999: [name, pos, holiday, date, team, opponent, points, stat line].
+    Skill players and kickers are limited to the game's notable players (or anyone with 15+ points); every defense."""
+    games = games.copy()
+    games["day"] = pd.to_datetime(games.gameday, errors="coerce")
+    games["hol"] = [holiday_of(d) if d == d else None for d in games.day]
+    hg = games[games.hol.notna() & games.home_score.notna()]
+    when, opp, allowed = {}, {}, {}
+    for r in hg.itertuples():
+        for tm, other, at, pa in ((r.home_team, r.away_team, "vs ", r.away_score), (r.away_team, r.home_team, "@ ", r.home_score)):
+            k = (int(r.season), int(r.week), code(tm))
+            when[k] = (r.hol, r.day.strftime("%Y-%m-%d")); opp[k] = at + code(other); allowed[k] = pa
+    out = []
+    for s in sorted({k[0] for k in when}):
+        try: p = pd.read_csv(fetch(f"stats_player/stats_player_week_{s}.csv"), low_memory=False)
+        except Exception: continue   # current season not published yet
+        if s in (2001, 2002): p = fix_jaguars(p, known_jags)
+        p = p[[(s, int(w), code(t)) in when for w, t in zip(p.week, p.team.fillna(""))]].copy()
+        for c in [c for c in p.columns if c.startswith(("fg_made_", "fg_missed", "pat_"))]:
+            p[c] = pd.to_numeric(p[c], errors="coerce").fillna(0)
+        for row in p.itertuples():
+            pos = {"FB": "RB"}.get(row.position, row.position)
+            if pos not in ("QB", "RB", "WR", "TE", "K"): 
+                continue
+            pts = float(kicker_points(pd.DataFrame([row._asdict()]))[0]) if pos == "K" else float(row.fantasy_points_ppr or 0)
+            if row.player_id not in notable and pts < 15: continue
+            k = (s, int(row.week), code(row.team))
+            out.append([row.player_display_name, pos, when[k][0], when[k][1], code(row.team), opp[k], round(pts, 1), stat_line(row, pos)])
+        # Defenses, from the players' defensive stats in that game
+        num = lambda c: pd.to_numeric(p[c], errors="coerce").fillna(0)
+        p = p.assign(**{c: num(c) for c in DEF_COLS})
+        for (tm, w), d in p.groupby([p.team.map(code), p.week.astype(int)]):
+            k = (s, w, tm); pa = allowed.get(k)
+            tds = min(int(d.def_tds.sum() + d.special_teams_tds.sum()), int((games_score(hg, s, w, tm) or 0) // 6))
+            base = (d.def_sacks.sum() + 2 * d.def_interceptions.sum() + 2 * d.fumble_recovery_opp.sum() + 2 * d.def_safeties.sum()
+                    + 2 * (d.def_fg_blocks.sum() + d.def_punt_blocks.sum()) + 6 * tds)
+            pts = float(base) + (pa_points(pa) if pa == pa and pa is not None else 0)
+            bits = [f"{_n(pa)} PA", f"{_n(d.def_sacks.sum())} sk"]
+            bits += [f"{_n(d.def_interceptions.sum())} INT"] if d.def_interceptions.sum() else []
+            bits += [f"{_n(d.fumble_recovery_opp.sum())} FR"] if d.fumble_recovery_opp.sum() else []
+            bits += [f"{tds} TD"] if tds else []
+            out.append([NICK[tm] + " D/ST", "DST", when[k][0], when[k][1], tm, opp[k], round(pts, 1), ", ".join(bits)])
+    return out
+
+def games_score(g, s, w, tm):
+    for r in g[(g.season == s) & (g.week == w)].itertuples():
+        if code(r.home_team) == tm: return r.home_score
+        if code(r.away_team) == tm: return r.away_score
+    return None
+
 def main():
-    games = pd.read_csv(fetch("schedules/games.csv"), low_memory=False)
-    games = games[games.game_type == "REG"]
+    all_games = pd.read_csv(fetch("schedules/games.csv"), low_memory=False)
+    games = all_games[all_games.game_type == "REG"]
     seasons = []
     for s in range(FIRST, 2100):
         g = games[(games.season == s) & (games.week == WEEKS)]
@@ -232,6 +290,11 @@ def main():
         out = {str(index[k[0]]): v for k, v in logs.items() if k[1] == s and k[0] in index}
         with open(os.path.join(LOGS, f"{s}.json"), "w") as f:
             json.dump(out, f, separators=(",", ":"))
+    # Holiday mode: every holiday game (playoffs too), including this season's
+    perfs = build_holiday(all_games[all_games.season >= FIRST], known_jags, set(keep))
+    with open(HOLIDAY_OUT, "w") as f:
+        json.dump({"perfs": perfs}, f, separators=(",", ":"))
+    print(f"Holiday: {len(perfs)} performances, {os.path.getsize(HOLIDAY_OUT)//1024} KB")
     print(f"Fantasy: {len(players)} players ({n_roll} rollable), seasons {seasons[0]}-{seasons[-1]}, {os.path.getsize(OUT)//1024} KB")
 
 if __name__ == "__main__":
