@@ -788,13 +788,14 @@ function RecordCheck({ gameKey, cand, daily, perfect, onView }) {
 // Rolls are single holiday games (Alvin Kamara, Christmas 2020). Draft 9; your score is what they scored that day.
 // Data: public/data/holiday.json [name, pos, holiday, date, team, opponent, points, stat line], loaded on first open.
 // Scores: Supabase table lw_holiday (today's daily board + an all-time top 10).
-const HOLS = { T: "Thanksgiving", CE: "Christmas Eve", C: "Christmas", NYE: "New Year's Eve", NYD: "New Year's Day" }
+const HOLS = { T: "Thanksgiving", CE: "Christmas Eve", C: "Christmas Day", NYE: "New Year's Eve", NYD: "New Year's Day" }
 function holidaySeason() {
   const d = new Date(), m = d.getMonth() + 1
   return (m === 11 && d.getDate() >= 20) || m === 12 || (m === 1 && d.getDate() === 1)
 }
 let holidayData = null
-const perfLabel = p => `${HOLS[p[2]]} ${p[3].slice(0, 4)} · ${p[4]} ${p[5]}`   // "Christmas 2020 · NO vs MIN"
+// Two short lines: "Christmas Day 2020" and "NO vs MIN"
+const PerfWhen = ({ p, cls }) => <><span className={cls}>{HOLS[p[2]]} {p[3].slice(0, 4)}</span><span className={cls}>{p[4]} {p[5]}</span></>
 
 // Gentle snowfall behind the holiday game: a fixed canvas that ignores taps; still for reduced-motion users.
 function Snow() {
@@ -879,14 +880,14 @@ function HolidayGame({ trackPlay }) {
 
   return <>
     <Snow />
-    <p className="ff-step">{done ? "" : <>Draft holiday performances: Thanksgiving, Christmas Eve, Christmas, New Year's Eve and New Year's Day. Your score is what they put up that day. <span>{g.slots.filter(x => x === null).length} to go</span></>}</p>
+    <p className="ff-step">{done ? "" : <>Draft holiday performances: Thanksgiving, Christmas Eve, Christmas Day, New Year's Eve and New Year's Day. Your score is what they put up that day. <span>{g.slots.filter(x => x === null).length} to go</span></>}</p>
     {!done && <>
       <div className="ff-roll">
         {g.roll.map(i => (
           <button key={i} className="ff-card" onClick={() => pick(i)}>
             <span className={"ff-pos p-" + L[i][1]}>{L[i][1]}</span>
             <b>{L[i][0]}</b>
-            <span className="hd-when">{perfLabel(L[i])}</span>
+            <span className="hd-whenbox"><PerfWhen p={L[i]} cls="hd-when" /></span>
           </button>
         ))}
       </div>
@@ -907,7 +908,7 @@ function HolidayGame({ trackPlay }) {
         return (
           <div key={k} className="ff-row hd-row">
             <span className={"ff-pos p-" + label}>{label}</span>
-            <span className="ff-name">{p ? <>{p[0]}<small className="hd-sub">{perfLabel(p)}</small>{done && <small className="hd-line">{p[7]}</small>}</> : <em>empty</em>}</span>
+            <span className="ff-name">{p ? <>{p[0]}<PerfWhen p={p} cls="hd-sub" />{done && <small className="hd-line">{p[7]}</small>}</> : <em>empty</em>}</span>
             {done && <span className="ff-pts"><b>{p[6].toFixed(1)}</b></span>}
           </div>
         )
@@ -977,7 +978,7 @@ function HolidayBoards({ g, total, detail, onPosted, part }) {
               {(r.lineup || []).map((d, j) => (
                 <div key={j} className="rec-trow">
                   <span className={"ff-pos p-" + d.slot}>{d.slot}</span>
-                  <span className="rec-tname">{d.name} <em className="hd-em">{HOLS[d.hol]} {d.date.slice(0, 4)}{d.team ? ` · ${d.team} ${d.opp}` : ""}</em></span>
+                  <span className="rec-tname">{d.name} <em className="hd-em">{HOLS[d.hol]} {d.date.slice(0, 4)}{d.team ? <><br />{d.team} {d.opp}</> : ""}</em></span>
                   <b>{Number(d.pts).toFixed(1)}</b>
                 </div>
               ))}
@@ -1159,8 +1160,8 @@ const css = `
 .ff-logrow{display:grid;grid-template-columns:22px 56px minmax(0,1fr) 40px;gap:8px;align-items:baseline;padding:5px 0;border-bottom:1px solid #ffffff08;font-size:12.5px}
 .ff-logrow.dim{opacity:.4}.ff-logwk{color:#6a6a80}.ff-logopp{color:#a0a0bc;white-space:nowrap}.ff-logline{color:#d8d8e4;line-height:1.35;white-space:nowrap;overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch}.ff-logline::-webkit-scrollbar{display:none}.ff-logline em{color:#8a8aaa}
 .ff-logrow b{text-align:right;font-size:13px}.ff-logsep{font:700 11px Oswald,sans-serif;letter-spacing:1.5px;text-transform:uppercase;color:${GOLD};padding:8px 0 2px}
-.hd-when{color:#a0a0bc;font-size:12px}.hd-row{align-items:flex-start}.hd-row .ff-name{display:flex;flex-direction:column;min-width:0}
-.hd-sub{color:#8a8aaa;font-size:12px;margin-top:2px}.hd-line{color:#c8c8d8;font-size:12px;margin-top:2px;white-space:nowrap;overflow-x:auto;scrollbar-width:none}
+.hd-whenbox{display:flex;flex-direction:column}.hd-when{color:#a0a0bc;font-size:12px;line-height:1.35}.hd-row{align-items:flex-start}.hd-row .ff-name{display:flex;flex-direction:column;min-width:0}
+.hd-sub{color:#8a8aaa;font-size:12px;margin-top:1px}.hd-line{color:#c8c8d8;font-size:12px;margin-top:2px;white-space:nowrap;overflow-x:auto;scrollbar-width:none}
 .hd-em{color:#8a8aaa;font-size:11px;font-style:normal}
 .hd-snow{position:fixed;inset:0;width:100vw;height:100vh;pointer-events:none;z-index:40}
 .ff-note{color:#6a6a80;font-size:12px;line-height:1.5;margin-top:16px}
