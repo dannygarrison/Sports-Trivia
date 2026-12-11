@@ -569,7 +569,6 @@ function HallOfFame({ gameKey, entry }) {
   return (
     <div className="lb">
       <h3 className="hof-sec">Perfect Seasons</h3>
-      <p className="hof-rules">The perfect season: Go 14-0 in the regular season, earn the first-round bye, then win the semifinal and the championship to cap off an undefeated season. Daily games and Free Play both count.</p>
       {entry && !posted && (
         <form className="lb-form hof-form" onSubmit={post}>
           <input className="lb-input" value={name} maxLength={12} placeholder="Your name" autoComplete="nickname"
