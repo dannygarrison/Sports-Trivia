@@ -808,7 +808,7 @@ function RecordCheck({ gameKey, cand, daily, perfect, onView }) {
 // Rolls are single holiday games (Alvin Kamara, Christmas 2020). Draft 9; your score is what they scored that day.
 // Data: public/data/holiday.json [name, pos, holiday, date, team, opponent, points, stat line], loaded on first open.
 // Scores: Supabase table lw_holiday (today's daily board + an all-time top 10).
-const HOLS = { T: "Thanksgiving", CE: "Christmas Eve", C: "Christmas Day", NYE: "New Year's Eve", NYD: "New Year's Day" }
+const HOLS = { TE: "Thanksgiving Eve", T: "Thanksgiving", BF: "Black Friday", CE: "Christmas Eve", C: "Christmas Day", NYE: "New Year's Eve", NYD: "New Year's Day" }
 function holidaySeason() {
   const d = new Date(), m = d.getMonth() + 1
   return (m === 11 && d.getDate() >= 20) || m === 12 || (m === 1 && d.getDate() === 1)
@@ -900,7 +900,7 @@ function HolidayGame({ trackPlay }) {
 
   return <>
     <Snow />
-    <p className="ff-step">{done ? "" : <>Draft holiday performances: Thanksgiving, Christmas Eve, Christmas Day, New Year's Eve and New Year's Day. Your score is what they put up that day. <span>{g.slots.filter(x => x === null).length} to go</span></>}</p>
+    <p className="ff-step">{done ? "" : <>Draft holiday performances, from Thanksgiving Eve and Black Friday through New Year's Day. Your score is what they put up that day. <span>{g.slots.filter(x => x === null).length} to go</span></>}</p>
     {!done && <>
       <div className="ff-roll">
         {g.roll.map(i => (
@@ -913,6 +913,9 @@ function HolidayGame({ trackPlay }) {
       </div>
       <button className="ff-btn ghost" disabled={g.rerolls === 0} onClick={() => setG({ ...g, rerolls: 0, roll: roll(g) })}>
         {g.rerolls ? "Reroll (1 left)" : "No rerolls left"}
+      </button>
+      <button className="ff-btn ghost hd-lbbtn" onClick={() => document.getElementById("hd-boards")?.scrollIntoView({ behavior: "smooth" })}>
+        🏆 Leaderboards
       </button>
     </>}
 
@@ -935,17 +938,18 @@ function HolidayGame({ trackPlay }) {
       })}
     </div>
 
-    {done && <>
-      <div className="ff-actions">
-        <button className="ff-btn" onClick={() => begin("free")}>{g.mode === "daily" ? "Free Play" : "Play again"}</button>
-      </div>
-      <HolidayBoards part="tables" key={g.mode + g.seed + "-" + lbKey} g={g} total={total} detail={detail} />
-    </>}
+    {done && <div className="ff-actions">
+      <button className="ff-btn" onClick={() => begin("free")}>{g.mode === "daily" ? "Free Play" : "Play again"}</button>
+    </div>}
+    {/* Boards are always visible; lineups stay hidden until your own draft is done so today's picks aren't spoiled. */}
+    <div id="hd-boards">
+      <HolidayBoards part="tables" key={g.mode + g.seed + "-" + lbKey} g={g} total={total} detail={detail} locked={!done} />
+    </div>
   </>
 }
 
 // part "form": the name box under the score (daily always; Free Play only if it makes the top 10). part "tables": the boards.
-function HolidayBoards({ g, total, detail, onPosted, part }) {
+function HolidayBoards({ g, total, detail, onPosted, part, locked }) {
   const postedKey = "lwh-posted-" + g.mode + "-" + g.seed
   const [today, setToday] = useState(null)
   const [top, setTop] = useState(null)
@@ -985,15 +989,15 @@ function HolidayBoards({ g, total, detail, onPosted, part }) {
     <div className="lb-table">
       {rows.map((r, k) => (
         <div key={r.id} className={"hof-row rec-row" + (r.id === posted ? " me" : "") + (open === r.id ? " open" : "")}>
-          <button className="rec-head" onClick={() => setOpen(open === r.id ? null : r.id)}>
+          <button className="rec-head" disabled={locked} onClick={() => setOpen(open === r.id ? null : r.id)}>
             <span className="lb-rank">{k + 1}</span>
             <span className="lb-name">{r.name}</span>
             {showDay && r.daily && <span className="hof-tag">Daily</span>}
             {showDay && <span className="hof-date">{fmt(r.day)}</span>}
             <b className="rec-val">{Number(r.score).toFixed(1)}</b>
-            <span className="rec-caret">▾</span>
+            {!locked && <span className="rec-caret">▾</span>}
           </button>
-          {open === r.id && (
+          {open === r.id && !locked && (
             <div className="rec-team">
               {(r.lineup || []).map((d, j) => (
                 <div key={j} className="rec-trow">
@@ -1022,6 +1026,7 @@ function HolidayBoards({ g, total, detail, onPosted, part }) {
     ) : null
 
   return <>
+    {locked && <p className="ff-note">Finish your draft to see everyone's lineups.</p>}
     <div className="lb">
       <h2 className="ff-h2">Today's holiday board</h2>
       {today === null ? <p className="ff-note">Loading…</p> : today.length === 0 ? <p className="ff-note">No scores yet today.</p> : list(today, false)}
@@ -1182,7 +1187,7 @@ const css = `
 .ff-logrow{display:grid;grid-template-columns:22px 56px minmax(0,1fr) 40px;gap:8px;align-items:baseline;padding:5px 0;border-bottom:1px solid #ffffff08;font-size:12.5px}
 .ff-logrow.dim{opacity:.4}.ff-logwk{color:#6a6a80}.ff-logopp{color:#a0a0bc;white-space:nowrap}.ff-logline{color:#d8d8e4;line-height:1.35;white-space:nowrap;overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch}.ff-logline::-webkit-scrollbar{display:none}.ff-logline em{color:#8a8aaa}
 .ff-logrow b{text-align:right;font-size:13px}.ff-logsep{font:700 11px Oswald,sans-serif;letter-spacing:1.5px;text-transform:uppercase;color:${GOLD};padding:8px 0 2px}
-.hd-whenbox{display:flex;flex-direction:column}.hd-when{color:#a0a0bc;font-size:12px;line-height:1.35}.hd-row{align-items:flex-start}.hd-row .ff-name{display:flex;flex-direction:column;min-width:0}
+.hd-whenbox{display:flex;flex-direction:column}.hd-when{color:#a0a0bc;font-size:12px;line-height:1.35}.hd-row{align-items:flex-start}.hd-lbbtn{margin-top:8px}.rec-head:disabled{cursor:default;color:inherit;opacity:1}.hd-row .ff-name{display:flex;flex-direction:column;min-width:0}
 .hd-sub{color:#8a8aaa;font-size:12px;margin-top:1px}.hd-line{color:#c8c8d8;font-size:12px;margin-top:2px;white-space:nowrap;overflow-x:auto;scrollbar-width:none}
 .hd-em{color:#8a8aaa;font-size:11px;font-style:normal}
 .hd-snow{position:fixed;inset:0;width:100vw;height:100vh;pointer-events:none;z-index:40}
