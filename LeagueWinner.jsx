@@ -35,14 +35,28 @@ const store = {
   set: (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)) } catch { /* private mode */ } },
 }
 
+function urlState() {
+  const q = new URLSearchParams(window.location.search), m = q.get("mode")
+  return { mode: m === "free" ? "practice" : m === "holiday" && holidaySeason() ? "holiday" : "daily", hof: q.get("view") === "hof" }
+}
+
 export default function LeagueWinner() {
   const [data, setData] = useState(null)
   const [err, setErr] = useState(false)
-  const [mode, setMode] = useState("daily")
+  const [mode, setMode] = useState(() => urlState().mode)
   const [game, setGame] = useState(null)
   const [copied, setCopied] = useState(false)
   const [openWeek, setOpenWeek] = useState(null)
-  const [hofOpen, setHofOpen] = useState(false)
+  const [hofOpen, setHofOpen] = useState(() => urlState().hof)
+  // Keep the tab in the address (?mode=free / ?mode=holiday, &view=hof) so a refresh lands in the same place.
+  useEffect(() => {
+    const q = new URLSearchParams()
+    if (mode === "practice") q.set("mode", "free")
+    if (mode === "holiday") q.set("mode", "holiday")
+    if (hofOpen) q.set("view", "hof")
+    const url = window.location.pathname + (q.toString() ? "?" + q : "")
+    if (url !== window.location.pathname + window.location.search) window.history.replaceState(null, "", url)
+  }, [mode, hofOpen])
   const [lbKey, setLbKey] = useState(0)
   const [openLog, setOpenLog] = useState(null)   // lineup slot whose game log is open
   const [logs, setLogs] = useState({})            // season -> that season's game-log file
@@ -62,7 +76,11 @@ export default function LeagueWinner() {
     }).catch(() => setErr(true))
   }, [])
 
-  useEffect(() => { if (data) start(mode) }, [data])   // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => {
+    if (!data) return
+    start(mode === "holiday" ? "daily" : mode)   // holiday runs its own game; the main game still loads behind it
+    if (mode === "holiday") setMode("holiday")
+  }, [data])   // eslint-disable-line react-hooks/exhaustive-deps
 
   // Build the picture as soon as the season ends, so tapping Share can open the share sheet straight away
   // (phones only allow it right after a tap).
