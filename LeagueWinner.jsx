@@ -279,7 +279,7 @@ export default function LeagueWinner() {
   } : null
   const recordCand = finished ? {
     daily: game.mode === "daily", day: isoDay(game.mode === "daily" ? game.seed : todayKey()), lineup: game.slots.map(i => P[i][0]),
-    season: champion ? Math.round(pf * 10) / 10 : null, week: bestWk, wins, losses,
+    season: champion && wins < REG ? Math.round(pf * 10) / 10 : null, week: bestWk, wins, losses,   // perfect seasons have their own list
     seasonDetail: champion ? recDetail(null) : null, weekDetail: bestWk ? recDetail(bestWk.week - 1) : null,
   } : null
   const gameKey = game.mode + "-" + game.seed
@@ -628,11 +628,14 @@ function HallOfFame({ gameKey, entry }) {
 
 // ---------- All-time records (table lw_records): top 5 seasons by points (champions only) and top 5 single weeks ----------
 const REC = {
-  season: { title: "Top Seasons", rules: "Most regular-season points by a league champion.", label: "season" },
+  season: { title: "Top Seasons", rules: "Most regular-season points by a league champion with at least one loss. Perfect seasons have their own list.", label: "season" },
   week: { title: "Top Weeks", rules: "Highest single-week score, playoffs included.", label: "single-week score" },
 }
 const REC_TOP = 5
-const topRecords = kind => supabase.from("lw_records").select("*")
+// Top Seasons leaves out 14-0 seasons (they're in Perfect Seasons); older rows without a record still count.
+const topRecords = kind => (kind === "season"
+  ? supabase.from("lw_records").select("*").or("wins.is.null,wins.lt.14")
+  : supabase.from("lw_records").select("*"))
   .eq("kind", kind).order("value", { ascending: false }).order("created_at", { ascending: true }).limit(REC_TOP)
 
 // The current top 5s, fetched when a season starts playing so the record pop-up can open the moment it ends.
