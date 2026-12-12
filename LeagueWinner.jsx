@@ -279,7 +279,7 @@ export default function LeagueWinner() {
   } : null
   const recordCand = finished ? {
     daily: game.mode === "daily", day: isoDay(game.mode === "daily" ? game.seed : todayKey()), lineup: game.slots.map(i => P[i][0]),
-    season: champion ? Math.round(pf * 10) / 10 : null, week: bestWk, wins, losses,
+    season: null, week: bestWk, wins, losses,   // Top Seasons retired: perfect seasons are the season board now
     seasonDetail: champion ? recDetail(null) : null, weekDetail: bestWk ? recDetail(bestWk.week - 1) : null,
   } : null
   const gameKey = game.mode + "-" + game.seed
@@ -304,7 +304,6 @@ export default function LeagueWinner() {
       <button className="ff-back" onClick={() => setHofOpen(false)}>← Back to the game</button>
       <h2 className="hof-title">🏆 Hall of Fame</h2>
       <HallOfFame key={gameKey} gameKey={gameKey} entry={hofEntry} />
-      <Records key={"s" + gameKey} kind="season" />
       <Records key={"w" + gameKey} kind="week" />
     </Shell>
   )
