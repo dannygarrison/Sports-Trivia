@@ -303,7 +303,7 @@ export default function LeagueWinner() {
     <Shell>
       <button className="ff-back" onClick={() => setHofOpen(false)}>← Back to the game</button>
       <div className="hof-hero">
-        <img src="/owl_trophy_200.webp" alt="The Trivial Sports owl holding up a trophy" width="188" height="200" className="hof-owl" />
+        <img src="/owl_trophy_600.webp" alt="The Trivial Sports owl holding up a trophy" width="565" height="600" className="hof-owl" />
         <h2 className="hof-title">Hall of Fame</h2>
       </div>
       <HallOfFame key={gameKey} gameKey={gameKey} entry={hofEntry} />
