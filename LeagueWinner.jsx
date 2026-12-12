@@ -302,7 +302,7 @@ export default function LeagueWinner() {
   if (hofOpen) return (
     <Shell>
       <button className="ff-back" onClick={() => setHofOpen(false)}>← Back to the game</button>
-      <h2 className="hof-title">🏆 Hall of Fame</h2>
+      <h2 className="hof-title"><img src="/owl_160.webp" alt="" width="58" height="60" className="hof-owl" />Hall of Fame</h2>
       <HallOfFame key={gameKey} gameKey={gameKey} entry={hofEntry} />
       <Records key={"w" + gameKey} kind="week" />
     </Shell>
@@ -1132,7 +1132,8 @@ const css = `
 .ff-hofbtn:hover span,.ff-hofbtn:focus-visible span{animation-duration:1.2s}
 @media (prefers-reduced-motion:reduce){.ff-hofbtn span{animation:none;filter:drop-shadow(0 0 6px ${GOLD}99)}}
 .ff-back{background:none;border:0;color:${GOLD};font:700 13px Oswald,sans-serif;letter-spacing:1px;text-transform:uppercase;padding:6px 0;cursor:pointer;min-height:40px}
-.hof-title{font:700 28px Oswald,sans-serif;letter-spacing:1px;text-transform:uppercase;color:${GOLD};margin:6px 0 4px}
+.hof-title{font:700 28px Oswald,sans-serif;letter-spacing:1px;text-transform:uppercase;color:${GOLD};margin:6px 0 4px;display:flex;align-items:center;gap:12px}
+.hof-owl{width:58px;height:auto;flex:none}
 .hof-rules{color:#c8c8d8;font-size:14px;line-height:1.55;margin:0 0 8px}
 .hof-banner{display:flex;flex-direction:column;align-items:center;gap:4px;text-align:center;border:1px solid ${GOLD};background:${GOLD}14;border-radius:12px;padding:14px;margin:14px 0}
 .hof-banner b{font:700 20px Oswald,sans-serif;letter-spacing:1px;text-transform:uppercase;color:${GOLD}}.hof-banner span{font-size:14px}

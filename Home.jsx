@@ -242,13 +242,13 @@ export default function Home() {
         }} />
         <div style={{ position: "relative", animation: "heroIn 0.55s ease both", maxWidth: 600, margin: "0 auto" }}>
           <picture>
-            <source srcSet="/ts_logo_blueoutline_420.webp" type="image/webp" />
+            <source srcSet="/owl_420.webp" type="image/webp" />
             <img
-              src="/ts_logo_blueoutline_420.png"
-              alt="Trivial Sports Logo"
-              width="120"
-              height="120"
-              style={{ width: 120, display: "block", margin: "0 auto 8px" }}
+              src="/owl_160.png"
+              alt="Trivial Sports mascot: an owl in a Ball Knower sweater"
+              width="405"
+              height="420"
+              style={{ width: 150, height: "auto", display: "block", margin: "0 auto 6px" }}
             />
           </picture>
           <svg viewBox="0 0 520 90" style={{ width: "clamp(300px, 70vw, 520px)", display: "block", margin: "0 auto 16px", overflow: "visible" }}>
