@@ -105,8 +105,11 @@ def stat_line(r, pos):
     return " · ".join(out)
 
 def holiday_of(day):
-    """Thanksgiving (4th Thursday of November), Christmas Eve, Christmas, New Year's Eve, New Year's Day."""
+    """Thanksgiving Eve, Thanksgiving (4th Thursday of November), Black Friday, Christmas Eve, Christmas,
+    New Year's Eve, New Year's Day."""
+    if day.month == 11 and day.weekday() == 2 and 21 <= day.day <= 27: return "TE"
     if day.month == 11 and day.weekday() == 3 and 22 <= day.day <= 28: return "T"
+    if day.month == 11 and day.weekday() == 4 and 23 <= day.day <= 29: return "BF"
     if day.month == 12 and day.day in (24, 25, 31): return {24: "CE", 25: "C", 31: "NYE"}[day.day]
     if day.month == 1 and day.day == 1: return "NYD"
     return None
