@@ -242,7 +242,7 @@ export default function Home() {
         }} />
         <div style={{ position: "relative", animation: "heroIn 0.55s ease both", maxWidth: 600, margin: "0 auto" }}>
           <picture>
-            <source srcSet="/owl_420.webp" type="image/webp" />
+            <source srcSet="/owl_600.webp" type="image/webp" />
             <img
               src="/owl_160.png"
               alt="Trivial Sports mascot: an owl in a Ball Knower sweater"
