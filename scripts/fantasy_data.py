@@ -158,6 +158,96 @@ def build_holiday(games, known_jags, notable):
             out.append([NICK[tm] + " D/ST", "DST", when[k][0], when[k][1], tm, opp[k], round(pts, 1), ", ".join(bits)])
     return out
 
+TWO_WAY = {"Travis Hunter"}
+ADP_DIR = os.path.join(ROOT, "data", "adp")
+REDRAFT_OUT = os.path.join(ROOT, "public", "data", "redraft")
+ADP_POS = {"PK": "K", "DEF": "DST"}
+ADP_TEAM = {"JAC": "JAX", "WSH": "WAS", "LA": "LAR", "STL": "LAR", "SD": "LAC", "OAK": "LV"}   # -> current codes, to match
+# Pool depth per position, so a 12-team, 15-round draft never runs dry (unlisted players fill in by last season's points)
+REDRAFT_DEPTH = {"QB": 34, "RB": 80, "WR": 95, "TE": 30, "K": 24, "DST": 32}
+NAME_FIX = {   # ADP name -> nflverse name, where they differ beyond punctuation and suffixes
+    "Beanie Wells": "Chris Wells", "Carnell Williams": "Cadillac Williams", "Joshua Cribbs": "Josh Cribbs",
+    "Michael Vick": "Mike Vick", "Hollywood Brown": "Marquise Brown", "Joshua Palmer": "Josh Palmer",
+    "Michael Badgley": "Mike Badgley", "Tim Wright": "Timothy Wright"}
+
+def period_team(team, y):
+    """Current franchise code -> the code that season (STL, SD, OAK)."""
+    return {"LAR": "STL" if y < 2016 else "LAR", "LAC": "SD" if y < 2017 else "LAC", "LV": "OAK" if y < 2020 else "LV"}.get(team, team)
+
+def period_name(name, team, y):
+    if team == "WAS" and name.endswith("D/ST"): return ("Redskins" if y < 2020 else "Washington" if y < 2022 else "Commanders") + " D/ST"
+    return name
+
+def norm_name(n):
+    n = n.lower().replace("’", "'").replace(".", " ").replace("'", "").replace("-", " ")
+    words = [w for w in n.split() if w not in ("jr", "sr", "ii", "iii", "iv", "v")]
+    # "D.J." -> "d j" and "DJ" -> "dj": treat both the same by gluing single letters together
+    out, buf = [], ""
+    for w in words:
+        if len(w) == 1: buf += w
+        else:
+            if buf: out.append(buf); buf = ""
+            out.append(w)
+    if buf: out.append(buf)
+    return " ".join(out)
+
+def build_redraft(seasons, weekly, names, pos_of, tot, byes):
+    """Throwback Redraft: one file per season with preseason ADP (Fantasy Football Calculator, 12-team PPR).
+    players = [[name, pos, team, adp, last season's points, [17 weekly points]], ...] sorted by ADP, plus "byes"."""
+    by_name = {}
+    for pid in names: by_name.setdefault((norm_name(names[pid]), pos_of[pid]), []).append(pid)
+    fixed = {norm_name(k): norm_name(v) for k, v in NAME_FIX.items()}
+    any_pos = {}
+    for (nn, pos), pids in by_name.items(): any_pos.setdefault(nn, []).extend(pids)
+    os.makedirs(REDRAFT_OUT, exist_ok=True)
+    made = []
+    for y in seasons:
+        path = os.path.join(ADP_DIR, f"{y}.json")
+        if not os.path.exists(path): continue
+        lists = [json.load(open(path))["players"]]
+        std = os.path.join(ADP_DIR, "std", f"{y}.json")
+        if os.path.exists(std): lists.append(json.load(open(std))["players"])
+        picked, rows, missing = set(), [], []
+        for src, lst in enumerate(lists):
+            for name, pos, team, adp in lst:
+                pos = ADP_POS.get(pos, pos); team = ADP_TEAM.get(team, team)
+                if pos == "DST":
+                    pid = "DST-" + team if ("DST-" + team, y) in weekly else None
+                else:
+                    nn = norm_name(name); nn = fixed.get(nn, nn)
+                    cands = by_name.get((nn, pos), []) or any_pos.get(nn, [])   # listed at another position (Patterson WR/RB)
+                    if len(cands) > 1:   # two players with the same name: the one on that team, or who played that season
+                        cands = sorted(cands, key=lambda c: (weekly.get((c, y), [None])[0] != team, (c, y) not in weekly, (c, y - 1) not in weekly))
+                    pid = cands[0] if cands else None
+                if pid is None:
+                    if src == 0: missing.append(f"{name} {pos}")
+                    if src == 0 and pos != "DST":   # drafted but never played a snap (Bryce Love 2020): a total bust, still draftable
+                        pid = "ADP-" + name; names[pid] = name; pos_of[pid] = pos
+                    else: continue
+                if pid in picked: continue
+                picked.add(pid); rows.append([pid, pos, team, float(adp)])
+        for r in rows: r[1] = r[1] if r[0].startswith("ADP-") else pos_of[r[0]] if r[1] not in ("WR", "RB", "TE") else r[1]
+        # Fill each position to its depth with the best unlisted players by last season's points (K and DST mostly)
+        last = max(r[3] for r in rows)
+        for pos, depth in REDRAFT_DEPTH.items():
+            have = sum(1 for r in rows if r[1] == pos)
+            pool = sorted([k[0] for k in weekly if k[1] == y and pos_of[k[0]] == pos and k[0] not in picked],
+                          key=lambda pid: -tot.get((pid, y - 1), 0))
+            for n, pid in enumerate(pool[:max(0, depth - have)]):
+                picked.add(pid); rows.append([pid, pos, weekly[(pid, y)][0], round(last + 1 + n * (2 if pos in ("K", "DST") else 1.2), 1)])
+        rows.sort(key=lambda r: r[3])
+        out = []
+        for pid, pos, team, adp in rows:
+            wk = weekly.get((pid, y))
+            tm = period_team(team or (wk[0] if wk else ""), y)
+            out.append([period_name(names[pid], tm, y), pos, tm, adp, round(tot.get((pid, y - 1), 0), 1),
+                        wk[1] if wk else [None] * WEEKS])
+        with open(os.path.join(REDRAFT_OUT, f"{y}.json"), "w") as f:
+            json.dump({"season": y, "players": out, "byes": byes[str(y)]}, f, separators=(",", ":"))
+        made.append(y)
+        print(f"Redraft {y}: {len(out)} players; unmatched ADP names: {', '.join(missing) or 'none'}")
+    return made
+
 def games_score(g, s, w, tm):
     for r in g[(g.season == s) & (g.week == w)].itertuples():
         if code(r.home_team) == tm: return r.home_score
@@ -190,6 +280,7 @@ def main():
             opp[(code(r.away_team), int(r.week))] = "@ " + code(r.home_team)
         for c in [c for c in p.columns if c.startswith(("fg_made_", "fg_missed", "pat_"))]:
             p[c] = pd.to_numeric(p[c], errors="coerce").fillna(0)
+        p.loc[p.player_display_name.isin(TWO_WAY), "position"] = "WR"   # two-way players listed on defense
         off = p[p.position.isin(["QB", "RB", "WR", "TE", "FB"])].copy()
         off["pts"] = off.fantasy_points_ppr.fillna(0)
         off["pos"] = off.position.replace({"FB": "RB"})
@@ -293,6 +384,7 @@ def main():
         out = {str(index[k[0]]): v for k, v in logs.items() if k[1] == s and k[0] in index}
         with open(os.path.join(LOGS, f"{s}.json"), "w") as f:
             json.dump(out, f, separators=(",", ":"))
+    build_redraft(seasons, weekly, names, pos_of, tot, byes)
     # Holiday mode: every holiday game (playoffs too), including this season's
     perfs = build_holiday(all_games[all_games.season >= FIRST], known_jags, set(keep))
     with open(HOLIDAY_OUT, "w") as f:

@@ -37,6 +37,17 @@ const GAMES = [
     plays: 0,
   },
   {
+    id: "throwback-redraft",
+    path: "/games/throwback-redraft",
+    title: "Throwback Redraft",
+    sport: "NFL",
+    description: "Random year. Random draft spot. You know how it ends.",
+    tag: "DAILY",
+    available: true,
+    dateAdded: 24,
+    plays: 0,
+  },
+  {
     id: "nfl-college-trivia",
     path: "/games/nfl-college-trivia",
     title: "NFL Alma Maters",

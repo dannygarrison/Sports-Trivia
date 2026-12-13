@@ -9,6 +9,7 @@ const NFLCollegeTrivia = lazy(() => import("./NFLCollegeTrivia.jsx"))
 const NFLChain = lazy(() => import("./NFLChain.jsx"))
 const NFLGrid = lazy(() => import("./NFLGrid.jsx"))
 const LeagueWinner = lazy(() => import("./LeagueWinner.jsx"))
+const ThrowbackRedraft = lazy(() => import("./ThrowbackRedraft.jsx"))
 const SlimeSoccer = lazy(() => import("./SlimeSoccer.jsx"))
 const PrivacyPolicy = lazy(() => import("./PrivacyPolicy.jsx"))
 
@@ -50,6 +51,7 @@ export default function App() {
           <Route path="/games/nfl-grid" element={<NFLGrid />} />
           <Route path="/games/league-winner" element={<LeagueWinner />} />
           <Route path="/games/fantasy-17-0" element={<Navigate to="/games/league-winner" replace />} />
+          <Route path="/games/throwback-redraft" element={<ThrowbackRedraft />} />
           <Route path="/games/slime-soccer" element={<SlimeSoccer />} />
           <Route path="/privacy" element={<PrivacyPolicy />} />
         </Routes>
