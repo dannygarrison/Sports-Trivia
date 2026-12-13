@@ -2363,7 +2363,7 @@ export const PLAYERS = [
 {"name":"Bob Landsee","teams":["Philadelphia Eagles"],"colleges":["Wisconsin"]},
 {"name":"Bob Langas","teams":["Indianapolis Colts"],"colleges":[]},
 {"name":"Bob Laraba","teams":["Los Angeles Chargers"],"colleges":["UTEP"]},
-{"name":"Bob Layden","teams":["Detroit Lions"],"colleges":[]},
+{"name":"Bob Layden","teams":["Detroit Lions"],"colleges":["Cowley Community College","Southwestern College"]},
 {"name":"Bob LeBlanc","teams":["Buffalo Bills"],"colleges":[]},
 {"name":"Bob Leahy","teams":["Pittsburgh Steelers"],"colleges":["Emporia State"]},
 {"name":"Bob Leberman","teams":["Indianapolis Colts"],"colleges":["Syracuse"]},
