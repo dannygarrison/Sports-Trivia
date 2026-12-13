@@ -80,23 +80,10 @@ function runBots(P, picks, seed, me) {
 }
 
 // ---------- The season ----------
-// Expected points for start/sit: what a player at his ADP slot usually scored that season, blended with how he's
-// actually scored so far. Nobody (you or the bots) sets lineups with hindsight.
-function projections(P) {
-  const proj = new Array(P.length).fill(0)
-  for (const pos of POSITIONS) {
-    const idx = P.map((p, i) => i).filter(i => P[i][1] === pos)
-    const ppg = idx.map(i => { const v = P[i][5].filter(x => x != null); return v.length ? v.reduce((a, b) => a + b, 0) / v.length : 0 }).sort((a, b) => b - a)
-    idx.forEach((i, k) => { proj[i] = ppg[k] })
-  }
-  return proj
-}
+// Best ball: each week a team scores its best possible lineup from the players who played
 function lineup(P, proj, roster, w) {
-  const exp = i => {
-    const past = P[i][5].slice(0, w).filter(x => x != null)
-    return (proj[i] * 3 + past.reduce((a, b) => a + b, 0)) / (3 + past.length)
-  }
-  const avail = roster.filter(i => P[i][5][w] != null).sort((a, b) => exp(b) - exp(a))
+  // Best ball: every team's highest-scoring lineup that week counts
+  const avail = roster.filter(i => P[i][5][w] != null).sort((a, b) => P[b][5][w] - P[a][5][w])
   const used = new Set()
   const order = [0, 1, 2, 3, 4, 5, 7, 8, 6]   // FLEX last, from whoever's left
   const out = []
@@ -109,7 +96,7 @@ function lineup(P, proj, roster, w) {
   return out
 }
 function simulate(P, picks, seed, me) {
-  const proj = projections(P)
+  const proj = null   // (lineups used to be set from projections; best ball needs none)
   const rosters = Array.from({ length: TEAMS }, () => [])
   picks.forEach((i, n) => rosters[teamOf(n)].push(i))
   const score = (t, w) => Math.round(lineup(P, proj, rosters[t], w).reduce((a, s) => a + s.pts, 0) * 10) / 10
@@ -231,8 +218,8 @@ export default function ThrowbackRedraft() {
         : <Season P={P} game={game} onFree={() => start("free")} />}
       <p className="ff-note">
         12-team PPR snake draft, 15 rounds: QB, 2 RB, 2 WR, TE, FLEX, K, DST and 6 bench. The other 11 teams draft by that
-        year's preseason ADP, give or take. Each week everyone's lineup is set automatically from expected points,
-        never hindsight, and a starter on bye or out is replaced by the next man up (or a waiver pickup). Weeks 1–14 are the
+        year's preseason ADP, give or take. Best ball scoring: every week, each team's highest-scoring lineup counts
+        (a spot with nobody available gets a waiver pickup). Weeks 1–14 are the
         regular season; the top 6 make the playoffs and the top 2 get a bye. ADP via <a href="https://fantasyfootballcalculator.com" target="_blank" rel="noopener noreferrer">Fantasy Football Calculator</a>; stats via nflverse.
       </p>
     </Shell>
