@@ -253,6 +253,7 @@ function DraftRoom({ P, byes, game, onDraft, onPlay }) {
       <button className="ff-btn tr-wide" onClick={onPlay}>Play the season</button>
     </> : <>
       <p className="ff-step">You're on the clock · Round {round}, pick {n % TEAMS + 1} <span>{ORD(n + 1)} overall</span></p>
+      <TeamStrip P={P} mine={mine} />
       {recent.length > 0 && (
         <div className="tr-recent">
           <div className="tr-label">{myLast < 0 ? "Picks before yours" : "Since your last pick"}</div>
@@ -284,10 +285,26 @@ function DraftRoom({ P, byes, game, onDraft, onPlay }) {
         {shown.length === 0 && <p className="ff-note tr-empty">Nobody left who matches.</p>}
       </div>
       {list.length > shown.length && !more && <button className="ff-btn ghost" onClick={() => setMore(true)}>Show more</button>}
-      <h2 className="ff-h2">Your team</h2>
-      <MyTeam P={P} picks={picks} slot={slot} />
     </>}
   </>
+}
+
+// Your picks so far, grouped by position, always in view while you draft
+function TeamStrip({ P, mine }) {
+  return (
+    <div className="tr-strip">
+      <div className="tr-label">Your team · {mine.length}/{ROUNDS}</div>
+      {POSITIONS.map(pos => {
+        const names = mine.filter(i => P[i][1] === pos).map(i => P[i][0].replace(/ D\/ST$/, ""))
+        return (
+          <div key={pos} className="tr-srow">
+            <span className={"ff-pos p-" + pos}>{pos}</span>
+            <span className={names.length ? "" : "tr-none"}>{names.length ? names.join(", ") : "—"}</span>
+          </div>
+        )
+      })}
+    </div>
+  )
 }
 
 // Your roster in lineup order, then the bench
@@ -589,6 +606,9 @@ const css = `
 .tr-label{font:700 11px Oswald,sans-serif;letter-spacing:1.5px;text-transform:uppercase;color:#8a8aaa;margin-bottom:4px}
 .tr-ticker{display:flex;flex-direction:column;gap:3px;max-height:150px;overflow-y:auto;font-size:13px}
 .tr-tick i{font-style:normal;color:#6a6a80;font-size:11px;display:inline-block;width:34px}.tr-tick .ff-pos{width:34px;font-size:10px;padding:1px 3px}
+.tr-strip{border:1px solid ${GOLD}44;background:#0d0d1f;border-radius:10px;padding:8px 10px;margin-bottom:10px}
+.tr-srow{display:flex;align-items:baseline;gap:8px;padding:3px 0;font-size:13.5px;line-height:1.35}.tr-srow .ff-pos{width:36px;font-size:10px;padding:1px 3px}
+.tr-none{color:#55556a}
 .tr-forced{color:${GOLD};font-size:13px;margin:0 0 8px}
 .tr-filters{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px}
 .tr-chip{background:#0d0d1f;border:1px solid #ffffff1f;color:#c8c8d8;border-radius:8px;min-height:34px;padding:0 11px;font:700 12px Oswald,sans-serif;letter-spacing:1px;cursor:pointer}
