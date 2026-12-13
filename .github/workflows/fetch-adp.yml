@@ -1,0 +1,32 @@
+# Pulls historical 12-team PPR ADP (Throwback Redraft) into data/adp/. Past seasons don't change,
+# so this runs only when scripts/adp_fetch.py changes or from the "Run workflow" button.
+name: Fetch ADP
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - scripts/adp_fetch.py
+
+permissions:
+  contents: write
+
+jobs:
+  fetch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python scripts/adp_fetch.py
+      - name: Commit
+        run: |
+          git config user.name "nfl-data-bot"
+          git config user.email "actions@users.noreply.github.com"
+          git add data/adp
+          git diff --cached --quiet && exit 0
+          git commit -m "Fetch historical PPR ADP"
+          git pull --rebase origin "${GITHUB_REF_NAME}"
+          git push
