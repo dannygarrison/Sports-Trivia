@@ -1,13 +1,16 @@
 """One-time pull of 12-team PPR ADP, 2010-2025, from Fantasy Football Calculator's free API
 (https://fantasyfootballcalculator.com, attribution on the Throwback Redraft page).
 Past seasons never change, so this only runs when this file changes or on demand.
-Writes data/adp/{year}.json: {"meta": {...}, "players": [[name, position, team, adp], ...]}."""
+Writes data/adp/{year}.json: {"meta": {...}, "players": [[name, position, team, adp], ...]}, plus standard-scoring
+ADP in data/adp/std/{year}.json to fill in players a thin PPR year (2012, 2022) doesn't list."""
 import json, os, time, urllib.request
 
-OUT = os.path.join(os.path.dirname(__file__), "..", "data", "adp")
-os.makedirs(OUT, exist_ok=True)
-for year in range(2010, 2026):
-    url = f"https://fantasyfootballcalculator.com/api/v1/adp/ppr?teams=12&year={year}"
+ROOT = os.path.join(os.path.dirname(__file__), "..", "data", "adp")
+for fmt, year in [(f, y) for f in ("ppr", "standard") for y in range(2010, 2026)]:
+    OUT = ROOT if fmt == "ppr" else os.path.join(ROOT, "std")
+    os.makedirs(OUT, exist_ok=True)
+    if os.path.exists(os.path.join(OUT, f"{year}.json")): continue   # already pulled
+    url = f"https://fantasyfootballcalculator.com/api/v1/adp/{fmt}?teams=12&year={year}"
     req = urllib.request.Request(url, headers={"User-Agent": "trivialsports.com data build"})
     for attempt in range(3):
         try:
