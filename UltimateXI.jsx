@@ -4,17 +4,18 @@ import { usePlayCount } from "./usePlayCount.jsx"
 import { supabase } from "./supabase.jsx"
 
 // Ultimate XI: draft a 4-4-2 from random rolls, pick each player's FIFA / EA FC edition from memory (launch
-// ratings), then a 20-game league season plays out against 10 auto-drafted sides.
+// ratings), then a 38-game season plays out in a 20-team league against 19 auto-drafted sides.
 // Data: public/data/ultimate-xi.json, built by scripts/fifa_build.py.
 // players[i] = [name, group, rollable, {edition: [overall, club]}]
 const GOLD = "#c8a050"
 const SLOTS = ["GK", "DEF", "DEF", "DEF", "DEF", "MID", "MID", "MID", "MID", "FWD", "FWD"]
 const GROUPS = ["GK", "DEF", "MID", "FWD"]
-const GAMES = 20
+const GAMES = 38
 const K = 0.11                // goal expectancy per rating point of difference (tuned so knowing ball usually, not always, wins)
 const BASE_GOALS = 1.35, HOME = 0.12
 const CLUBS = ["Real Throwback", "Inter Nostalgia", "Dynamo Prime", "Sporting Peak", "Olympique Vintage",
-  "Athletic Legacy", "Racing Retro", "Union Classic", "AC Memory", "United Archive"]
+  "Athletic Legacy", "Racing Retro", "Union Classic", "AC Memory", "United Archive", "Borussia Baseline", "Analog Athletic",
+  "Callback City", "Legends FC", "Old School Rovers", "Villa Vintage", "Rovers Rewind", "Wanderers Way Back", "Golden Era FC"]
 const edName = e => (Number(e) <= 23 ? "FIFA " : "FC ") + e
 const ORD = n => n + (["th", "st", "nd", "rd"][(n % 100 > 10 && n % 100 < 14) ? 0 : n % 10] || "th")
 
@@ -47,18 +48,18 @@ function botTeams(P, rollable, seed) {
     return { name, rating: rating(ovr) }
   })
 }
-// Double round robin (circle method), 11 teams + a bye slot -> 12 "teams", 22 rounds; drop the two rounds... simpler:
-// with 11 teams each team sits out once per half, so we play 11 rounds each half and you get exactly 20 games.
+// Double round robin (circle method): with 20 teams, 19 rounds each way = 38 games
 function schedule(n, r) {
-  const order = [...Array(n + 1).keys()]   // n is odd: add a bye (index n)
+  const m = n % 2 ? n + 1 : n                // odd n gets a bye (index n)
+  const order = [...Array(m).keys()]
   for (let k = order.length - 1; k > 0; k--) { const j = Math.floor(r() * (k + 1)); [order[k], order[j]] = [order[j], order[k]] }
   const rounds = []
   let ring = order.slice(1)
-  for (let rd = 0; rd < n; rd++) {
+  for (let rd = 0; rd < m - 1; rd++) {
     const all = [order[0], ...ring], pairs = []
-    for (let k = 0; k < (n + 1) / 2; k++) {
-      const a = all[k], b = all[n - k]
-      if (a !== n && b !== n) pairs.push(rd % 2 ? [b, a] : [a, b])
+    for (let k = 0; k < m / 2; k++) {
+      const a = all[k], b = all[m - 1 - k]
+      if (a < n && b < n) pairs.push(rd % 2 ? [b, a] : [a, b])
     }
     rounds.push(pairs); ring = [ring[ring.length - 1], ...ring.slice(0, -1)]
   }
@@ -176,9 +177,9 @@ export default function UltimateXI() {
 
       <p className="ff-note">
         Draft a 4-4-2 from random rolls (one reroll), then pick a FIFA or EA FC edition for each player. Ratings are
-        each edition's launch (base) rating. Your team rating is the average of your XI. The other 10 sides draft the same way
+        each edition's launch (base) rating. Your team rating is the average of your XI. The other 19 sides draft the same way
         but play each man in a random edition. Every match is simulated from the rating gap: the better side usually wins, not
-        always. 20 games, 3 points for a win, 1 for a draw. Ratings: FIFA 15–FC 27 launch ratings via public Kaggle datasets.
+        always. A 20-team league, 38 games, 3 points for a win, 1 for a draw. Ratings: FIFA 15–FC 27 launch ratings via public Kaggle datasets.
       </p>
     </Shell>
   )
@@ -228,17 +229,17 @@ function Season({ P, rollable, game, onFree }) {
   const [shown, setShown] = useState(() => (store.get("xi-seen-" + game.seed) ? GAMES : 0))
   useEffect(() => {
     if (shown >= GAMES) { if (game.mode === "daily") store.set("xi-seen-" + game.seed, 1); return }
-    const t = setTimeout(() => setShown(s => s + 1), 110)
+    const t = setTimeout(() => setShown(s => s + 1), 70)
     return () => clearTimeout(t)
   }, [shown, game.mode, game.seed])
   const done = shown >= GAMES
   const so = res.mine.slice(0, shown)
   const pts = so.reduce((a, m) => a + (m.f > m.a ? 3 : m.f === m.a ? 1 : 0), 0)
   const champ = res.place === 1
-  const outcome = champ ? (res.l === 0 ? "Invincibles. Champions! 🏆" : "Champions! 🏆") : `Finished ${ORD(res.place)} of 11`
+  const outcome = champ ? (res.l === 0 ? "Invincibles. Champions! 🏆" : "Champions! 🏆") : `Finished ${ORD(res.place)} of 20`
   const mine = { points: res.pts, gd: res.gf - res.ga, gf: res.gf, wins: res.w, draws: res.d, losses: res.l, place: res.place, rating: myRating }
   const best = i => Object.entries(P[i][3]).reduce((b, e) => (e[1][0] > b[1][0] ? e : b))
-  const share = `Ultimate XI · ${res.pts} pts, ${res.w}-${res.d}-${res.l}, ${champ ? "champions 🏆" : ORD(res.place) + " of 11"}. https://trivialsports.com/games/ultimate-xi`
+  const share = `Ultimate XI · ${res.pts} pts, ${res.w}-${res.d}-${res.l}, ${champ ? "champions 🏆" : ORD(res.place) + " of 20"}. https://trivialsports.com/games/ultimate-xi`
   async function doShare() {
     try { if (navigator.share) return await navigator.share({ text: share }) } catch { return }
     try { await navigator.clipboard.writeText(share) } catch { /* ignore */ }
