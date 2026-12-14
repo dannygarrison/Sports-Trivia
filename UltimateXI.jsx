@@ -170,25 +170,7 @@ export default function UltimateXI() {
       </>}
       {game.phase === "years" && <p className="ff-step">Now pick an edition for each player. Launch ratings only. No peeking.</p>}
 
-      {game.phase !== "done" && (
-        <div className="ff-lineup">
-          {SLOTS.map((g, k) => {
-            const i = game.slots[k], eds = i === null ? [] : Object.keys(P[i][3])
-            return (
-              <div key={k} className="ff-row">
-                <span className={"ff-pos g-" + g}>{g}</span>
-                <span className="ff-name">{i === null ? <em>empty</em> : P[i][0]}</span>
-                {game.phase === "years" && (
-                  <select className="ff-year" value={game.eds[k]} onChange={e => { const eds2 = [...game.eds]; eds2[k] = e.target.value; setGame({ ...game, eds: eds2 }) }}>
-                    <option value="">Edition</option>
-                    {eds.map(e => <option key={e} value={e}>{edName(e)} · {P[i][3][e][1]}</option>)}
-                  </select>
-                )}
-              </div>
-            )
-          })}
-        </div>
-      )}
+      {game.phase !== "done" && <Lineup P={P} game={game} setGame={setGame} />}
       {game.phase === "years" && <button className="ff-btn" disabled={game.eds.some(e => !e)} onClick={playSeason}>Play the season</button>}
       {game.phase === "done" && <Season P={P} rollable={data.rollable} game={game} onFree={() => start("free")} />}
 
@@ -199,6 +181,43 @@ export default function UltimateXI() {
         always. 20 games, 3 points for a win, 1 for a draw. Ratings: FIFA 15–FC 27 launch ratings via public Kaggle datasets.
       </p>
     </Shell>
+  )
+}
+
+// The lineup while drafting, and the edition picker. A custom list instead of a native <select>, so each option
+// ("FC 24 · Tottenham Hotspur") stays on one line on a phone.
+function Lineup({ P, game, setGame }) {
+  const [open, setOpen] = useState(null)
+  const choose = (k, e) => { const eds = [...game.eds]; eds[k] = e; setGame({ ...game, eds }); setOpen(null) }
+  return (
+    <div className="ff-lineup">
+      {SLOTS.map((g, k) => {
+        const i = game.slots[k], eds = i === null ? [] : Object.keys(P[i][3])
+        const picking = game.phase === "years" && i !== null
+        return (
+          <div key={k} className={"xi-slot" + (picking ? " picking" : "")}>
+            <div className="ff-row">
+              <span className={"ff-pos g-" + g}>{g}</span>
+              <span className="ff-name">{i === null ? <em>empty</em> : P[i][0]}</span>
+            </div>
+            {picking && (
+              <button className={"xi-pick" + (game.eds[k] ? " set" : "") + (open === k ? " open" : "")} onClick={() => setOpen(open === k ? null : k)}>
+                <span>{game.eds[k] ? `${edName(game.eds[k])} · ${P[i][3][game.eds[k]][1]}` : "Pick an edition"}</span><i>{open === k ? "▴" : "▾"}</i>
+              </button>
+            )}
+            {picking && open === k && (
+              <div className="xi-opts">
+                {eds.map(e => (
+                  <button key={e} className={"xi-opt" + (game.eds[k] === e ? " on" : "")} onClick={() => choose(k, e)}>
+                    <b>{edName(e)}</b><span>{P[i][3][e][1]}</span>
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
+        )
+      })}
+    </div>
   )
 }
 
@@ -244,8 +263,9 @@ function Season({ P, rollable, game, onFree }) {
         return (
           <div key={k} className="ff-row">
             <span className={"ff-pos g-" + g}>{g}</span>
-            <span className="ff-name">{P[i][0]} <small className="xi-ed">{edName(game.eds[k])}</small></span>
-            <span className="ff-pts"><b className={on ? "xi-best" : ""}>{ovr[k]}</b>{!on && <small className="xi-peak"> best {bv[0]} ({edName(be)})</small>}</span>
+            <span className="xi-who"><span className="ff-name">{P[i][0]}</span>
+              <small>{edName(game.eds[k])}{on ? " · his best" : ` · best was ${bv[0]} in ${edName(be)}`}</small></span>
+            <span className="ff-pts"><b className={on ? "xi-best" : ""}>{ovr[k]}</b></span>
           </div>
         )
       })}
@@ -387,6 +407,15 @@ const css = `
 .ff-row{display:flex;align-items:center;gap:10px;padding:8px 10px;border-bottom:1px solid #ffffff0d;min-height:42px}
 .ff-row:last-child{border-bottom:0}
 .ff-name{flex:1;font-size:15px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.ff-name em{color:#55556a}
+.xi-slot{border-bottom:1px solid #ffffff0d}.xi-slot:last-child{border-bottom:0}.xi-slot .ff-row{border-bottom:0}
+.xi-slot.picking .ff-row{padding-bottom:2px;min-height:34px}
+.xi-pick{display:flex;align-items:center;justify-content:space-between;gap:8px;width:calc(100% - 72px);margin:0 10px 9px 62px;background:#0d0d1f;color:#8a8aaa;border:1px dashed ${GOLD}88;border-radius:8px;min-height:38px;padding:0 10px;font-size:14px;cursor:pointer;text-align:left}
+.xi-pick span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.xi-pick i{font-style:normal;color:${GOLD}}
+.xi-pick.set{color:#fff;border-style:solid}.xi-pick.open{border-color:${GOLD}}
+.xi-opts{margin:-4px 10px 10px 62px;border:1px solid ${GOLD}55;border-radius:8px;overflow:hidden}
+.xi-opt{display:flex;gap:8px;align-items:baseline;width:100%;background:#0d0d1f;border:0;border-bottom:1px solid #ffffff0d;color:#c8c8d8;padding:10px;font-size:14px;cursor:pointer;text-align:left;white-space:nowrap}
+.xi-opt:last-child{border-bottom:0}.xi-opt b{color:#fff;flex:none;width:62px}.xi-opt span{overflow:hidden;text-overflow:ellipsis}.xi-opt.on{background:${GOLD}22}
+.xi-who{flex:1;min-width:0;display:flex;flex-direction:column}.xi-who small{color:#6a6a80;font-size:11.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .ff-year{background:#0d0d1f;color:#fff;border:1px solid ${GOLD}66;border-radius:8px;min-height:36px;padding:0 6px;font-size:14px;max-width:46%}
 .ff-pts{color:#8a8aaa;font-size:13px;white-space:nowrap;text-align:right}.ff-pts b{color:#fff;font-size:16px}
 .xi-best{color:${GOLD}!important}.xi-peak{color:#6a6a80;font-size:11.5px}.xi-ed{color:#8a8aaa;font-size:12px;margin-left:4px}
