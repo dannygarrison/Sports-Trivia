@@ -1,21 +1,56 @@
-"""Ultimate XI data pull (step 3: inspect)."""
+"""Ultimate XI: pull launch ratings for FIFA 15 - FC 27 from Kaggle into data/fifa/raw/{edition}.csv.
+Only men rated 70+ are kept, with the columns the game needs. Matching players across editions happens in
+scripts/fifa_build.py. Sources:
+  FIFA 15-24  stefanoleone992/ea-sports-fc-24-complete-player-dataset (SoFIFA, one early update per edition)
+  FC 25       nyagami/ea-sports-fc-25-database-ratings-and-stats (EA ratings site at launch)
+  FC 26       rovnez/fc-26-fifa-26-player-data (SoFIFA, launch week)
+  FC 27       mikedpad/ea-sports-fc27-player-ratings (EA ratings site at launch)"""
 import subprocess, glob, os, pandas as pd
-pd.set_option("display.width", 250); pd.set_option("display.max_columns", 20)
-def run(*a): print(">> $ kaggle", " ".join(a), flush=True); subprocess.run(["kaggle", *a])
-for q in ["fc 27 sofifa", "fc 27 player", "fifa 27 players", "fc 25 sofifa"]:
-    run("datasets", "list", "-s", q, "--sort-by", "votes")
-SETS = {"fc25s": "sametozturkk/ea-sports-fc-25-real-player-data-sofifa-merge", "fc25": "nyagami/ea-sports-fc-25-database-ratings-and-stats",
-        "fc27": "dahipoomjj/ea-fc-27-player-ratings-and-detailed-in-game-stats"}
-for k, ref in SETS.items():
-    d = f"/tmp/k/{k}"
-    subprocess.run(["kaggle", "datasets", "download", "-q", "--unzip", "-p", d, ref])
-    for f in sorted(glob.glob(d + "/**/*.csv", recursive=True)):
-        if "female" in f: continue
-        df = pd.read_csv(f, low_memory=False)
-        print(f">> {k} {os.path.basename(f)} rows={len(df)} cols={list(df.columns)[:25]}")
-        txt = df.astype(str).apply(" ".join, axis=1)
-        for who in ["Messi", "Mbapp", "Haaland", "Neuer"]:
-            print(">>", who, "|", " || ".join(t[:260] for t in txt[txt.str.contains(who)].head(2)))
-        if "rarity" in df: print(">> rarity", df.rarity.value_counts().to_dict())
-        for c in ("fifa_version", "fifa_update", "fifa_update_date"):
-            if c in df: print(">>", c, df[c].value_counts().to_dict())
+
+OUT = os.path.join(os.path.dirname(__file__), "..", "data", "fifa", "raw")
+os.makedirs(OUT, exist_ok=True)
+# Our name -> possible source column names
+WANT = {"id": ["player_id", "id", "eaId", "ea_id"], "name": ["short_name", "commonName", "Name", "name", "player_name"],
+        "full": ["long_name", "full_name", "fullName"], "first": ["firstName"], "last": ["lastName"],
+        "dob": ["dob", "birthdate", "birthDate"], "age": ["age", "Age"], "nation": ["nationality_name", "nationality", "Nation", "nation"],
+        "club": ["club_name", "team", "Team", "club"], "pos": ["player_positions", "position", "Position", "positions"],
+        "alt": ["alternatePositions", "Alternative positions", "alternative_positions"], "ovr": ["overall", "overallRating", "OVR", "ovr"],
+        "ver": ["fifa_version"], "gender": ["gender"]}
+
+def pick(df):
+    out = pd.DataFrame()
+    for k, names in WANT.items():
+        for n in names:
+            if n in df.columns: out[k] = df[n]; break
+    return out
+
+def get(ref, key):
+    d = f"/tmp/k/{key}"
+    subprocess.run(["kaggle", "datasets", "download", "-q", "--unzip", "-p", d, ref], check=True)
+    files = [f for f in glob.glob(d + "/**/*.csv", recursive=True) if "female" not in f.lower() and "coach" not in f.lower() and "team" not in os.path.basename(f).lower()]
+    print(">>", key, [os.path.basename(f) for f in files])
+    return files
+
+def save(df, ed):
+    df = df[pd.to_numeric(df["ovr"], errors="coerce") >= 70].copy()
+    df.to_csv(os.path.join(OUT, f"{ed}.csv"), index=False)
+    top = df.sort_values("ovr", ascending=False).head(5)
+    print(f">> {ed}: {len(df)} players 70+ | top: " + "; ".join(f"{r['name']} {r['ovr']} {r.get('pos','')}" for _, r in top.iterrows()))
+
+# FIFA 15-24
+f = [x for x in get("stefanoleone992/ea-sports-fc-24-complete-player-dataset", "fc24") if os.path.basename(x) == "male_players.csv"][0]
+df = pick(pd.read_csv(f, low_memory=False))
+for v in sorted(df["ver"].dropna().unique()): save(df[df["ver"] == v].drop(columns=["ver"]), int(v))
+# FC 25
+f = [x for x in get("nyagami/ea-sports-fc-25-database-ratings-and-stats", "fc25") if os.path.basename(x) == "male_players.csv"][0]
+save(pick(pd.read_csv(f, low_memory=False)), 25)
+# FC 26
+f = get("rovnez/fc-26-fifa-26-player-data", "fc26")[0]
+save(pick(pd.read_csv(f, low_memory=False)).drop(columns=["ver"], errors="ignore"), 26)
+# FC 27
+fs = get("mikedpad/ea-sports-fc27-player-ratings", "fc27")
+for f in fs: print(">> fc27 file", os.path.basename(f), list(pd.read_csv(f, nrows=2).columns)[:40])
+df = pd.concat([pd.read_csv(f, low_memory=False) for f in fs if "player" in os.path.basename(f).lower()] or [pd.read_csv(fs[0])])
+df = pick(df)
+if "gender" in df: df = df[df["gender"].astype(str).str.lower().str.startswith(("m", "0"))]
+save(df, 27)
