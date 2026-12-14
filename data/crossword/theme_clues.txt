@@ -1,0 +1,61 @@
+# Theme answers: ANSWER|clue
+JOHNELWAY|Broncos QB taken first overall in the 1983 draft
+DANMARINO|Dolphins QB taken 27th overall in the 1983 draft
+NICKSABAN|Coach with seven national titles, six at Alabama
+BILLWALSH|49ers coach who won three Super Bowls
+SUGARBOWL|New Orleans bowl game
+PEACHBOWL|Atlanta bowl game
+SEMINOLES|Florida State team
+HURRICANE|Miami player
+FIRSTDOWN|Reward for gaining 10 yards
+THIRDDOWN|Down before most punts
+TOUCHDOWN|Six-point score
+FIELDGOAL|Three-point score
+JERRYRICE|49ers receiver with the most career receiving yards
+RANDYMOSS|Receiver who caught 23 TDs for the 2007 Patriots
+CAMNEWTON|Auburn's 2010 Heisman winner
+BOJACKSON|Auburn's 1985 Heisman winner
+JOEBURROW|Bengals QB who won the Heisman at LSU
+JOSHALLEN|Bills QB who played at Wyoming
+DREWBREES|Saints QB who played at Purdue
+BOBGRIESE|Dolphins QB who played at Purdue
+MIKEDITKA|Coach of the 1985 Bears
+TOMLANDRY|Cowboys coach known for his fedora
+RAZORBACK|Arkansas player
+VOLUNTEER|Tennessee player
+GAMECOCKS|South Carolina team
+TERRAPINS|Maryland team
+WILDCARDS|Playoff teams that didn't win their division
+SUPERBOWL|February championship game
+FAIRCATCH|Punt grab after a wave
+SQUIBKICK|Low, bouncing kickoff
+DRAFTPICK|Asset traded on draft day
+FREEAGENT|Player who can sign anywhere
+TAILGATES|Parking-lot parties before kickoff
+HOMEFIELD|___ advantage
+REDSHIRTS|Sits out a college season to save eligibility
+TRANSFERS|Changes schools through the portal
+ZONEBLITZ|Pressure scheme that drops a lineman into coverage
+INTERCEPT|Pick off
+TRICKPLAY|Hook-and-ladder, e.g.
+PLAYCLOCK|It counts down before every snap
+TIGHTENDS|Gronkowski and Kelce, positionally
+FULLBACKS|Lead blockers in the I formation
+GOALPOSTS|Yellow uprights
+SIDELINES|Where coaches pace
+LONGHORNS|Texas team
+HORNFROGS|TCU team
+BARTSTARR|Packers QB who won the first two Super Bowls
+JAREDGOFF|Rams QB in Super Bowl LIII, later a Lion
+OFFENSIVE|___ lineman (QB protector) || Kind of lineman who protects the QB
+DEFENSIVE|___ coordinator
+STIFFARMS|Ball carriers' shoves
+SPINMOVES|Ball carriers' pirouettes
+ARROWHEAD|Chiefs' home stadium
+HORSESHOE|Nickname for Ohio Stadium
+SHOVEPASS|Short underhand toss
+HAILMARYS|Last-second heaves
+TARGETING|College penalty for leading with the crown of the helmet
+FACEMASKS|Grabbing one draws a 15-yard flag
+OFFSEASON|Stretch between the Super Bowl and training camp
+MINICAMPS|Spring practice sessions

@@ -37,6 +37,17 @@ const GAMES = [
     plays: 0,
   },
   {
+    id: "daily-midi",
+    path: "/games/daily-midi",
+    title: "Daily Midi",
+    sport: "NFL",
+    description: "A football crossword a day. NFL and college, 9x9, race the clock.",
+    tag: "DAILY",
+    available: true,
+    dateAdded: 26,
+    plays: 0,
+  },
+  {
     id: "ultimate-xi",
     path: "/games/ultimate-xi",
     title: "Ultimate XI",
