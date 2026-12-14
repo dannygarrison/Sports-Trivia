@@ -16,6 +16,17 @@ GROUP = {"GK": "GK", "CB": "DEF", "LB": "DEF", "RB": "DEF", "LWB": "DEF", "RWB":
 ROLL_MIN = 83          # rolls only show players who peaked at 83+ (recognisable names)
 KEEP_MIN = 80          # players who never reached 80 aren't needed at all
 ALIAS = {"heung min son": "son heung min"}   # FC 25 name -> how the other editions write it
+# EA short club names with too few players to map by vote
+CLUB_ALIAS = {"OL": "Olympique Lyonnais", "OM": "Olympique de Marseille", "Inter Miami CF": "Inter Miami", "Union Berlin": "1. FC Union Berlin",
+              "LOSC Lille": "Lille OSC", "Red Bulls": "New York Red Bulls", "SC Braga": "Sporting Clube de Braga", "Paris SG": "Paris Saint-Germain",
+              "Milano FC": "AC Milan", "Lombardia FC": "Inter", "Latium": "Lazio", "Bergamo Calcio": "Atalanta", "Spurs": "Tottenham Hotspur"}
+# Clubs SoFIFA renamed between editions; whichever name the latest edition uses wins
+CLUB_SAME = [("Milan", "AC Milan"), ("Lille", "Lille OSC"), ("Salzburg", "FC Red Bull Salzburg"), ("New York RB", "New York Red Bulls"),
+             ("Sevilla", "Sevilla FC"), ("Valencia", "Valencia CF"), ("Villarreal", "Villarreal CF"), ("Porto", "FC Porto"),
+             ("Benfica", "SL Benfica"), ("Monaco", "AS Monaco"), ("Galatasaray", "Galatasaray SK"), ("Fenerbahçe", "Fenerbahçe SK"),
+             ("Beşiktaş", "Beşiktaş JK"), ("Schalke 04", "FC Schalke 04"), ("Real Betis", "Real Betis Balompié"),
+             ("Sporting Braga", "Sporting Clube de Braga")]
+CLUB_KEY = lambda c: re.sub(r"[^a-z0-9]", "", unicodedata.normalize("NFKD", c).encode("ascii", "ignore").decode().lower())
 
 def norm(s):
     s = unicodedata.normalize("NFKD", str(s)).encode("ascii", "ignore").decode().lower()
@@ -86,6 +97,46 @@ def main():
             if r.ovr >= 80: miss.append(f"{r.name} {r.ovr} ({len(cands)})")
             new_id += 1; add(new_id, 25, r.ovr, r.club, r.pos, r.name, ea_name=True)
     print("FC 25 unmatched 80+:", ", ".join(miss) or "none")
+
+    # Club names: FC 25 and FC 27 come from EA's site, which uses short or unlicensed names ("Spurs", "Milano FC").
+    # Map each to the SoFIFA name most of its players had in the neighbouring edition, then spell every club the
+    # way its latest edition does ("Paris Saint Germain" -> "Paris Saint-Germain").
+    def club_map(ed, refs):
+        votes = {}
+        for p in players.values():
+            if ed not in p["eds"]: continue
+            for ref in refs:
+                if ref in p["eds"]:
+                    c = CLUB_KEY(p["eds"][ref][1])   # vote on the spelling-free key ("Paris Saint Germain" = "Paris Saint-Germain")
+                    votes.setdefault(p["eds"][ed][1], {}).setdefault(c, 0)
+                    votes[p["eds"][ed][1]][c] += 1
+        m = {}
+        for club, v in votes.items():
+            best, n = max(v.items(), key=lambda kv: kv[1])
+            if n >= 3 and n >= 0.5 * sum(v.values()): m[club] = best
+        return m
+    spelling = {}
+    for p in players.values():
+        for ed, v in sorted(p["eds"].items()):
+            if v[1] and ed not in (25, 27): spelling[CLUB_KEY(v[1])] = v[1]   # SoFIFA spelling; later editions win
+    for ed, refs in ((25, (24, 26)), (27, (26,))):
+        m = club_map(ed, refs)
+        for p in players.values():
+            if ed in p["eds"]:
+                c = p["eds"][ed][1]
+                p["eds"][ed][1] = CLUB_ALIAS.get(c) or spelling.get(m.get(c, ""), c)
+    for p in players.values():
+        for v in p["eds"].values():
+            if v[1]: v[1] = spelling.get(CLUB_KEY(v[1]), v[1])
+    last_seen = {}
+    for p in players.values():
+        for ed, v in p["eds"].items(): last_seen[v[1]] = max(last_seen.get(v[1], 0), ed)
+    same = {}
+    for a, b in CLUB_SAME:
+        keep = a if last_seen.get(a, 0) > last_seen.get(b, 0) else b
+        same[a] = same[b] = keep
+    for p in players.values():
+        for v in p["eds"].values(): v[1] = same.get(v[1], v[1])
 
     out = []
     for pid, p in players.items():
