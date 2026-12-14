@@ -7,3 +7,4 @@ for q in ["fc 24 complete player", "fc 25 players ratings", "fc 26 players ratin
     run("datasets", "list", "-s", q, "--sort-by", "votes", "--max-size", "2000000000")
 for ref in ["stefanoleone992/ea-sports-fc-24-complete-player-dataset", "nyagami/ea-sports-fc-25-database-ratings-and-stats"]:
     run("datasets", "files", ref)
+# v2

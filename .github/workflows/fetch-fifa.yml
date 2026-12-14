@@ -22,7 +22,7 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - run: pip install "kaggle>=1.8" pandas
+      - run: pip install "kaggle>=1.8" six pandas
       - run: python scripts/fifa_fetch.py
       - name: Commit
         run: |
