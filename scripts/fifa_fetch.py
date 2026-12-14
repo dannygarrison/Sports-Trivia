@@ -10,11 +10,11 @@ import subprocess, glob, os, pandas as pd
 OUT = os.path.join(os.path.dirname(__file__), "..", "data", "fifa", "raw")
 os.makedirs(OUT, exist_ok=True)
 # Our name -> possible source column names
-WANT = {"id": ["player_id", "id", "eaId", "ea_id"], "name": ["short_name", "commonName", "Name", "name", "player_name"],
-        "full": ["long_name", "full_name", "fullName"], "first": ["firstName"], "last": ["lastName"],
+WANT = {"id": ["player_id", "id", "eaId", "ea_id"], "name": ["short_name", "commonName", "common_name", "Name", "name", "player_name"],
+        "full": ["long_name", "full_name", "fullName"], "first": ["firstName", "first_name"], "last": ["lastName", "last_name"],
         "dob": ["dob", "birthdate", "birthDate"], "age": ["age", "Age"], "nation": ["nationality_name", "nationality", "Nation", "nation"],
         "club": ["club_name", "team", "Team", "club"], "pos": ["player_positions", "position", "Position", "positions"],
-        "alt": ["alternatePositions", "Alternative positions", "alternative_positions"], "ovr": ["overall", "overallRating", "OVR", "ovr"],
+        "alt": ["alternatePositions", "alternate_positions", "Alternative positions", "alternative_positions"], "ovr": ["overall", "overallRating", "overall_rating", "OVR", "ovr"],
         "ver": ["fifa_version"], "gender": ["gender"]}
 
 def pick(df):
@@ -31,6 +31,8 @@ def get(ref, key):
     print(">>", key, [os.path.basename(f) for f in files])
     return files
 
+def have(ed): return os.path.exists(os.path.join(OUT, f"{ed}.csv"))
+
 def save(df, ed):
     df = df[pd.to_numeric(df["ovr"], errors="coerce") >= 70].copy()
     df.to_csv(os.path.join(OUT, f"{ed}.csv"), index=False)
@@ -38,19 +40,22 @@ def save(df, ed):
     print(f">> {ed}: {len(df)} players 70+ | top: " + "; ".join(f"{r['name']} {r['ovr']} {r.get('pos','')}" for _, r in top.iterrows()))
 
 # FIFA 15-24
-f = [x for x in get("stefanoleone992/ea-sports-fc-24-complete-player-dataset", "fc24") if os.path.basename(x) == "male_players.csv"][0]
-df = pick(pd.read_csv(f, low_memory=False))
-for v in sorted(df["ver"].dropna().unique()): save(df[df["ver"] == v].drop(columns=["ver"]), int(v))
+if not have(24):
+  f = [x for x in get("stefanoleone992/ea-sports-fc-24-complete-player-dataset", "fc24") if os.path.basename(x) == "male_players.csv"][0]
+  df = pick(pd.read_csv(f, low_memory=False))
+  for v in sorted(df["ver"].dropna().unique()): save(df[df["ver"] == v].drop(columns=["ver"]), int(v))
 # FC 25
-f = [x for x in get("nyagami/ea-sports-fc-25-database-ratings-and-stats", "fc25") if os.path.basename(x) == "male_players.csv"][0]
-save(pick(pd.read_csv(f, low_memory=False)), 25)
+if not have(25):
+  f = [x for x in get("nyagami/ea-sports-fc-25-database-ratings-and-stats", "fc25") if os.path.basename(x) == "male_players.csv"][0]
+  save(pick(pd.read_csv(f, low_memory=False)), 25)
 # FC 26
-f = get("rovnez/fc-26-fifa-26-player-data", "fc26")[0]
-save(pick(pd.read_csv(f, low_memory=False)).drop(columns=["ver"], errors="ignore"), 26)
+if not have(26):
+  f = get("rovnez/fc-26-fifa-26-player-data", "fc26")[0]
+  save(pick(pd.read_csv(f, low_memory=False)).drop(columns=["ver"], errors="ignore"), 26)
 # FC 27
 fs = get("mikedpad/ea-sports-fc27-player-ratings", "fc27")
-for f in fs: print(">> fc27 file", os.path.basename(f), list(pd.read_csv(f, nrows=2).columns)[:40])
 df = pd.concat([pd.read_csv(f, low_memory=False) for f in fs if "player" in os.path.basename(f).lower()] or [pd.read_csv(fs[0])])
 df = pick(df)
+print(">> fc27 genders", df.get("gender", pd.Series(dtype=str)).value_counts().to_dict())
 if "gender" in df: df = df[df["gender"].astype(str).str.lower().str.startswith(("m", "0"))]
 save(df, 27)
