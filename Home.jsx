@@ -37,6 +37,17 @@ const GAMES = [
     plays: 0,
   },
   {
+    id: "ultimate-xi",
+    path: "/games/ultimate-xi",
+    title: "Ultimate XI",
+    sport: "SOCCER",
+    description: "Draft your XI. Pick their best FIFA. Win the league.",
+    tag: "DAILY",
+    available: true,
+    dateAdded: 25,
+    plays: 0,
+  },
+  {
     id: "throwback-redraft",
     path: "/games/throwback-redraft",
     title: "Throwback Redraft",

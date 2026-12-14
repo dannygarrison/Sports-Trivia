@@ -7,6 +7,7 @@ on:
   push:
     paths:
       - scripts/fifa_fetch.py
+      - scripts/fifa_build.py
 
 permissions:
   contents: write
@@ -24,11 +25,12 @@ jobs:
           python-version: "3.12"
       - run: pip install "kaggle>=1.8" six pandas
       - run: python scripts/fifa_fetch.py
+      - run: python scripts/fifa_build.py
       - name: Commit
         run: |
           git config user.name "nfl-data-bot"
           git config user.email "actions@users.noreply.github.com"
-          mkdir -p data/fifa && git add data/fifa
+          git add data/fifa public/data/ultimate-xi.json
           git diff --cached --quiet && exit 0
           git commit -m "Fetch FIFA ratings"
           git pull --rebase origin "${GITHUB_REF_NAME}"

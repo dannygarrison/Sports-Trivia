@@ -1,5 +1,6 @@
 """Ultimate XI: pull launch ratings for FIFA 15 - FC 27 from Kaggle into data/fifa/raw/{edition}.csv.
-Only men rated 70+ are kept, with the columns the game needs. Matching players across editions happens in
+Editions already in data/fifa/raw are skipped, so a rerun only pulls what's missing. For a new edition (FC 28),
+add its Kaggle dataset below. Only men rated 70+ are kept, with the columns the game needs. Matching players across editions happens in
 scripts/fifa_build.py. Sources:
   FIFA 15-24  stefanoleone992/ea-sports-fc-24-complete-player-dataset (SoFIFA, one early update per edition)
   FC 25       nyagami/ea-sports-fc-25-database-ratings-and-stats (EA ratings site at launch)
