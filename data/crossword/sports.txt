@@ -1,0 +1,283 @@
+# NFL + college football answers the filler prefers, with a default clue. ANSWER|clue
+# (Puzzle clues are written per puzzle in data/crossword/clues.json; these are the defaults.)
+RAMS|L.A. team that won Super Bowl LVI
+JETS|Joe Namath's team
+BEARS|Monsters of the Midway
+LIONS|Detroit team
+BILLS|Buffalo team
+COLTS|Indianapolis team
+CHIEFS|Kansas City team
+TITANS|Tennessee team
+EAGLES|Philadelphia team
+SAINTS|New Orleans team
+GIANTS|New York team that plays in New Jersey
+BROWNS|Cleveland team
+RAVENS|Baltimore team
+TEXANS|Houston team
+NINERS|San Francisco team, informally
+PACKERS|Green Bay team
+VIKINGS|Minnesota team
+FALCONS|Atlanta team
+BENGALS|Cincinnati team
+COWBOYS|"America's Team"
+RAIDERS|Las Vegas team
+BRONCOS|Denver team
+JAGUARS|Jacksonville team
+STEELERS|Pittsburgh team
+DOLPHINS|Miami team
+PATRIOTS|New England team
+CHARGERS|Los Angeles team with lightning bolts
+SEAHAWKS|Seattle team
+PANTHERS|Carolina team
+BUCS|Tampa Bay team, for short
+PATS|New England team, for short
+NINER|San Francisco player
+RAM|L.A. player
+JET|New York player
+BEAR|Chicago player
+LION|Detroit player
+COLT|Indy player
+CHIEF|K.C. player
+TITAN|Tennessee player
+EAGLE|Philly player
+SAINT|New Orleans player
+GIANT|Big Blue player
+BROWN|Cleveland player
+RAVEN|Baltimore player
+TEXAN|Houston player
+PACKER|Green Bay player
+VIKING|Minnesota player
+FALCON|Atlanta player
+BENGAL|Cincinnati player
+COWBOY|Dallas player
+RAIDER|Las Vegas player
+BRONCO|Denver player
+JAGUAR|Jacksonville player
+STEELER|Pittsburgh player
+DOLPHIN|Miami player
+PATRIOT|New England player
+CHARGER|Bolts player
+SEAHAWK|Seattle player
+PANTHER|Carolina player
+SACK|Quarterback takedown
+SACKS|Pass rusher's stat
+PUNT|Fourth-down kick
+PUNTS|Fourth-down kicks
+PUNTER|Fourth-down specialist
+SNAP|Center's job
+SNAPS|Plays, in player-participation stats
+BLITZ|Extra pass rush
+PYLON|Orange marker at the goal line
+HUDDLE|Pre-play gathering
+AUDIBLE|Play changed at the line
+KICKER|Field goal specialist
+TACKLE|Bring down the ball carrier
+GUARD|Lineman next to the center
+CENTER|Snapper
+DIME|Defense with six defensive backs
+NICKEL|Defense with five defensive backs
+TEE|Kickoff prop
+YARD|Football field unit
+YARDS|Rushing ___
+DOWN|One of four
+DOWNS|Turnover on ___
+PADS|Shoulder protection
+HELMET|Facemask holder
+CLEAT|Football shoe
+CLEATS|Football shoes
+REF|Striped official
+REFS|Striped officials
+FLAG|Yellow penalty marker
+FLAGS|Yellow penalty markers
+SPIKE|Clock-stopping throw
+KNEEL|Victory formation move
+SNEAK|QB ___ (short-yardage play)
+OPTION|Read-and-pitch play
+SWEEP|Run to the outside
+DRAW|Delayed handoff
+TRAP|Blocking scheme that invites a defender in
+DIVE|Quick inside run
+SCREEN|Pass behind blockers
+SLANT|Quick diagonal route
+POST|Deep route toward the goalposts
+ROUTE|Receiver's path
+FADE|Corner-of-the-end-zone throw
+CURL|Route that turns back toward the QB
+SPREAD|Wide-open offense
+PISTOL|Formation between shotgun and under center
+SHOTGUN|QB lines up deep
+WILDCAT|Direct snap to a running back
+BLOCK|Lineman's job
+RUSH|Run the ball
+RUSHES|Carries
+SCORE|Put points on the board
+SAFETY|Two-point play
+SAFETIES|Deep defensive backs
+BYE|Week off
+DRAFT|April event
+ROOKIE|First-year player
+VET|Seasoned player
+TRADE|Deadline deal
+RING|Super Bowl prize
+BOWL|Postseason college game
+POLL|AP ranking
+SEC|Conference of Alabama and Georgia
+ACC|Clemson's conference
+PAC|___-12 (conference)
+BAMA|Crimson Tide, for short
+TIDE|Alabama nickname
+DAWGS|Georgia, informally
+LSU|Baton Rouge school
+USC|Trojans' school
+UCLA|Bruins' school
+TCU|Horned Frogs' school
+SMU|Mustangs' school
+BYU|Cougars' school in Provo
+IRISH|Notre Dame nickname
+DUCKS|Oregon team
+UTES|Utah team
+NOLES|Florida State, informally
+HUSKERS|Nebraska team
+SOONERS|Oklahoma team
+TROJANS|USC team
+GATORS|Florida team
+TIGERS|LSU, Clemson or Auburn team
+BRUINS|UCLA team
+AGGIES|Texas A&M team
+BUCKEYE|Ohio State player
+BADGERS|Wisconsin team
+SPARTANS|Michigan State team
+WILDCATS|Kentucky or Kansas State team
+COUGARS|BYU or Houston team
+BEAVERS|Oregon State team
+HOKIES|Virginia Tech team
+CANES|Miami, informally
+VOLS|Tennessee, informally
+HOGS|Arkansas, informally
+OSU|Buckeyes' school
+UGA|Bulldogs' school
+FSU|Seminoles' school
+ND|Notre Dame, for short
+BRADY|Seven-time Super Bowl champ
+ELWAY|Broncos QB who won two titles
+MANNING|Peyton or Eli
+MONTANA|Joe Cool
+RICE|All-time receiving leader
+MOSS|Randy of the 2007 Patriots
+PAYTON|"Sweetness"
+SANDERS|Barry or Deion
+SMITH|Emmitt, the career rushing leader
+FAVRE|Iron-man Packers QB
+ROMO|Cowboys QB turned broadcaster
+KELCE|Chiefs tight end Travis
+HURTS|Eagles QB Jalen
+ALLEN|Bills QB Josh
+MAHOMES|Chiefs QB Patrick
+LAMAR|Ravens QB Jackson
+TUA|Dolphins QB Tagovailoa
+GOFF|Lions QB Jared
+LUCK|Colts QB Andrew
+NAMATH|Broadway Joe
+STARR|Packers QB Bart
+SABAN|Seven-time national champion coach
+HOLTZ|Notre Dame coach Lou
+BRYANT|Alabama's Bear
+REID|Chiefs coach Andy
+SHULA|Winningest NFL coach
+DITKA|Da Coach
+LANDRY|Cowboys coach Tom
+WALSH|West Coast offense architect Bill
+LOMBARDI|Super Bowl trophy namesake
+HALAS|Papa Bear
+TEBOW|Florida QB and Heisman winner Tim
+BURROW|Bengals QB Joe
+STAFFORD|Rams QB Matthew
+BREES|Saints QB Drew
+WATT|J.J. or T.J.
+DONALD|Rams defensive tackle Aaron
+LEWIS|Ravens linebacker Ray
+TAYLOR|Giants great Lawrence
+BUTKUS|Bears linebacker Dick
+HENRY|Running back Derrick
+BARKLEY|Running back Saquon
+JEFFERSON|Vikings receiver Justin
+CHASE|Bengals receiver Ja'Marr
+HILL|Speedy receiver Tyreek
+EVANS|Bucs receiver Mike
+KUPP|Rams receiver Cooper
+WARNER|Kurt of the Greatest Show on Turf
+AIKMAN|Cowboys QB Troy
+YOUNG|49ers QB Steve
+MARINO|Dolphins QB Dan
+UNITAS|Johnny U
+FOUTS|Chargers QB Dan
+ROSE|___ Bowl
+ORANGE|___ Bowl
+COTTON|___ Bowl
+FIESTA|___ Bowl
+SUGAR|___ Bowl
+PEACH|___ Bowl
+IRON|___ Bowl (Alabama-Auburn)
+HEISMAN|College football's top award
+GAMEDAY|ESPN college show
+TAILGATE|Parking-lot party
+GRIDIRON|Football field
+PIGSKIN|Football
+ENDZONE|Where touchdowns happen
+FUMBLE|Drop the ball
+FUMBLES|Drops the ball
+PICK|Interception
+PICKS|Interceptions
+TD|Six points
+TDS|Six-pointers
+PAT|Point after
+OT|Extra period
+HIKE|Snap call
+HIKES|Snaps
+OMAHA|Peyton Manning's famous call
+KICKOFF|Game's opening play
+ONSIDE|Short kickoff
+LATERAL|Backward pass
+HANDOFF|Run-play exchange
+OFFSIDE|Early penalty
+HOLDING|Lineman's penalty
+STIFF|___-arm
+JUKE|Ball carrier's fake
+SPIN|___ move
+SLOT|Inside receiver position
+SLOTS|Inside receiver positions
+TIGHT|___ end
+FULLBACK|Lead blocker
+HALFBACK|Running back
+LINEMAN|Trench player
+LINEMEN|Trench players
+COACH|Sideline boss
+COACHES|Sideline bosses
+CAMP|Summer practice
+REDZONE|Inside the 20
+NFL|Pro football league
+NFC|Conference of the Cowboys
+AFC|Conference of the Chiefs
+EAST|NFC ___
+WEST|AFC ___
+NORTH|AFC ___ (Ravens' division)
+SOUTH|NFC ___ (Saints' division)
+COMBINE|Pre-draft workouts
+CAP|Salary ___
+RINGS|Super Bowl prizes
+BOWLS|Postseason college games
+PROBOWL|All-star game
+CHAINS|Measuring sticks
+STICKS|First-down markers
+HOME|___ field advantage
+AWAY|Road
+ROAD|Away
+WIN|W
+WINS|Ws
+LOSS|L
+TIE|Overtime stalemate
+SWEEP|Season-series wipeout
+LAMBEAU|Green Bay stadium
+HORNS|Hook 'em ___
+ROLL|___ Tide
+GOBLUE|Michigan cheer
