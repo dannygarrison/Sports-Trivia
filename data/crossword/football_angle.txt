@@ -1,0 +1,188 @@
+# Football-flavored clues for everyday words. The builder tries these first.
+ADD|Tack on, like a late field goal
+AIR|___ it out (throw deep)
+AIRED|Broadcast, like a big game
+ALE|Tailgate pour
+AREA|Zone, in coverage terms
+ARM|QB's greatest asset
+ATE|Had a tailgate burger
+AWAY|On the road
+BAD|Like a missed call
+BAG|Sack
+BAN|Suspend
+BLUE|Big ___ (the Giants)
+BUS|Team transport
+CAP|Salary ___
+COT|Training camp bed
+DATA|Analytics input
+DOER|Go-getter in the weight room
+EGO|Diva receiver's issue
+EKE|___ out a win
+END|Tight ___
+EYE|Something to keep on the ball
+FAR|Like a long field goal
+FIELD|Gridiron
+FOE|Division rival
+FREE|___ safety
+GAP|Hole a running back hits
+HAND|___-off
+HARD|___ count (snap trick)
+HATE|What rivals do
+HERO|Game-winning-drive QB, e.g.
+HIT|Big tackle
+HOLE|Gap for a running back
+ICE|Freeze, as a kicker
+IDOL|Kid's favorite player
+IRE|Fan's anger after a bad call
+ITCH|Craving for the season to start
+LED|Was ahead
+LEG|Kicker's tool
+LINE|Scrimmage ___
+LOSE|Drop a game
+LOSS|L
+NEWS|Trade-deadline headlines
+NIL|Zero, on a scoreboard
+OLD|Like a 40-something QB
+ONE|Number of points for a PAT
+OPEN|Unguarded, as a receiver
+OVAL|Football's shape, roughly
+PACE|Tempo of a no-huddle offense
+PAD|Shoulder ___
+PADS|Lineman's protection
+PAY|Contract money
+PLEA|Appeal to the ref
+PRO|NFL player, e.g.
+RAIN|Weather that makes for a sloppy game
+RAN|Carried the ball
+RED|___ zone
+REF|Official
+REST|Bye week activity
+RISE|Get up after a hit
+ROAR|Crowd noise
+ROW|Line of seats
+RULE|Tuck ___ (Raiders-Patriots lore)
+RUN|Ground play
+SAT|Rode the bench
+SELL|Pump-fake, e.g.
+SET|Pre-snap call
+SHOW|Pregame ___
+SIDE|Offensive or defensive ___
+SKY|Where a deep ball goes
+SNAG|Catch, as a pass
+SNOW|Weather for a frozen-tundra game
+STAR|Franchise player
+STAT|Box-score number
+STOP|Defensive stand
+SUB|Substitute
+TAKE|Hot ___
+TEE|Kickoff prop
+TEN|Number of yards for a first down
+TIE|Overtime result, sometimes
+TIES|Overtime results, sometimes
+TOE|Kicker's contact point
+TOSS|Coin ___
+TRY|Attempt, like a two-point ___
+TWO|Number of points for a safety
+WEST|AFC ___
+YELL|Crowd roar
+SEE|Read, as a defense
+EAT|Take, as a sack
+KEY|Crucial, like a ___ third down
+SLY|Like a trick-play caller
+UGH|Fan's reaction to a pick-six
+USED|Like a timeout that's gone
+USE|Burn, as a timeout
+ROTE|Like memorized play calls
+GET|Pick up, as a first down
+SWIM|Pass rusher's ___ move
+MATH|Playoff scenarios require it
+UNDO|Overturn, as a call
+NAME|Back-of-jersey text
+AUTO|___ draft (fantasy feature)
+EGG|Goose ___ (scoreless quarter)
+TOIL|Two-a-days work
+OFF|___ tackle
+ERR|Shank a punt, say
+EASY|Like a chip-shot field goal
+SOLO|Unassisted, like a tackle
+SURE|___-handed (reliable, like a receiver)
+EASE|Win with ___
+EYES|Coaches' ___ in the sky
+TEST|Combine drill, e.g.
+ALL|___-Pro
+OWNS|Dominates, like a rival
+POOL|Office betting ___
+KNEE|Victory formation needs one
+SETS|Pre-snap alignments
+STUN|Upset, as a favorite
+TREK|Long road trip
+BUY|Purchase, as tickets
+STEP|Quarterback's drop-___
+RUE|Regret, like a bad call
+SAY|Speak at a presser
+STAY|Remain in the pocket
+ASK|Pose a question at a presser
+NEED|Must-win, so to speak
+AIM|Target a receiver
+CARE|Give a hoot about the standings
+EVEN|Tied, on the scoreboard
+TAB|Bar bill after the game
+DADS|Pee-wee football coaches, often
+AUNTS|Family members at a tailgate
+LOP|Cut off, as a play
+FLOW|Offensive rhythm
+SPY|Linebacker shadowing a running QB
+ATOP|First in the standings, so to speak
+MAUL|Crush, as a QB
+REACH|Extend for the pylon
+FAST|Quick, like a 4.3 runner
+THIRD|___ and long
+BAND|Halftime show group
+ASSET|Valuable player, so to speak
+DEPTH|___ chart
+SORE|Achy after a game
+ENDS|Tight ___
+WHO|"___ Dey?" (Bengals chant)
+DAB|Touchdown celebration move
+DASH|40-yard ___
+BAKER|Mayfield who won the Heisman at Oklahoma
+TENT|Tailgate canopy
+LEGS|Running back's assets
+EXTRA|___ point
+DEAL|Contract
+GAME|Sunday matchup
+KEG|Tailgate barrel
+CAN|Cut, as a coach
+OWLS|Rice team
+MAKE|Successful field goal
+AQUA|Dolphins color
+GOAT|Brady, to many
+HYPE|Pregame buzz
+ROOM|Locker ___
+STEAL|Bargain late in the draft
+OVER|___ the middle (route)
+FAN|Supporter in the stands
+DING|Penalize, informally
+HAIL|___ Mary
+HIGH|___ school football
+NIGHT|Sunday ___ Football
+SHERIFF|Peyton Manning nickname, with "The"
+DROP|Receiver's mistake
+MOVE|Juke, e.g.
+FIRE|Coach's dreaded word
+SENIORS|Last-year college players
+SONG|Fight ___
+SHOE|Cleat, e.g.
+PEP|___ rally
+LOST|Fell, like a game
+IFFY|Questionable, like an injury status
+DUAL|Twofold, like a ___-threat QB
+TYING|___ score
+CRIES|Fans' shouts
+REST|Bye week activity
+LOFT|Height on a punt
+TUBA|Marching band horn
+BIG|___ Ten
+SIT|Bench
+STEP|Quarterback's drop-___
+NITE|Monday ___ Football (informal)

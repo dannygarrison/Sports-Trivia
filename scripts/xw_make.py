@@ -44,7 +44,7 @@ def vocab():
         w, z = line.split(); z = float(z)
         if z >= MIN_ZIPF.get(len(w), 9) and w not in reject: score[w] = z
     for w in sports:
-        if w not in reject and 3 <= len(w) <= N: score[w] = max(score.get(w, 0), 7.5)   # sports fill first
+        if w not in reject and 3 <= len(w) <= N: score[w] = max(score.get(w, 0), 9.5)   # football fill first
     return score, sports
 
 PATTERNS = None

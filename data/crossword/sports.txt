@@ -281,3 +281,247 @@ LAMBEAU|Green Bay stadium
 HORNS|Hook 'em ___
 ROLL|___ Tide
 GOBLUE|Michigan cheer
+# More short football answers (added for heavier football fill)
+NYG|Big Blue, on a scoreboard
+NYJ|Gang Green, on a scoreboard
+DAL|Cowboys, on a scoreboard
+PHI|Eagles, on a scoreboard
+PIT|Steelers, on a scoreboard
+CLE|Browns, on a scoreboard
+CIN|Bengals, on a scoreboard
+BAL|Ravens, on a scoreboard
+BUF|Bills, on a scoreboard
+MIA|Dolphins, on a scoreboard
+DEN|Broncos, on a scoreboard
+ATL|Falcons, on a scoreboard
+IND|Colts, on a scoreboard
+JAX|Jaguars, on a scoreboard
+HOU|Texans, on a scoreboard
+ARI|Cardinals, on a scoreboard
+DET|Lions, on a scoreboard
+MIN|Vikings, on a scoreboard
+SEA|Seahawks, on a scoreboard
+TEN|Titans, on a scoreboard
+LAR|Rams, on a scoreboard
+LAC|Chargers, on a scoreboard
+NFC|Conference of the Eagles and Lions
+UCF|Knights' school in Orlando
+ASU|Sun Devils' school
+UNC|Tar Heels' school
+UVA|Cavaliers' school
+OLE|___ Miss
+MISS|Ole ___
+ARMY|Black Knights
+NAVY|Midshipmen
+DUKE|Blue Devils' school
+RICE|Owls' school in Houston
+IOWA|Hawkeyes' state school
+OREGON|Ducks' school
+OHIO|___ State Buckeyes
+PENN|___ State Nittany Lions
+UTAH|Utes' school
+TROY|Trojans' school in Alabama
+BOISE|___ State, blue-turf team
+TULANE|Green Wave school
+BAYLOR|Bears' school in Waco
+AUBURN|War Eagle school
+CLEMSON|Death Valley school in South Carolina
+TEXAS|Longhorns' state
+KELCE|Chiefs tight end Travis
+HURTS|Eagles QB Jalen
+GOFF|Lions QB Jared
+LAMB|Cowboys receiver CeeDee
+ADAMS|Receiver Davante
+BOSA|Edge rusher Nick or Joey
+WATT|J.J. or T.J.
+ELI|Two-time Super Bowl MVP Manning
+PEYTON|Manning with five MVP awards
+DEION|Prime Time
+EMMITT|Career rushing leader Smith
+BARRY|Lions legend Sanders
+BO|___ knows
+JIM|Browns great Brown
+JOE|Montana or Namath
+TOM|Brady or Landry
+DAN|Marino or Fouts
+ANDY|Chiefs coach Reid
+SEAN|Coach Payton or McVay
+KYLE|49ers coach Shanahan
+NICK|Coach Saban
+BILL|Coach Belichick or Walsh
+URBAN|Coach Meyer
+DABO|Clemson coach Swinney
+KIRBY|Georgia coach Smart
+LOU|Notre Dame's Holtz
+BEAR|Alabama's Bryant
+RAY|Ravens great Lewis
+REGGIE|Minister of Defense White
+TAYLOR|Lawrence of the Giants
+NAMATH|Broadway Joe
+FAVRE|Iron man QB Brett
+TEBOW|Florida QB Tim
+VICK|Falcons QB Michael
+LUCK|Colts QB Andrew
+NEWTON|Panthers QB Cam
+WILSON|QB Russell
+RODGERS|Packers QB Aaron
+BRADY|TB12
+MOSS|Randy who was "straight cash"
+OWENS|T.O.
+HOLT|Rams receiver Torry
+GORE|49ers back Frank
+BELL|Steelers back Le'Veon
+LYNCH|Beast Mode
+KAMARA|Saints back Alvin
+HENRY|Back nicknamed King
+MACK|Pass rusher Khalil
+DONALD|Rams DT Aaron
+MILLER|Broncos edge Von
+REED|Ravens safety Ed
+POLAMALU|Steelers safety Troy
+SAPP|Bucs DT Warren
+STRAHAN|Giants sack master Michael
+ODELL|Beckham Jr.
+TYREEK|Speedster Hill
+DAVANTE|Receiver Adams
+GRONK|Patriots tight end, informally
+ZEKE|Elliott of the Cowboys
+SAQUON|Barkley of the Eagles
+SHULA|Don with 347 wins
+MADDEN|Coach turned video game name
+HALAS|Papa Bear
+LOMBARDI|Trophy name
+DITKA|Da Coach
+COWHER|Steelers coach with the chin
+GRUDEN|Chucky
+TOMLIN|Steelers coach Mike
+MCVAY|Rams coach Sean
+PAYTON|Sweetness
+SANDERS|Barry or Deion
+SMITH|Emmitt
+YOUNG|Steve of the 49ers
+STARR|Bart
+UNITAS|Johnny U
+GRAHAM|Browns QB Otto
+BLITZ|Send extra rushers
+SACK|QB takedown
+SACKS|QB takedowns
+PUNT|Fourth-down kick
+PASS|Throw
+PASSES|Throws
+RUN|Ground play
+RUNS|Ground plays
+KICK|Field goal try
+KICKS|Field goal tries
+HOLD|Lineman's illegal grab
+HUT|Snap count call
+HUTS|Snap count calls
+TOTE|Carry, as a running back
+TOTES|Carries, as a running back
+CARRY|Rushing attempt
+GAIN|Yards on a play
+LOSS|Tackle for ___
+GOAL|___ line
+LINE|Line of scrimmage
+LINES|Offensive and defensive ___
+ZONE|Cover 2, e.g.
+ZONES|Defensive coverages
+MAN|___ coverage
+COVER|___ 2 or 3
+STUNT|Line twist
+TWIST|Line stunt
+SHED|Get off a block
+SPIN|Juke alternative
+SLOT|Inside receiver's spot
+GUNNER|Punt coverage specialist
+RETURN|Punt ___
+FAIR|___ catch
+HANG|___ time (on a punt)
+SPOT|Ref's ball placement
+CHAIN|___ gang
+GANG|Chain ___
+STRIP|Punch the ball loose
+FORCE|___ a fumble
+RECOVER|Fall on a fumble
+SCRAMBLE|QB's escape
+POCKET|Where a QB stands
+SNEAK|QB push play
+TUSH|___ push
+BOOT|Bootleg, for short
+ROLL|___ out of the pocket
+HURRY|Pressure on a QB
+HIT|Big tackle
+HITS|Big tackles
+TACKLE|Bring down
+TACKLES|Brings down
+DIVE|Plunge into the line
+LEAP|Lambeau ___
+DANCE|End zone celebration
+SPIKE|Clock-killing throw
+KNEEL|Victory formation move
+CLOCK|Two-minute ___
+DRIVE|Series of plays
+DRIVES|Series of plays
+SERIES|Set of downs
+SNAP|Hike
+WEAK|___ side
+STRONG|___ safety
+FREE|___ safety
+BALL|Pigskin
+OVAL|Football's shape, roughly
+LACES|Football grip spots
+TURF|Artificial field
+GRASS|Natural field
+DOME|Indoor stadium
+BOWL|Postseason game
+POLLS|AP and Coaches' rankings
+RANK|Poll position
+TITLE|National ___
+CHAMPS|Title winners
+DYNASTY|Patriots of the 2000s, e.g.
+PROS|NFL players
+ROOKIES|First-year players
+VETS|Seasoned players
+CAMP|Training ___
+PRACTICE|Thursday session
+FILM|Game ___ (study tape)
+TAPE|Game film
+PLAYS|Calls
+PLAYBOOK|Coach's bible
+SCHEME|Defensive system
+FRONT|Defensive alignment up front
+FOUR|___-three defense
+NOSE|___ tackle
+TECH|Three-___ (defensive line spot)
+EDGE|Outside pass rusher
+MIKE|Middle linebacker
+WILL|Weak-side linebacker
+SAM|Strong-side linebacker
+CORNER|Cover man
+CORNERS|Cover men
+NICKEL|Fifth defensive back
+DIMES|Six-DB packages
+WIDEOUT|Receiver
+WIDEOUTS|Receivers
+SLOTS|Inside receivers
+BACKS|Runners
+BACK|Running ___
+TAILBACK|Running back
+QB|Signal-caller
+QBS|Signal-callers
+SIGNAL|___-caller
+CALLER|Signal-___
+FIELD|Football ___
+YARDAGE|Distance gained
+YARD|Five-___ penalty
+YDS|Rushing stat abbreviation
+ATT|Rushing stat abbreviation
+REC|Receiving stat abbreviation
+INT|Pick, in a box score
+INTS|Picks, in a box score
+FUM|Fumble, in a box score
+TOS|Turnovers, in a box score
+TDS|Six-pointers
+FG|Three-pointer
+FGS|Three-pointers
+XP|Extra point
