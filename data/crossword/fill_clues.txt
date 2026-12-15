@@ -1,5 +1,5 @@
 ABED|Not up yet
-ABLE|Capable
+ABLE|Competent
 ABLY|With skill
 ACE|Top server or pitcher
 ACHE|Post-game soreness
@@ -44,7 +44,7 @@ AMPS|Concert gear
 ANCIENT|Really, really old
 AND|Plus
 ANION|Negatively charged particle
-ANON|Soon, old-style
+ANON|Soon, old-style || Shortly, in verse
 ANTI|Opposed to
 ANY|Whichever
 APE|Mimic
@@ -55,13 +55,13 @@ ARE|Exist || Live
 AREA|Zone || Region
 AREAS|Zones || Regions
 ARES|Greek god of war
-ARIA|Opera solo
+ARIA|Opera solo || Diva's showpiece
 ARK|Noah's vessel
 ARM|QB's greatest asset
 ARSON|Torching crime
 ART|Painting, e.g.
 ARTS|Liberal ___
-ASH|Tree used for bats
+ASH|Tree used for bats || Fireplace residue
 ASK|Inquire || Pose a question
 ASKED|Inquired
 ASKS|Inquires || Poses a question
@@ -297,7 +297,7 @@ ITCH|Craving
 ITEM|Thing on a list
 ITS|Belonging to it
 JAY|Blue bird
-JET|New York player
+JET|New York player || Gang Green member
 KEN|Barbie's beau
 KID|Child
 KIDS|Children
@@ -622,3 +622,300 @@ YAM|Thanksgiving side
 YELL|Shout
 YEN|Craving
 YES|"Absolutely!"
+ACID|Lemon juice, e.g.
+AHOY|Sailor's hello
+AIRY|Light and breezy
+AMINO|___ acid
+AMIR|Mideast ruler, variantly
+AMITY|Friendship
+AMP|Pump up, as a crowd
+ANGELIC|Saintly
+ANT|Picnic pest at a tailgate
+ARID|Bone-dry
+AUDIO|Broadcast sound
+AUNT|Family member at Thanksgiving
+AWAIT|Wait for, like a draft-day phone call
+AXLE|Wheel rod
+BAND|Halftime show group
+BENT|Out of shape
+BEST|Top
+BIB|Lobster-eating accessory
+BIG|___ Ten
+BIN|Storage box
+BOT|Automated account
+BRAN|Cereal fiber
+BRAY|Donkey's sound
+BUFF|Fan, like a football ___
+BUG|Pest
+BUY|Purchase, as tickets
+CAME|Arrived
+CAN|Cut, as a coach
+CAT|Bengal, e.g.
+CELL|Phone, for short
+CHUM|Pal
+CHUTE|Slide
+CLERK|Office worker
+CLUB|Golfer's tool
+COD|Fish and chips fish
+CREW|Rowing team
+CRIES|Fans' shouts
+CRY|Shout
+CUR|Mutt
+DAB|Touchdown celebration move
+DASH|40-yard ___
+DEAL|Contract
+DECOR|Interior design
+DEFY|Go against
+DEMO|Sample
+DIAL|Phone feature
+DING|Penalize, informally
+DISC|Frisbee
+DOES|Female deer
+DOOM|Ruin
+DRIP|Leaky faucet sound
+DROP|Receiver's mistake
+DUAL|Twofold, like a ___-threat QB
+DUG|Excavated
+EACH|Every
+EMCEE|Banquet host
+ERAS|Periods
+ERGO|Therefore
+ETHER|Old anesthetic
+EURO|Currency in Spain
+EVE|Christmas ___
+EVER|At any time
+EXALT|Praise
+EXTRA|___ point
+EYED|Looked at
+FAD|Passing craze
+FAN|Supporter in the stands
+FAST|Quick, like a 4.3 runner
+FED|Gave a meal to
+FEY|Otherworldly
+FILET|___ mignon
+FIRE|Coach's dreaded word
+FLEAS|Dog pests
+FLED|Ran away
+FLING|Brief romance
+FORA|Discussion places
+FRET|Worry
+FRY|Cook in oil
+FUSE|Join together
+GAL|Woman
+GAME|Sunday matchup
+GAS|Fuel
+GENRE|Category
+GILL|Fish's breathing organ
+GOAT|Brady, to many
+GREY|Gloomy, in Britain
+GUY|Fellow
+HAIL|___ Mary
+HAY|Farm bale
+HEARD|Listened to
+HIGH|___ school football
+HIP|Trendy
+HONESTY|Candor
+HOW|In what way
+HUH|"What?"
+HYPE|Pregame buzz
+IBIS|Wading bird
+IFFY|Questionable, like an injury status
+IMAGE|Picture
+IMP|Little rascal
+INFO|Data, for short
+INK|Sign, as a contract
+ISLES|Islands
+KEG|Tailgate barrel
+KETO|Low-carb diet
+KEY|Crucial
+KITS|Sets of gear
+KNEE|Joint that takes a beating
+LACE|Shoe tie
+LEE|Shelter side
+LEEKS|Onion relatives
+LEGS|Running back's assets
+LEST|For fear that
+LET|Allow
+LIAR|Fibber
+LIEU|In ___ of
+LIFE|Existence
+LINKS|Golf course
+LINT|Pocket fluff
+LIP|Edge
+LIRA|Old Italian money || Pre-2002 coin of Rome
+LISP|Speech impediment
+LOFT|Height on a punt
+LOGS|Firewood
+LOP|Cut off
+LORE|Legends
+LOST|Fell, like a game
+LOVE|Zero, in tennis
+MAGIC|Hocus-pocus
+MAID|Housekeeper
+MAIL|Post
+MAKE|Successful field goal
+MANY|Lots
+MARS|Red planet
+MAUL|Crush, as a QB
+MAYO|Sandwich spread
+MEAL|Dinner, e.g.
+MEMO|Office note
+MEOW|Cat's sound
+MILLS|Factories
+MIME|Silent performer
+MIND|Intellect
+MOLE|Spy
+MOVE|Juke, e.g.
+MUD|Sloppy field stuff
+MUG|Coffee cup
+NAME|What a jersey shows
+NEAR|Close
+NEAT|Tidy
+NEW|Fresh
+NICE|Pleasant
+NIGHT|Sunday ___ Football
+NONE|Zero
+NOOK|Cozy corner
+NUTTY|Crazy
+NYLON|Stocking material
+OARS|Rowing gear
+OAT|Cereal grain
+OBOE|Woodwind
+ODD|Strange
+ODOR|Smell
+OHM|Resistance unit
+OIL|Lubricate
+OILED|Lubricated
+OKRA|Gumbo veggie
+ONCE|One time
+ONES|Singles
+OOZE|Seep
+OPAL|Gemstone
+OPERA|Sung drama
+OVER|___ the middle (route)
+OWLS|Rice team
+OWN|Possess
+PAIR|Two
+PALETTE|Painter's board
+PAS|Dads
+PEAS|Green veggies
+PEG|Tent stake
+PEP|___ rally
+PER|For each
+PESO|Mexican money
+PET|Dog or cat
+PHONICS|Reading method
+PIECE|Part
+PIKE|Fish, or road
+PIPS|Dots on dice
+PLOW|Snow-clearing truck
+POOL|Office betting ___
+POOR|Bad
+POP|Dad
+PREY|Hunted animal
+PUNY|Weak
+PUP|Young dog
+RACE|Contest
+RAT|Rodent
+RATS|"Darn!"
+RAYS|Tampa Bay baseball team
+REAR|Back
+REEL|Fishing gear
+REFORMS|Changes
+REPEL|Push away
+REST|Bye week activity
+RICK|Haystack
+RIND|Cheese skin
+ROE|Fish eggs
+ROOK|Chess piece
+ROOM|Locker ___
+ROOT|Cheer (for)
+ROSY|Optimistic
+RUBY|Red gem
+RYE|Bread type
+SAGA|Long story
+SAID|Spoke
+SAIL|Boat part
+SAP|Tree fluid
+SARI|Indian dress
+SCENERY|View
+SEAL|Pinniped
+SEER|Prophet
+SEMI|Big truck
+SENIORS|Last-year college players
+SETS|Lineups
+SHINY|Glossy
+SHOE|Cleat, e.g.
+SILLY|Goofy
+SIT|Bench
+SLANG|Informal talk
+SLAP|Smack
+SLAY|Dominate, informally
+SOAP|Daytime drama
+SOIL|Dirt
+SONG|Fight ___
+SORE|Achy after a game
+SOS|Distress call
+SOY|Tofu base
+SPAN|Time period
+SPARKLE|Glitter
+SPUR|San Antonio basketball player
+SPY|Secret agent
+STEAL|Bargain late in the draft
+STEP|Stride
+STEW|Hearty dish
+STUN|Shock
+SUCCESS|Win
+SUE|Take to court
+SWAP|Trade
+SWIM|Do laps
+SWORE|Vowed
+TACT|Diplomacy
+TAD|Little bit
+TAN|Bronze
+TAP|Faucet
+TAXES|April payment
+TEMP|Short-term worker
+TEND|Take care of
+TENT|Tailgate canopy
+TERN|Sea bird
+THIRD|___ and long
+THY|Your, old-style
+TIC|Twitch
+TICS|Twitches
+TILE|Floor square
+TIN|Metal
+TIPS|Advice
+TIRE|Wheel cover
+TOFU|Bean curd
+TOIL|Labor
+TONS|Lots || Heaps
+TOO|Also
+TOT|Little one
+TREK|Journey
+TRUE|Accurate
+TUB|Bath
+TUTU|Ballet skirt
+TYING|___ score
+TYPE|Kind
+TYPO|Writing error
+UNDO|Reverse
+UREA|Urine compound
+URIC|___ acid || Relating to urine
+UTTER|Complete
+WARE|Goods
+WARP|Distort
+WARS|Conflicts
+WIDER|Broader
+WINCE|Grimace
+WONT|Habit
+WOOD|Lumber
+WRY|Dryly humorous
+YEA|Yes vote
+YET|So far
+YETI|Abominable snowman
+YIELD|Give way
+YIP|Puppy sound
+YORE|Days of ___
+YUP|"Yes"
+FAVRE|Packers QB who started 297 straight games

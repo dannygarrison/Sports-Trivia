@@ -16,7 +16,15 @@ def clues(name):
     return out
 
 def main():
-    cl = clues("fill_clues.txt") | clues("theme_clues.txt")
+    # Preference: theme clue, football angle, the football bank's clue, then the plain fill clues
+    fill, fb, bank, th = clues("fill_clues.txt"), clues("football_angle.txt"), clues("sports.txt"), clues("theme_clues.txt")
+    cl = {}
+    for w in set(fill) | set(fb) | set(bank) | set(th):
+        seen = []
+        for src in (th, fb, bank, fill):
+            for c in src.get(w, []):
+                if c not in seen: seen.append(c)
+        cl[w] = seen
     puzzles, missing, bad = [], set(), []
     for p in json.load(open(os.path.join(D, "drafts.json"))):
         rows = p["rows"]; n = len(rows)
@@ -36,6 +44,7 @@ def main():
             import re
             for c in cl[w]:
                 words = set(re.findall(r"[A-Z]+", c.upper()))
+                if w in words or (len(w) > 3 and w.lower() in c.lower()): continue   # never clue a word with itself
                 if c in used or any((a in words and a not in STOP) or (len(a) > 5 and a.lower() in c.lower().replace(" ", ""))
                                     for a in answers - {w}): continue
                 used.add(c); return c
