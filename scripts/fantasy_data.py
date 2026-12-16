@@ -154,6 +154,9 @@ def build_holiday(games, known_jags, notable):
             bits = [f"{_n(pa)} PA", f"{_n(d.def_sacks.sum())} sk"]
             bits += [f"{_n(d.def_interceptions.sum())} INT"] if d.def_interceptions.sum() else []
             bits += [f"{_n(d.fumble_recovery_opp.sum())} FR"] if d.fumble_recovery_opp.sum() else []
+            bits += [f"{_n(d.def_safeties.sum())} SFTY"] if d.def_safeties.sum() else []
+            blk = d.def_fg_blocks.sum() + d.def_punt_blocks.sum()
+            bits += [f"{_n(blk)} BLK"] if blk else []
             bits += [f"{tds} TD"] if tds else []
             out.append([NICK[tm] + " D/ST", "DST", when[k][0], when[k][1], tm, opp[k], round(pts, 1), ", ".join(bits)])
     return out
@@ -336,6 +339,9 @@ def main():
                 bits = [f"{_n(pa)} PA" if pa == pa and pa is not None else "", f"{_n(row.def_sacks)} sk"]
                 bits += [f"{_n(row.def_interceptions)} INT"] if _n(row.def_interceptions) else []
                 bits += [f"{_n(row.fumble_recovery_opp)} FR"] if _n(row.fumble_recovery_opp) else []
+                bits += [f"{_n(row.def_safeties)} SFTY"] if _n(row.def_safeties) else []
+                blk = (row.def_fg_blocks or 0) + (row.def_punt_blocks or 0)
+                bits += [f"{_n(blk)} BLK"] if _n(blk) else []
                 bits += [f"{_n(row.tdc)} TD"] if _n(row.tdc) else []
                 lg[w - 1] = [opp.get((team, w), ""), ", ".join(b for b in bits if b)]
             key = "DST-" + team
