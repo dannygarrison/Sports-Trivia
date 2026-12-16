@@ -67,7 +67,7 @@ ASKED|Inquired
 ASKS|Inquires || Poses a question
 ASP|Cleopatra's snake
 ASSET|Valuable player, so to speak
-ATE|Had a tailgate burger
+ATE|Chowed down
 ATOM|Tiny particle
 ATOP|On the summit of
 AUDIT|Tax-time review
@@ -164,7 +164,7 @@ DRY|Not wet
 DUO|Pair
 DYE|Color
 DYES|Colors
-EAR|Hearing organ
+EAR|Coach's headset sits on it
 EARL|British noble
 EASE|Simplicity
 EASY|Simple
@@ -385,7 +385,7 @@ OAK|Hardwood
 OAKS|Hardwoods
 ODE|Poem of praise
 OFF|___ side || Not on
-OFT|Often, poetically
+OFT|Frequently, in verse
 OGLE|Stare at
 OGRE|Fairy-tale brute
 OHMS|Resistance units
@@ -634,7 +634,7 @@ ANT|Picnic pest at a tailgate
 ARID|Bone-dry
 AUDIO|Broadcast sound
 AUNT|Family member at Thanksgiving
-AWAIT|Wait for, like a draft-day phone call
+AWAIT|Expect, like a draft-day phone call
 AXLE|Wheel rod
 BAND|Halftime show group
 BENT|Out of shape

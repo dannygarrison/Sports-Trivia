@@ -300,7 +300,7 @@ HOU|Texans, on a scoreboard
 ARI|Cardinals, on a scoreboard
 DET|Lions, on a scoreboard
 MIN|Vikings, on a scoreboard
-SEA|Seahawks, on a scoreboard
+SEA|Lumen Field team, on a scoreboard
 TEN|Titans, on a scoreboard
 LAR|Rams, on a scoreboard
 LAC|Chargers, on a scoreboard
@@ -519,7 +519,7 @@ ATT|Rushing stat abbreviation
 REC|Receiving stat abbreviation
 INT|Pick, in a box score
 INTS|Picks, in a box score
-FUM|Fumble, in a box score
+FUM|Lost ball, in a box score
 TOS|Turnovers, in a box score
 TDS|Six-pointers
 FG|Three-pointer

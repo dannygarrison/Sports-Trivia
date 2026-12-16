@@ -3,12 +3,12 @@ JOHNELWAY|Broncos QB taken first overall in the 1983 draft
 DANMARINO|Dolphins QB taken 27th overall in the 1983 draft
 NICKSABAN|Coach with seven national titles, six at Alabama
 BILLWALSH|49ers coach who won three Super Bowls
-SUGARBOWL|New Orleans bowl game
-PEACHBOWL|Atlanta bowl game
+SUGARBOWL|New Orleans' New Year's college classic
+PEACHBOWL|Atlanta's New Year's Six game
 SEMINOLES|Florida State team
 HURRICANE|Miami player
 FIRSTDOWN|Reward for gaining 10 yards
-THIRDDOWN|Down before most punts
+THIRDDOWN|Conversion situation before most punts
 TOUCHDOWN|Six-point score
 FIELDGOAL|Three-point score
 JERRYRICE|49ers receiver with the most career receiving yards
@@ -29,7 +29,7 @@ WILDCARDS|Playoff teams that didn't win their division
 SUPERBOWL|February championship game
 FAIRCATCH|Punt grab after a wave
 SQUIBKICK|Low, bouncing kickoff
-DRAFTPICK|Asset traded on draft day
+DRAFTPICK|Asset traded on a busy April night
 FREEAGENT|Player who can sign anywhere
 TAILGATES|Parking-lot parties before kickoff
 HOMEFIELD|___ advantage
