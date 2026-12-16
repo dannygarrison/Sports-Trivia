@@ -5,7 +5,7 @@ AIRED|Broadcast, like a big game
 ALE|Tailgate pour
 AREA|Zone, in coverage terms
 ARM|QB's greatest asset
-ATE|Had a tailgate burger
+ATE|Chowed down at a tailgate
 AWAY|On the road
 BAD|Like a missed call
 BAG|Sack

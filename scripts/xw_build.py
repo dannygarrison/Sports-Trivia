@@ -44,7 +44,9 @@ def main():
             import re
             for c in cl[w]:
                 words = set(re.findall(r"[A-Z]+", c.upper()))
-                if w in words or (len(w) > 3 and w.lower() in c.lower()): continue   # never clue a word with itself
+                # never clue a word with itself: no clue word inside the answer (BOWL / SUGARBOWL), and the answer
+                # not hidden inside a clue word (ATE / tailgate)
+                if any(len(cw) >= 3 and cw not in STOP and (cw in w or w in cw) for cw in words): continue
                 if c in used or any((a in words and a not in STOP) or (len(a) > 5 and a.lower() in c.lower().replace(" ", ""))
                                     for a in answers - {w}): continue
                 used.add(c); return c
