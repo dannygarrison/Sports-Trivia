@@ -3,7 +3,7 @@ import { Helmet } from "react-helmet-async"
 import { usePlayCount } from "./usePlayCount.jsx"
 import { supabase } from "./supabase.jsx"
 
-// Daily Midi: a 9x9 NFL / college football crossword, one a day. Puzzles: public/data/crosswords.json, built by
+// Daily Crossword: a 9x9 NFL / college football crossword, one a day. Puzzles: public/data/crosswords.json, built by
 // scripts/xw_make.py (grids) + scripts/xw_build.py (hand-written clues). Puzzle n plays on start + n days.
 const GOLD = "#c8a050"
 const KEYS = ["QWERTYUIOP", "ASDFGHJKL", "ZXCVBNM"]
@@ -18,7 +18,7 @@ const store = {
   set: (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)) } catch { /* private mode */ } },
 }
 
-export default function DailyMidi() {
+export default function DailyCrossword() {
   const [data, setData] = useState(null)
   const [err, setErr] = useState(false)
   const [offset, setOffset] = useState(0)          // 0 = today, 1 = yesterday...
@@ -33,38 +33,37 @@ export default function DailyMidi() {
   const date = new Date(start); date.setDate(start.getDate() + n)
   const puzzle = data.puzzles[n % data.puzzles.length]
 
+  const dateLabel = `${offset === 0 ? "Today" : date.toLocaleDateString("en-US", { weekday: "long" })} · ${date.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })}`
+  const archive = (
+    <div className="xw-archive">
+      {Array.from({ length: Math.min(todayN + 1, 60) }, (_, k) => {
+        const d = new Date(start); d.setDate(start.getDate() + todayN - k)
+        const done = store.get("xw-done-" + dayKey(d))
+        return (
+          <button key={k} className={"xw-aday" + (k === offset ? " on" : "")} onClick={() => { setOffset(k); setShowArchive(false) }}>
+            <span>{k === 0 ? "Today" : d.toLocaleDateString("en-US", { month: "short", day: "numeric" })}</span>
+            <i>{done ? "✓ " + fmt(done) : ""}</i>
+          </button>
+        )
+      })}
+    </div>
+  )
+
   return (
     <Shell>
-      <div className="xw-top">
-        <div>
-          <div className="xw-date">{offset === 0 ? "Today" : date.toLocaleDateString("en-US", { weekday: "long" })} · {date.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })}</div>
-          <div className="xw-title">“{puzzle.title}”</div>
-        </div>
-        <button className="xw-arch" onClick={() => setShowArchive(!showArchive)}>{showArchive ? "Close" : "Past puzzles"}</button>
-      </div>
-      {showArchive && (
-        <div className="xw-archive">
-          {Array.from({ length: Math.min(todayN + 1, 60) }, (_, k) => {
-            const d = new Date(start); d.setDate(start.getDate() + todayN - k)
-            const done = store.get("xw-done-" + dayKey(d))
-            return (
-              <button key={k} className={"xw-aday" + (k === offset ? " on" : "")} onClick={() => { setOffset(k); setShowArchive(false) }}>
-                <span>{k === 0 ? "Today" : d.toLocaleDateString("en-US", { month: "short", day: "numeric" })}</span>
-                <i>{done ? "✓ " + fmt(done) : ""}</i>
-              </button>
-            )
-          })}
-        </div>
-      )}
-      <Puzzle key={n} p={puzzle} day={dayKey(date)} iso={isoOf(date)} daily={offset === 0} />
+      <Puzzle key={n} p={puzzle} day={dayKey(date)} iso={isoOf(date)} daily={offset === 0}
+        dateLabel={dateLabel} archive={archive} archiveOpen={showArchive} setArchiveOpen={setShowArchive} />
     </Shell>
   )
 }
 
-function Puzzle({ p, day, iso, daily }) {
+function Puzzle({ p, day, iso, daily, dateLabel, archive, archiveOpen, setArchiveOpen }) {
   const N = p.rows.length
   const sol = p.rows
   const trackPlay = usePlayCount("daily-midi")
+  const [lists, setLists] = useState(false)       // clue list sheet while solving
+  const [size, setSize] = useState(32)            // square size, fitted to the screen
+  const areaRef = useRef(null)
   const key = "xw-" + day
   const saved = store.get(key)
   const [fill, setFill] = useState(() => saved?.fill || sol.map(r => [...r].map(c => (c === "#" ? "#" : ""))))
@@ -203,80 +202,118 @@ function Puzzle({ p, day, iso, daily }) {
     }
   }
 
-  const pick = useMemo(() => {   // squares per row on screen
-    return Math.min(52, Math.floor((Math.min(window.innerWidth, 560) - 24) / N))
-  }, [N])
+  // While solving, the puzzle fills the screen under the site bar like a crossword app: no page scrolling, the grid
+  // sized to whatever space is left between the top bar and the clue bar + keyboard.
+  const solving = !done
+  useEffect(() => {
+    if (!solving) return
+    const prev = document.body.style.overflow
+    document.body.style.overflow = "hidden"
+    return () => { document.body.style.overflow = prev }
+  }, [solving])
+  useEffect(() => {
+    const el = areaRef.current
+    if (!el) return
+    const fit = () => {
+      const r = el.getBoundingClientRect()
+      setSize(Math.max(18, Math.floor((Math.min(r.width - 8, solving ? r.height - 8 : 9999, 520)) / N)))
+    }
+    fit()
+    const ro = new ResizeObserver(fit); ro.observe(el)
+    return () => ro.disconnect()
+  }, [N, solving])
 
-  return <>
-    <div className="xw-bar">
-      <span className={"xw-time" + (done ? " done" : "")}>{fmt(secs)}</span>
-      {!done && <div className="xw-menuwrap">
-        <button className="xw-help" onClick={() => setMenu(!menu)}>Check / Reveal ▾</button>
-        {menu && <div className="xw-menu">
-          {["check square", "check word", "check puzzle", "reveal square", "reveal word", "reveal puzzle"].map(k => (
-            <button key={k} onClick={() => help(k)}>{k[0].toUpperCase() + k.slice(1)}</button>
-          ))}
-          <p>Using these keeps you off the leaderboard.</p>
-        </div>}
-      </div>}
-    </div>
-
-    {done && <div className="xw-done">
-      <b>{helped ? "Solved (with help)" : "Solved!"}</b>
-      <span>{fmt(secs)}</span>
-      {daily && !helped && <Leaderboard iso={iso} day={day} secs={secs} part="form" />}
-    </div>}
-    {wrongFull && !done && <div className="xw-wrong">Not quite. Something's off somewhere. Keep going, or use Check.</div>}
-
-    <div className="xw-grid" style={{ gridTemplateColumns: `repeat(${N}, ${pick}px)` }} onClick={() => inputRef.current?.focus({ preventScroll: true })}>
+  const grid = (
+    <div className="xw-grid" style={{ gridTemplateColumns: `repeat(${N}, ${size}px)` }} onClick={() => inputRef.current?.focus({ preventScroll: true })}>
       {sol.map((row, y) => [...row].map((c, x) => {
-        if (c === "#") return <div key={`${y},${x}`} className="xw-cell blk" style={{ width: pick, height: pick }} />
+        if (c === "#") return <div key={`${y},${x}`} className="xw-cell blk" style={{ width: size, height: size }} />
         const on = y === cur.y && x === cur.x
         return (
-          <div key={`${y},${x}`} className={"xw-cell" + (on ? " cur" : inWord(y, x) ? " word" : "") + (checked[`${y},${x}`] ? " bad" : "") + (done ? " win" : "")}
-            style={{ width: pick, height: pick, fontSize: pick * 0.56 }} onClick={() => tap(y, x)}>
-            {nums[`${y},${x}`] && <i style={{ fontSize: Math.max(9, pick * 0.24) }}>{nums[`${y},${x}`]}</i>}
+          <div key={`${y},${x}`} className={"xw-cell" + (on && solving ? " cur" : inWord(y, x) && solving ? " word" : "") + (checked[`${y},${x}`] ? " bad" : "") + (done ? " win" : "")}
+            style={{ width: size, height: size, fontSize: size * 0.56 }} onClick={() => tap(y, x)}>
+            {nums[`${y},${x}`] && <i style={{ fontSize: Math.max(8, size * 0.24) }}>{nums[`${y},${x}`]}</i>}
             {fill[y][x]}
           </div>
         )
       }))}
     </div>
-    {/* hidden input so phones with a hardware keyboard still type; the on-screen keyboard below is the main one */}
-    <input ref={inputRef} className="xw-hidden" inputMode="none" aria-label="Crossword input" readOnly />
-
-    {!done && <div className="xw-dock">
-    {word && (
-      <div className="xw-clue">
-        <button onClick={() => jump(-1)} aria-label="Previous clue">‹</button>
-        <div onClick={() => tap(cur.y, cur.x)}><b>{word.num}{word.dir === "A" ? "A" : "D"}</b> {word.clue}</div>
-        <button onClick={() => jump(1)} aria-label="Next clue">›</button>
-      </div>
-    )}
-    {(
-      <div className="xw-kb">
-        {KEYS.map((r, i) => (
-          <div key={i} className="xw-kr">
-            {[...r].map(k => <button key={k} onClick={() => type(k)}>{k}</button>)}
-            {i === 2 && <button className="wide" onClick={back} aria-label="Delete">⌫</button>}
-          </div>
-        ))}
-      </div>
-    )}
-    </div>}
-
+  )
+  const clueLists = (
     <div className="xw-lists">
       {[["Across", "A", p.across], ["Down", "D", p.down]].map(([label, dir, list]) => (
         <div key={dir}>
           <h2 className="ff-h2">{label}</h2>
           {list.map(([num, y, x, , clue]) => (
-            <button key={num} className={"xw-li" + (word && word.dir === dir && word.num === num ? " on" : "")} onClick={() => { setCur({ y, x, dir }); window.scrollTo({ top: 0, behavior: "smooth" }) }}>
+            <button key={num} className={"xw-li" + (solving && word && word.dir === dir && word.num === num ? " on" : "")} onClick={() => { setCur({ y, x, dir }); setLists(false) }}>
               <b>{num}</b><span>{clue}</span>
             </button>
           ))}
         </div>
       ))}
     </div>
+  )
+
+  if (solving) return (
+    <div className="xw-solve">
+      <div className="xw-sbar">
+        <div className="xw-sinfo"><span>{dateLabel}</span><b>“{p.title}”</b></div>
+        <span className="xw-time">{fmt(secs)}</span>
+        <div className="xw-icons">
+          <button onClick={() => { setLists(!lists); setMenu(false); setArchiveOpen(false) }} aria-label="Clue list" className={lists ? "on" : ""}>☰</button>
+          <button onClick={() => { setMenu(!menu); setLists(false); setArchiveOpen(false) }} aria-label="Check or reveal" className={menu ? "on" : ""}>✓?</button>
+          <button onClick={() => { setArchiveOpen(!archiveOpen); setLists(false); setMenu(false) }} aria-label="Past puzzles" className={archiveOpen ? "on" : ""}>📅</button>
+        </div>
+      </div>
+      {wrongFull && <div className="xw-wrong">Not quite. Something's off somewhere.</div>}
+      <div className="xw-area" ref={areaRef}>{grid}</div>
+      <input ref={inputRef} className="xw-hidden" inputMode="none" aria-label="Crossword input" readOnly />
+      <div className="xw-dock">
+        {word && (
+          <div className="xw-clue">
+            <button onClick={() => jump(-1)} aria-label="Previous clue">‹</button>
+            <div onClick={() => tap(cur.y, cur.x)}><b>{word.num}{word.dir === "A" ? "A" : "D"}</b> {word.clue}</div>
+            <button onClick={() => jump(1)} aria-label="Next clue">›</button>
+          </div>
+        )}
+        <div className="xw-kb">
+          {KEYS.map((r, i) => (
+            <div key={i} className="xw-kr">
+              {[...r].map(k => <button key={k} onClick={() => type(k)}>{k}</button>)}
+              {i === 2 && <button className="wide" onClick={back} aria-label="Delete">⌫</button>}
+            </div>
+          ))}
+        </div>
+      </div>
+      {(lists || menu || archiveOpen) && (
+        <div className="xw-sheet">
+          <button className="xw-close" onClick={() => { setLists(false); setMenu(false); setArchiveOpen(false) }}>Done</button>
+          {lists && clueLists}
+          {menu && <div className="xw-menu">
+            {["check square", "check word", "check puzzle", "reveal square", "reveal word", "reveal puzzle"].map(k => (
+              <button key={k} onClick={() => help(k)}>{k[0].toUpperCase() + k.slice(1)}</button>
+            ))}
+            <p>Using these keeps you off the leaderboard.</p>
+          </div>}
+          {archiveOpen && <><h2 className="ff-h2">Past puzzles</h2>{archive}</>}
+        </div>
+      )}
+    </div>
+  )
+
+  return <>
+    <div className="xw-top">
+      <div><div className="xw-date">{dateLabel}</div><div className="xw-title">“{p.title}”</div></div>
+      <button className="xw-arch" onClick={() => setArchiveOpen(!archiveOpen)}>{archiveOpen ? "Close" : "Past puzzles"}</button>
+    </div>
+    {archiveOpen && archive}
+    <div className="xw-done">
+      <b>{helped ? "Solved (with help)" : "Solved!"}</b>
+      <span>{fmt(secs)}</span>
+      {daily && !helped && <Leaderboard iso={iso} day={day} secs={secs} part="form" />}
+    </div>
+    <div className="xw-area done" ref={areaRef}>{grid}</div>
     {daily && <Leaderboard iso={iso} day={day} secs={secs} part="table" />}
+    {clueLists}
     <p className="ff-note">A new NFL and college football crossword every day. Tap a square twice to switch between Across and Down. The timer starts with your first letter.</p>
   </>
 }
@@ -342,14 +379,13 @@ function Shell({ children }) {
   return (
     <div className="ff">
       <Helmet>
-        <title>Daily Midi – NFL & College Football Crossword – Trivial Sports</title>
-        <meta name="description" content="A new 9x9 NFL and college football crossword every day. Solve it fast and post your time." />
+        <title>Daily Crossword – NFL & College Football – Trivial Sports</title>
+        <meta name="description" content="A new NFL and college football crossword every day. Solve it fast and post your time." />
         <link href="https://fonts.googleapis.com/css2?family=Oswald:wght@500;700&display=swap" rel="stylesheet" />
       </Helmet>
       <style>{css}</style>
       <div className="ff-wrap">
-        <h1>Daily Midi</h1>
-        <p className="ff-sub">A football crossword a day.</p>
+        <h1>Daily Crossword</h1>
         {children}
       </div>
     </div>
@@ -360,7 +396,7 @@ const css = `
 .ff{min-height:100vh;background:#07070f;color:#e8e8f0;padding:72px 12px 40px;font-family:Inter,system-ui,sans-serif}
 .ff-wrap{max-width:560px;margin:0 auto}
 .ff h1{font:700 40px/1.05 Oswald,sans-serif;margin:0;letter-spacing:1px;text-transform:uppercase;color:#fff}
-.ff-sub{color:${GOLD};font:15px/1.4 Georgia,serif;margin:4px 0 12px}
+.ff h1{margin-bottom:12px!important}
 .ff-h2{font:700 16px Oswald,sans-serif;letter-spacing:1px;text-transform:uppercase;margin:18px 0 6px}
 .ff-note{color:#6a6a80;font-size:12px;line-height:1.5;margin-top:18px}
 .ff-btn{border:0;border-radius:10px;min-height:44px;padding:0 16px;font:700 14px Oswald,sans-serif;letter-spacing:1.5px;text-transform:uppercase;background:${GOLD};color:#07070f;cursor:pointer}
@@ -386,7 +422,18 @@ const css = `
 .xw-cell.bad{color:#d0302a}.xw-cell.bad::after{content:"";position:absolute;inset:0;background:linear-gradient(to top right,transparent 48%,#d0302a 49%,#d0302a 51%,transparent 52%)}
 .xw-cell.win{background:#fff7dc}
 .xw-hidden{position:fixed;opacity:0;pointer-events:none;width:1px;height:1px;top:0;left:0}
-.xw-dock{position:sticky;bottom:0;z-index:3;background:#07070f;padding-top:8px;margin:0 -12px;padding-left:12px;padding-right:12px}
+.xw-solve{position:fixed;top:56px;left:0;right:0;bottom:0;z-index:50;background:#07070f;display:flex;flex-direction:column;max-width:600px;margin:0 auto}
+.xw-sbar{display:flex;align-items:center;gap:8px;padding:6px 10px;border-bottom:1px solid #ffffff10}
+.xw-sinfo{flex:1;min-width:0;display:flex;flex-direction:column;line-height:1.2}.xw-sinfo span{color:#8a8aaa;font-size:11px}.xw-sinfo b{font:700 15px Oswald,sans-serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.xw-solve .xw-time{font-size:20px}
+.xw-icons{display:flex;gap:4px}.xw-icons button{background:#0d0d1f;border:1px solid #ffffff1f;color:#fff;border-radius:8px;min-width:38px;height:34px;font-size:15px;cursor:pointer}.xw-icons button.on{border-color:${GOLD};color:${GOLD}}
+.xw-area{flex:1;min-height:0;display:flex;align-items:center;justify-content:center;padding:4px}
+.xw-area.done{padding:0;margin:10px 0}
+.xw-sheet{position:absolute;top:48px;left:0;right:0;bottom:0;background:#07070fee;backdrop-filter:blur(6px);overflow-y:auto;padding:8px 14px 24px;z-index:6}
+.xw-close{float:right;background:${GOLD};color:#07070f;border:0;border-radius:8px;min-height:34px;padding:0 14px;font:700 13px Oswald,sans-serif;letter-spacing:1px;text-transform:uppercase;cursor:pointer}
+.xw-sheet .xw-menu{position:static;width:auto;box-shadow:none;margin-top:44px}
+.xw-solve .xw-wrong{margin:6px 10px 0;padding:6px;font-size:13px}
+.xw-dock{background:#07070f;padding:6px 6px 0}
 .xw-clue{display:flex;align-items:stretch;gap:6px;margin-bottom:6px;background:#cfe3ff;color:#111;border-radius:10px;overflow:hidden}
 .xw-clue>div{flex:1;padding:10px 4px;font-size:15px;line-height:1.3;min-height:22px;cursor:pointer}.xw-clue b{margin-right:6px}
 .xw-clue button{background:#b7d3fb;border:0;width:40px;font-size:24px;color:#111;cursor:pointer}

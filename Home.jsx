@@ -38,10 +38,10 @@ const GAMES = [
   },
   {
     id: "daily-midi",
-    path: "/games/daily-midi",
-    title: "Daily Midi",
+    path: "/games/daily-crossword",
+    title: "Daily Crossword",
     sport: "NFL",
-    description: "A football crossword a day. NFL and college, 9x9, race the clock.",
+    description: "A new NFL and college football crossword every day. Race the clock.",
     tag: "DAILY",
     available: true,
     dateAdded: 26,
