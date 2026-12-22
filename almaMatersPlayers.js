@@ -218,7 +218,7 @@ export const PLAYERS = [
 {"name":"Deshaun Watson","colleges":["Clemson"],"position":"QB","teams":["Houston Texans (2017–20)","Cleveland Browns (2022–26)"]},
 {"name":"Deuce McAllister","colleges":["Ole Miss"],"position":"RB","teams":["New Orleans Saints (2001–08)"]},
 {"name":"Devin Bush","colleges":["Michigan"],"position":"LB","teams":["Pittsburgh Steelers (2019–22)","Seattle Seahawks (2023)","Cleveland Browns (2024–25)","Chicago Bears (2026)"]},
-{"name":"Devin Duvernay","colleges":["Texas"],"position":"WR","teams":["Baltimore Ravens (2020–23)","Jacksonville Jaguars (2024)","Chicago Bears (2025)","Arizona Cardinals (2026)"]},
+{"name":"Devin Duvernay","colleges":["Texas"],"position":"WR","teams":["Baltimore Ravens (2020–23)","Jacksonville Jaguars (2024)","Chicago Bears (2025)","Arizona Cardinals (2026)","Baltimore Ravens (2026)"]},
 {"name":"Devin Hester","colleges":["Miami (FL)"],"position":"WR","teams":["Chicago Bears (2006–13)","Atlanta Falcons (2014–15)","Baltimore Ravens (2016)","Seattle Seahawks (2016)"]},
 {"name":"Devin Lloyd","colleges":["Utah"],"position":"LB","teams":["Jacksonville Jaguars (2022–25)","Carolina Panthers (2026)"]},
 {"name":"Devin White","colleges":["LSU"],"position":"LB","teams":["Tampa Bay Buccaneers (2019–23)","Houston Texans (2024)","Las Vegas Raiders (2025)","Detroit Lions (2026)"]},
